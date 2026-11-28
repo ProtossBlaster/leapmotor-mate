@@ -7,6 +7,7 @@ is printed with its own r², which tells how little of the spread a line explain
 install's 412 trips, against the cubic's 29.7 %). It is not drawn and does not go to MQTT.
 """
 import pathlib
+import re
 
 import pytest
 
@@ -84,3 +85,19 @@ def test_the_page_prints_both_lines():
     src = (TEMPLATES / "statistics.html").read_text(encoding="utf-8")
     assert "stats_efftemp_line_elec" in src and "efftemp.line" in src
     assert "stats_efftemp_line_fuel" in src and "efftemp.fuel_line" in src
+
+
+def test_the_curves_numbers_use_the_languages_decimal_mark(tmp_path, monkeypatch):
+    """The coefficients, the r² and the temperature span read like every other number on the page."""
+    from starlette.testclient import TestClient
+    import main
+    db = _setup(tmp_path, monkeypatch)
+    for i, t in enumerate(range(-5, 40, 3)):
+        _trip(db, i + 1, 20.0 - 0.15 * t + 0.002 * t * t, t + 0.5)
+    monkeypatch.setattr(db_reader, "_lang_memo", [None])
+    db_reader.set_setting("language", "pl")
+    db_reader.set_setting("setup_complete", "1")
+    page = TestClient(main.app).get("/statistics").text
+    trend = re.search(r"data-efftemp-trend.*?</div>", page, re.S).group(0)
+    assert "a=" in trend and "r²=" in trend, trend
+    assert not re.search(r"\d\.\d", trend), trend

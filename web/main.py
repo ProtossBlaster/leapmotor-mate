@@ -271,6 +271,17 @@ def _dec(x, n: int = 1) -> str:
 templates.env.filters["dec"] = _dec
 
 
+def _sig(x, n: int = 4) -> str:
+    """A number to `n` significant digits, for figures spanning orders of magnitude (a curve's
+    coefficients), with the decimal separator of the UI language."""
+    if x is None:
+        return "—"
+    import units as _u
+    return _u.decimal_point(f"{float(x):.{n}g}")
+
+templates.env.filters["sig"] = _sig
+
+
 def _money(x) -> str:
     """Format a monetary amount with the configured currency symbol, placement
     and decimal digits. Decimal/thousands separators follow the UI language

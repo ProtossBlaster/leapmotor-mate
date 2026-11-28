@@ -171,17 +171,17 @@
      numbers go to Home Assistant over MQTT. Four significant digits here: `a` is ~0.0007, and two
      decimals would print the whole bend as 0. The range is where the trips were: outside it the
      cubic is a guess. #}
-  {% macro _coeffs(tr) %}a={{ '%.4g'|format(tr.a) }} · b={{ '%.4g'|format(tr.b) }} · c={{ '%.4g'|format(tr.c) }} · d={{ '%.4g'|format(tr.d) }} · r²={{ tr.r2 }}{% endmacro %}
+  {% macro _coeffs(tr) %}a={{ tr.a|sig }} · b={{ tr.b|sig }} · c={{ tr.c|sig }} · d={{ tr.d|sig }} · r²={{ tr.r2|nice }}{% endmacro %}
   {% if efftemp.trend or efftemp.fuel_trend %}
   <div class="text-[11px] text-slate-500 mt-2 space-y-0.5" data-efftemp-trend>
     <p>📈 {{ t('stats_efftemp_trend_formula') }}</p>
-    {% if efftemp.trend %}<p>{{ t('stats_efftemp_trend_elec').format(lo=efftemp.trend.t_min, hi=efftemp.trend.t_max, coeffs=_coeffs(efftemp.trend)) }}</p>{% endif %}
-    {% if efftemp.fuel_trend %}<p>{{ t('stats_efftemp_trend_fuel').format(lo=efftemp.fuel_trend.t_min, hi=efftemp.fuel_trend.t_max, coeffs=_coeffs(efftemp.fuel_trend)) }}</p>{% endif %}
+    {% if efftemp.trend %}<p>{{ t('stats_efftemp_trend_elec').format(lo=efftemp.trend.t_min|nice, hi=efftemp.trend.t_max|nice, coeffs=_coeffs(efftemp.trend)) }}</p>{% endif %}
+    {% if efftemp.fuel_trend %}<p>{{ t('stats_efftemp_trend_fuel').format(lo=efftemp.fuel_trend.t_min|nice, hi=efftemp.fuel_trend.t_max|nice, coeffs=_coeffs(efftemp.fuel_trend)) }}</p>{% endif %}
     {# D#498 (@Dawe02): the one figure to carry away, the slope of a straight line through the same
        trips. Not drawn; its own r² says how little of the spread a line explains. #}
     {% macro _slope(l) %}{{ '+' if l.slope10 > 0 else '' }}{{ l.slope10|dec(2) }}{% endmacro %}
-    {% if efftemp.line %}<p>📏 {{ t('stats_efftemp_line_elec').format(slope=_slope(efftemp.line), r2=efftemp.line.r2) }}</p>{% endif %}
-    {% if efftemp.fuel_line %}<p>📏 {{ t('stats_efftemp_line_fuel').format(slope=_slope(efftemp.fuel_line), r2=efftemp.fuel_line.r2) }}</p>{% endif %}
+    {% if efftemp.line %}<p>📏 {{ t('stats_efftemp_line_elec').format(slope=_slope(efftemp.line), r2=efftemp.line.r2|nice) }}</p>{% endif %}
+    {% if efftemp.fuel_line %}<p>📏 {{ t('stats_efftemp_line_fuel').format(slope=_slope(efftemp.fuel_line), r2=efftemp.fuel_line.r2|nice) }}</p>{% endif %}
     <p>{{ t('stats_efftemp_band') }}</p>
   </div>
   {% endif %}
