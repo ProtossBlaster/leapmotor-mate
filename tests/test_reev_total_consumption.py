@@ -178,7 +178,7 @@ def test_the_actual_spend_is_scoped_to_the_current_vehicle(reev, monkeypatch):
 
 def test_every_range_extender_card_is_gated_on_a_range_extender():
     """BEV owners must never see a range-extender card — the standing rule for every REEV
-    feature. The gate is in the route, so a BEV never even runs any of those queries.
+    feature. The gate is where the page gathers its figures, so a BEV never even runs any of those queries.
 
     This counted the gates and expected exactly two. Adding @michapr's €/100 km card turned it red
     without anything being ungated: the number was the mechanism, never the point. What has to hold
@@ -194,13 +194,13 @@ def test_every_range_extender_card_is_gated_on_a_range_extender():
     than what it asks for. Twice now the counting has been the thing that broke; what has to hold is
     that every card names `_reev`, however it spells the rest."""
     main = (pathlib.Path(__file__).resolve().parent.parent / "web" / "main.py").read_text()
-    block = main.split('_reev = db_reader.is_reev_car()', 1)[1].split("\n\n", 1)[0]
+    blocks = [part.split("\n\n", 1)[0] for part in main.split("_reev = db_reader.is_reev_car()")[1:]]
     cards, current = [], None
-    for line in block.splitlines():
+    for line in "\n\n".join(blocks).splitlines():
         stripped = line.strip()
         if stripped.startswith('totals["reev_'):
-            current = stripped
-            cards.append(current)
+            current = None if stripped.endswith((")", "None")) else stripped   # complete on one line
+            cards.append(stripped)
         elif current is not None and stripped and not stripped.startswith("#"):
             cards[-1] += " " + stripped                      # a continued assignment
             if stripped.endswith((")", "None")):

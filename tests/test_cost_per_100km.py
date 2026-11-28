@@ -396,8 +396,7 @@ def test_the_petrol_half_stays_behind_the_range_extender_gate():
 
 
 def test_the_route_feeds_both_cars_from_the_one_function():
-    body = MAIN.split('@app.get("/statistics", response_class=HTMLResponse)', 1)[1] \
-               .split("\n@app.", 1)[0]
+    body = MAIN.split("def _stats_totals(", 1)[1].split("\ndef ", 1)[0]
     assert 'db_reader.cost_per_100km(_rt["total_fuel_l"] if _rt else 0.0)' in body
     assert "totals[\"cost100\"] = db_reader.cost_per_100km()" in body
     # Anchored to code, not to a word: the first version of this looked for "cost" and found it in

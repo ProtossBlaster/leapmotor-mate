@@ -1836,25 +1836,14 @@ async def charges_search(request: Request, q: str = "", type: str = "",
     })
 
 
-@app.get("/statistics", response_class=HTMLResponse)
-async def statistics(request: Request):
-    vehicle, _ = db_reader.get_vehicle()
-    grouped  = db_reader.get_stats_grouped()
-    totals   = db_reader.get_stats_summary()
+def _stats_totals() -> dict:
+    """What Mate recorded, added up: the tiles, the cost per 100 km, the range-extender's spend and
+    break-even, and the kilometres covered out of contact."""
+    totals = db_reader.get_stats_summary()
     totals["v2l_total_kwh"] = db_reader.get_v2l_total_kwh()
-    # REEV only — what the driving cost, counting every trip including the ones where the
-    # efficiency figure above deliberately goes blank because the generator was running.
     _reev = db_reader.is_reev_car()
-    totals["reev_total"] = db_reader.reev_total_consumption() if _reev else None
-    # …and beside it what was actually bought, which Mate measures rather than derives.
+    # What was actually bought on a range-extender, which Mate measures rather than derives.
     totals["reev_spend"] = db_reader.reev_actual_spend() if _reev else None
-    # …and what the GENERATOR itself drinks while it runs (@michapr, beta #26). Gated on the DATA,
-    # not just on the markup: `wallbox_enabled` taught us that hiding a card while the figure is
-    # still computed is not a gate at all. Capability only since 4.7.0 — the litres were calibrated
-    # against a drive whose figure the owner can read in the official app (@ebagnoli, 29/09/2026:
-    # 77 km / 0.3 kWh / 4.9 L, and the cloud's own record says the same three), so the BetaTester
-    # build has no job left here. A plain electric car still reaches none of it.
-    totals["reev_fuel"] = db_reader.reev_fuel_summary() if _reev else None
     # …and the one number that answers "plug in here, or just burn petrol?" (@ebagnoli, beta #13).
     # Same gate as the card above — the car's capability — and gated on the DATA, not the markup:
     # computing it for a car that must not see it is not a gate.
@@ -1863,7 +1852,7 @@ async def statistics(request: Request):
     # Silvio's basis — a cost is the whole cost, not the driving's share of it). The litres burned
     # are passed only so a car with no tank never reads the fuel table.
     if _reev:
-        _rt = totals["reev_total"]
+        _rt = db_reader.reev_total_consumption()
         totals["cost100"] = db_reader.cost_per_100km(_rt["total_fuel_l"] if _rt else 0.0)
     else:
         totals["cost100"] = db_reader.cost_per_100km()
@@ -1871,14 +1860,42 @@ async def statistics(request: Request):
     # cloud had nothing new to say. They are kept out of every figure above — both the distance and
     # the charge that went with it — so this is the only place they are ever stated.
     totals["offline_gaps"] = db_reader.offline_gaps_summary()
+    return {"totals": totals}
+
+
+def _stats_consumption() -> dict:
+    """How much the car uses: the range-extender's measured pair and the temperature chart."""
+    totals = {}
+    _reev = db_reader.is_reev_car()
+    # REEV only — what the driving cost, counting every trip including the ones where the
+    # efficiency figure deliberately goes blank because the generator was running.
+    totals["reev_total"] = db_reader.reev_total_consumption() if _reev else None
+    # …and what the GENERATOR itself drinks while it runs (@michapr, beta #26). Gated on the DATA,
+    # not just on the markup: `wallbox_enabled` taught us that hiding a card while the figure is
+    # still computed is not a gate at all. Capability only since 4.7.0 — the litres were calibrated
+    # against a drive whose figure the owner can read in the official app (@ebagnoli, 29/09/2026:
+    # 77 km / 0.3 kWh / 4.9 L, and the cloud's own record says the same three), so the BetaTester
+    # build has no job left here. A plain electric car still reaches none of it.
+    totals["reev_fuel"] = db_reader.reev_fuel_summary() if _reev else None
     # Consumption vs outside temperature, one point per trip (the temperatures are already on the
     # trips from the elevation enrichment). The petrol half follows the same REEV+research gate as
     # every other fuel figure — computed for nobody else, not merely hidden.
-    efftemp = db_reader.get_efficiency_vs_temp(
-        include_fuel=_reev)
+    efftemp = db_reader.get_efficiency_vs_temp(include_fuel=_reev)
+    return {"totals": totals, "efftemp": efftemp}
+
+
+def _stats_months() -> dict:
+    """The year → month tree with its daily charts."""
+    return {"grouped": db_reader.get_stats_grouped()}
+
+
+@app.get("/statistics", response_class=HTMLResponse)
+async def statistics(request: Request):
+    vehicle, _ = db_reader.get_vehicle()
+    totals, consumption, months = _stats_totals(), _stats_consumption(), _stats_months()
     return templates.TemplateResponse(request, "statistics.html", _ctx(
-        page="statistics", vehicle=vehicle,
-        grouped=grouped, totals=totals, efftemp=efftemp,
+        page="statistics", vehicle=vehicle, **months, efftemp=consumption["efftemp"],
+        totals={**totals["totals"], **consumption["totals"]},
     ))
 
 
