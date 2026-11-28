@@ -28,7 +28,7 @@ import units
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PARTS = ROOT / "web" / "templates" / "partials" / "statistics"
 CARD = (PARTS / "_cost100.html").read_text()
-HEAD = (PARTS / "_header.html").read_text()
+HEAD = (PARTS / "_tabs.html").read_text()
 MAIN = (ROOT / "web" / "main.py").read_text()
 LOCALES = sorted((ROOT / "web" / "locales").glob("*.json"))
 KEYS = ("stats_cost100_label", "stats_cost100_note", "stats_cost100_elec", "stats_cost100_fuel",

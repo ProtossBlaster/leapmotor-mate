@@ -1,9 +1,9 @@
-{# REEV only — what the driving COST, over every trip. The efficiency figures above go blank on a
+{# REEV only — what the driving COST, over every trip. The efficiency tiles on Totals go blank on a
    range-extender trip on purpose (a SoC drop stops measuring efficiency once the generator is
    refilling the pack underneath), which leaves the cost question unanswered on exactly the long
    trips that cost the most. From @michapr's proposal; see db_reader.reev_total_consumption. #}
-  {# Left: derived from the car's own gauges. Deliberately NOT called a consumption — the
-     efficiency cards above are consumptions, this is the socket's share of them plus the fuel,
+  {# Derived from the car's own gauges. Deliberately NOT called a consumption — the
+     efficiency tiles on Totals are consumptions, this is the socket's share of them plus the fuel,
      and a smaller number sitting under the word "consumption" reads as a defect. #}
   {% if totals.reev_total %}
   <div class="card">

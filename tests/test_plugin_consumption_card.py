@@ -18,7 +18,7 @@ jinja2 = pytest.importorskip("jinja2", reason="template render needs jinja2")
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TPL_DIR = ROOT / "web" / "templates"
 MAIN = (ROOT / "web" / "main.py").read_text()
-STATS = (TPL_DIR / "statistics.html").read_text()
+STATS = (TPL_DIR / "statistics_consumption.html").read_text()
 CARD = (TPL_DIR / "partials" / "statistics" / "_car_consumption.html").read_text()
 
 
@@ -66,7 +66,7 @@ def test_the_card_loads_on_its_own_so_a_slow_cloud_never_blocks_the_page():
 def test_it_sits_above_the_derived_pair():
     """Measured first, derived second: when the two disagree the order says which to believe."""
     i_card = STATS.index("partials/statistics/_car_consumption.html")
-    i_derived = STATS.index("{% if totals.reev_total or totals.reev_spend %}")
+    i_derived = STATS.index("partials/statistics/_reev_measured.html")
     assert i_card < i_derived
 
 
@@ -77,9 +77,9 @@ def test_the_demo_does_not_ask_the_cloud_for_it(tmp_path, monkeypatch):
     _install(tmp_path, monkeypatch, [("08:00", "08:30", 90, 88)])
     _sql("INSERT OR REPLACE INTO settings (key, value) VALUES ('setup_complete', '1')")
     monkeypatch.setattr(main, "_IS_DEMO", True)
-    assert 'hx-get="api/plugin-consumption"' not in _client().get("/statistics").text
+    assert 'hx-get="api/plugin-consumption"' not in _client().get("/statistics/consumption").text
     monkeypatch.setattr(main, "_IS_DEMO", False)
-    assert 'hx-get="api/plugin-consumption"' in _client().get("/statistics").text
+    assert 'hx-get="api/plugin-consumption"' in _client().get("/statistics/consumption").text
 
 
 def test_the_demo_does_not_ask_the_cloud_when_the_card_is_fetched_itself(tmp_path, monkeypatch):

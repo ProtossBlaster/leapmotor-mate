@@ -97,7 +97,7 @@ def test_the_curves_numbers_use_the_languages_decimal_mark(tmp_path, monkeypatch
     monkeypatch.setattr(db_reader, "_lang_memo", [None])
     db_reader.set_setting("language", "pl")
     db_reader.set_setting("setup_complete", "1")
-    page = TestClient(main.app).get("/statistics").text
+    page = TestClient(main.app).get("/statistics/consumption").text
     trend = re.search(r"data-efftemp-trend.*?</div>", page, re.S).group(0)
     assert "a=" in trend and "r²=" in trend, trend
     assert not re.search(r"\d\.\d", trend), trend

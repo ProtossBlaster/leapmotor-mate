@@ -1,0 +1,10 @@
+{% if not demo %}
+<!-- The car's own totals since delivery, and last week's split (live cloud data; hidden in demo) -->
+<!-- Totali da consegna (mileage/energy/detail → totalEnergy/totalmileage + guida/fermo) -->
+<div class="card mb-4" hx-get="api/cumulative-summary" hx-trigger="load" hx-swap="innerHTML">
+  <div class="text-center py-4 text-slate-500 text-sm">{{ t('loading') }}…</div>
+</div>
+<div class="card mb-6" hx-get="api/energy-breakdown" hx-trigger="load" hx-swap="innerHTML">
+  <div class="text-center py-4 text-slate-500 text-sm">{{ t('loading') }}…</div>
+</div>
+{% endif %}

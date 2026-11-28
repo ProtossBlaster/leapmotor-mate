@@ -1,41 +1,32 @@
 {% extends "base.html" %}
-{# 0 = no idle reload — same reason as trips.html (#236, @michapr). The period you picked is held in
-   the page, not the address, so a reload silently threw it away and put you back on the default
-   while you were reading the numbers. Nothing here is live; the header's refresh button covers it. #}
+{# 0 = no idle reload on any Statistics tab. Nothing on them is live, and Energy holds a period you
+   picked in the page, not the address (#236, @michapr): a reload threw it away. The header's refresh
+   button covers the rest. #}
 {% block autorefresh %}0{% endblock %}
-{% block title %}{{ t('nav_statistics') }} — LeapMotor Mate{% endblock %}
+{% block title %}{{ t('stats_tab_totals') }} · {{ t('nav_statistics') }} — LeapMotor Mate{% endblock %}
 
 {% block content %}
-{% include 'partials/statistics/_header.html' %}
-
-{% include 'partials/statistics/_chartjs.html' %}
+{% include 'partials/statistics/_tabs.html' %}
 
 {% include 'partials/statistics/_tiles.html' %}
 
-{% include 'partials/statistics/_car_consumption.html' %}
+{% include 'partials/statistics/_tiles_more.html' %}
 
-{% if totals.reev_total or totals.reev_spend %}
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-{% include 'partials/statistics/_reev_measured.html' %}
+{% include 'partials/statistics/_regen.html' %}
+
+{% include 'partials/statistics/_cost100.html' %}
+
+{% if totals.reev_spend %}
+<div class="mb-6">
 {% include 'partials/statistics/_reev_spend.html' %}
 </div>
 {% endif %}
 
-{% include 'partials/statistics/_efftemp.html' %}
+{% include 'partials/statistics/_breakeven.html' %}
 
 {% include 'partials/statistics/_offline.html' %}
 
-{% include 'partials/statistics/_breakeven.html' %}
-
-{% include 'partials/statistics/_cost100.html' %}
-
-{% include 'partials/statistics/_tiles_more.html' %}
-
-{% include 'partials/statistics/_cloud.html' %}
-
-{% include 'partials/statistics/_ec.html' %}
-
-{% include 'partials/statistics/_regen.html' %}
-
-{% include 'partials/statistics/_months.html' %}
+{% if not totals.trip_count %}
+{% include 'partials/statistics/_empty.html' %}
+{% endif %}
 {% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# 0 = no idle reload: the period picked below lives in the page, not the address (#236, @michapr). #}
+{% block autorefresh %}0{% endblock %}
+{% block title %}{{ t('stats_tab_energy') }} · {{ t('nav_statistics') }} — LeapMotor Mate{% endblock %}
+
+{% block content %}
+{% include 'partials/statistics/_tabs.html' %}
+
+{% include 'partials/statistics/_cloud_totals.html' %}
+
+{% include 'partials/statistics/_ec.html' %}
+{% endblock %}

@@ -1890,14 +1890,32 @@ def _stats_months() -> dict:
     return {"grouped": db_reader.get_stats_grouped()}
 
 
+def _stats_tab(request: Request, template: str, tab: str, figures: dict):
+    vehicle, _ = db_reader.get_vehicle()
+    return templates.TemplateResponse(request, template, _ctx(
+        page="statistics", tab=tab, vehicle=vehicle, **figures))
+
+
 @app.get("/statistics", response_class=HTMLResponse)
 async def statistics(request: Request):
-    vehicle, _ = db_reader.get_vehicle()
-    totals, consumption, months = _stats_totals(), _stats_consumption(), _stats_months()
-    return templates.TemplateResponse(request, "statistics.html", _ctx(
-        page="statistics", vehicle=vehicle, **months, efftemp=consumption["efftemp"],
-        totals={**totals["totals"], **consumption["totals"]},
-    ))
+    return _stats_tab(request, "statistics.html", "totals", _stats_totals())
+
+
+@app.get("/statistics/consumption", response_class=HTMLResponse)
+async def statistics_consumption(request: Request):
+    return _stats_tab(request, "statistics_consumption.html", "consumption", _stats_consumption())
+
+
+@app.get("/statistics/energy", response_class=HTMLResponse)
+async def statistics_energy(request: Request):
+    if _IS_DEMO:   # every card on this tab asks the cloud, which the demo does not have
+        return RedirectResponse(request.headers.get("x-ingress-path", "") + "/statistics")
+    return _stats_tab(request, "statistics_energy.html", "energy", {})
+
+
+@app.get("/statistics/months", response_class=HTMLResponse)
+async def statistics_months(request: Request):
+    return _stats_tab(request, "statistics_months.html", "months", _stats_months())
 
 
 @app.get("/report", response_class=HTMLResponse)
