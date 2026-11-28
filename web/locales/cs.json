@@ -1308,6 +1308,7 @@
     "energy_used": "Spotřebovaná energie",
     "battery_net": "Změna baterie",
     "charge_sessions": "Nabíjení",
+    "stats_charge_sessions_n": "Nabíjení: {n}",
     "energy_charged": "Nabitá energie",
     "distance_per_trip": "Vzdálenost za den",
     "efficiency_trend": "Vývoj účinnosti",

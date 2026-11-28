@@ -1308,6 +1308,7 @@
     "energy_used": "Zużyta energia",
     "battery_net": "Zmiana poziomu akumulatora",
     "charge_sessions": "Sesje ładowania",
+    "stats_charge_sessions_n": "Sesje ładowania: {n}",
     "energy_charged": "Naładowana energia",
     "distance_per_trip": "Dystans na dzień",
     "efficiency_trend": "Trend efektywności",

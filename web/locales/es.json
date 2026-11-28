@@ -1308,6 +1308,7 @@
     "energy_used": "Energía consumida",
     "battery_net": "Variación de la batería",
     "charge_sessions": "Sesiones de carga",
+    "stats_charge_sessions_n": "Sesiones de carga: {n}",
     "energy_charged": "Energía cargada",
     "distance_per_trip": "Distancia por día",
     "efficiency_trend": "Evolución del consumo",

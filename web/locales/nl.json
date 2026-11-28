@@ -1308,6 +1308,7 @@
     "energy_used": "Verbruikte energie",
     "battery_net": "Accuverandering",
     "charge_sessions": "Laadsessies",
+    "stats_charge_sessions_n": "Laadsessies: {n}",
     "energy_charged": "Geladen energie",
     "distance_per_trip": "Afstand per dag",
     "efficiency_trend": "Verloop van het verbruik",

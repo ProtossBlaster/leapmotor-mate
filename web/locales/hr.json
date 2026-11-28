@@ -1308,6 +1308,7 @@
     "energy_used": "Potrošena energija",
     "battery_net": "Promjena baterije",
     "charge_sessions": "Sesije punjenja",
+    "stats_charge_sessions_n": "Sesije punjenja: {n}",
     "energy_charged": "Napunjena energija",
     "distance_per_trip": "Udaljenost po danu",
     "efficiency_trend": "Trend učinkovitosti",

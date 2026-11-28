@@ -499,7 +499,7 @@
       <span class="text-slate-400 text-sm">kWh</span>
     </div>
     <div class="text-slate-500 text-xs">{{ energy.delivered_line(t, totals.total_kwh_charged, totals.total_kwh_battery) }}</div>
-    {% if totals.charge_count %}<div class="text-slate-500 text-xs mt-1">{{ totals.charge_count }} {{ t('charge_sessions') }}</div>{% endif %}
+    {% if totals.charge_count %}<div class="text-slate-500 text-xs mt-1">{{ t('stats_charge_sessions_n').format(n=totals.charge_count) }}</div>{% endif %}
   </div>
 </div>
 
