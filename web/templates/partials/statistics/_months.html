@@ -196,8 +196,11 @@
 (function () {
   const LS_KEY = 'lm_stats_open';
   const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+  // The newest month (first in the tree), the first time it is shown, opens with its year even if the year was closed.
+  const newest = document.querySelector('#stats-tree details[id^="sm-"]');
+  const unseen = newest && !(newest.id in saved);
   document.querySelectorAll('#stats-tree details').forEach(el => {
-    el.open = el.id in saved ? saved[el.id] : el.id.startsWith('sy-') || el.id.startsWith('sm-');
+    el.open = (unseen && el.contains(newest)) || (el.id in saved ? saved[el.id] : el.id.startsWith('sy-') || el.id.startsWith('sm-'));
     el.addEventListener('toggle', () => {
       const st = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
       st[el.id] = el.open;
