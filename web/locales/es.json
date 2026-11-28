@@ -1311,7 +1311,7 @@
     "energy_charged": "Energía cargada",
     "distance_per_trip": "Distancia por día",
     "efficiency_trend": "Evolución del consumo",
-    "regen_trend": "Regeneración por trayecto",
+    "regen_trend": "Regeneración por día",
     "fuel_trend": "Tendencia de combustible",
     "total_regen": "Regeneración total",
     "avg_regen_trip": "Regeneración media / trayecto",

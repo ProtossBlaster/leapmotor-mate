@@ -1311,7 +1311,7 @@
     "energy_charged": "Energy Charged",
     "distance_per_trip": "Distance per day",
     "efficiency_trend": "Efficiency Trend",
-    "regen_trend": "Regen per Trip",
+    "regen_trend": "Regen per day",
     "fuel_trend": "Fuel Trend",
     "total_regen": "Total Regen",
     "avg_regen_trip": "Avg Regen / Trip",
