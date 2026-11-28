@@ -407,7 +407,7 @@ def test_the_note_names_whose_kilometres_they_are():
     calling them "recorded" would be the same quiet lie the page's own header exists to stop."""
     import pathlib
     stats = (pathlib.Path(__file__).resolve().parent.parent
-             / "web" / "templates" / "statistics.html").read_text()
+             / "web" / "templates" / "partials" / "statistics" / "_cost100.html").read_text()
     assert "stats_cost100_note_odo' if c100.basis == 'odometer'" in stats
 
 

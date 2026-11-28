@@ -1,0 +1,15 @@
+{% if not demo %}
+<!-- Cloud insights: energy distribution + 6-week consumption trend (live cloud data; hidden in demo) -->
+<!-- Totali da consegna (mileage/energy/detail → totalEnergy/totalmileage + guida/fermo) -->
+<div class="card mb-4" hx-get="api/cumulative-summary" hx-trigger="load" hx-swap="innerHTML">
+  <div class="text-center py-4 text-slate-500 text-sm">{{ t('loading') }}…</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
+  <div class="card" hx-get="api/energy-breakdown" hx-trigger="load" hx-swap="innerHTML">
+    <div class="text-center py-4 text-slate-500 text-sm">{{ t('loading') }}…</div>
+  </div>
+  <div class="card" hx-get="api/consumption-rank" hx-trigger="load" hx-swap="innerHTML">
+    <div class="text-center py-4 text-slate-500 text-sm">{{ t('loading') }}…</div>
+  </div>
+</div>
+{% endif %}

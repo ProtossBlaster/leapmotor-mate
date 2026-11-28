@@ -17,11 +17,21 @@ TEMPLATES = pathlib.Path(__file__).resolve().parent.parent / "web" / "templates"
 LIB = "chart.umd.min.js"
 
 
+INCLUDE = re.compile(r"""{%-?\s*include\s+['"]([^'"]+)['"][^%]*%}""")
+
+
+def _expanded(text):
+    """A template as the browser receives it: each include in its place, in order."""
+    return INCLUDE.sub(lambda m: _expanded((TEMPLATES / m.group(1)).read_text(encoding="utf-8")), text)
+
+
 def _pages_that_draw():
-    """Every template that constructs a Chart.js chart, with its text."""
-    return [(p, p.read_text(encoding="utf-8"))
-            for p in sorted(TEMPLATES.rglob("*.html"))
-            if "new Chart(" in p.read_text(encoding="utf-8")]
+    """Every template that constructs a Chart.js chart, with its text. A part that another template
+    includes is checked inside that template, where its order is decided."""
+    included = {m.group(1) for t in TEMPLATES.rglob("*.html") for m in INCLUDE.finditer(t.read_text(encoding="utf-8"))}
+    pages = [(p, _expanded(p.read_text(encoding="utf-8"))) for p in sorted(TEMPLATES.rglob("*.html"))
+             if p.relative_to(TEMPLATES).as_posix() not in included]
+    return [(p, text) for p, text in pages if "new Chart(" in text]
 
 
 def test_at_least_one_page_draws_charts():

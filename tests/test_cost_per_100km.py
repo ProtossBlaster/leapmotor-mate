@@ -26,7 +26,9 @@ import pytest
 import units
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-STATS = (ROOT / "web" / "templates" / "statistics.html").read_text()
+PARTS = ROOT / "web" / "templates" / "partials" / "statistics"
+CARD = (PARTS / "_cost100.html").read_text()
+HEAD = (PARTS / "_header.html").read_text()
 MAIN = (ROOT / "web" / "main.py").read_text()
 LOCALES = sorted((ROOT / "web" / "locales").glob("*.json"))
 KEYS = ("stats_cost100_label", "stats_cost100_note", "stats_cost100_elec", "stats_cost100_fuel",
@@ -376,14 +378,15 @@ def test_nothing_to_convert_stays_nothing():
 # ── and where it shows ────────────────────────────────────────────────────────────────────────
 
 def _card_block() -> str:
-    """The card's own block, so these assertions cannot be satisfied by the rest of the page."""
-    assert "stats_cost100_label" in STATS
-    return STATS.split("{% if totals.cost100 %}", 1)[1].split("<div class=\"grid grid-cols-2", 1)[0]
+    """The card's own markup, so these assertions cannot be satisfied by the rest of the page or by
+    the comment above it."""
+    assert "stats_cost100_label" in CARD
+    return CARD.split("{% if totals.cost100 %}", 1)[1]
 
 
 def test_the_card_is_for_every_car():
-    assert "{% if totals.cost100 %}" in STATS
-    assert "{% if is_reev and totals.cost100 %}" not in STATS
+    assert "{% if totals.cost100 %}" in CARD
+    assert "{% if is_reev and totals.cost100 %}" not in CARD
 
 
 def test_the_petrol_half_stays_behind_the_range_extender_gate():
@@ -433,7 +436,7 @@ def test_the_page_says_once_that_none_of_this_is_the_car_s_own_total():
 
     Through `localdate`, so the date lands in the reader's language and timezone; the DB is UTC
     everywhere and only display converts."""
-    head = STATS.split("{% block content %}", 1)[1].split("<!-- KPI cards -->", 1)[0]
+    head = HEAD
     assert "stats_recorded_since" in head, "the page-wide line is not in the page header"
     assert "totals.since|localdate" in head
     assert "stats_recorded_since" not in _card_block(), "said once, not twice"

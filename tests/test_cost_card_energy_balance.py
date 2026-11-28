@@ -273,7 +273,7 @@ def test_the_label_says_what_makes_this_number_different():
 
 def test_the_card_shows_it():
     """⚠️ Anchored to `c100.`, the card's OWN jinja variable — the bare string `kwh_100km` is
-    already in this template for `reev_total`, so the loose version of this assertion passed on a
+    already on this page for `reev_total`, so the loose version of this assertion passed on a
     template that renders nothing new. Sixth time this substring trap has been sprung here."""
-    body = (ROOT / "web" / "templates" / "statistics.html").read_text()
+    body = (ROOT / "web" / "templates" / "partials" / "statistics" / "_cost100.html").read_text()
     assert "c100.kwh_100km" in body, "the balance is computed and never rendered"

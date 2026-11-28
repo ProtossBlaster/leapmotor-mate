@@ -22,7 +22,7 @@ TPLS = ROOT / "web" / "templates"
 UNIT_STYLE = "text-base font-normal text-slate-400"
 
 
-def _line_rendering(name, tpl="statistics.html"):
+def _line_rendering(name, tpl="partials/statistics/_tiles.html"):
     """The single line that prints this figure's number."""
     for line in (TPLS / tpl).read_text(encoding="utf-8").splitlines():
         if f"eff_val(totals.{name})" in line:

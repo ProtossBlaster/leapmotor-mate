@@ -3,7 +3,7 @@
 from pathlib import Path
 
 
-TEMPLATE = (Path(__file__).resolve().parents[1] / "web" / "templates" / "statistics.html")
+TEMPLATE = (Path(__file__).resolve().parents[1] / "web" / "templates" / "partials" / "statistics" / "_efftemp.html")
 
 
 def test_efficiency_temperature_tooltip_uses_plotted_y():

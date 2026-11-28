@@ -1,0 +1,6 @@
+{# Above the derived pair on purpose: this one is MEASURED by the car, the two below are worked out
+   here from percentages against a nominal pack and a nominal tank. When they disagree, the order
+   says which one to believe. Loaded on its own so a slow cloud never holds up the page. #}
+{% if not demo %}
+<div hx-get="api/plugin-consumption" hx-trigger="load" hx-swap="outerHTML"></div>
+{% endif %}

@@ -1,0 +1,51 @@
+<!-- KPI cards -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="card">
+    <div class="stat-label">{{ t('total_trips') }}</div>
+    <div class="stat-value">{{ totals.trip_count or 0 }}</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">{{ t('total_distance') }}</div>
+    <div class="flex items-baseline gap-1">
+      <span class="stat-value">{{ (totals.total_km or 0) | dist(0) }}</span>
+    </div>
+  </div>
+  {# Say what it is averaged over. On a range-extender the efficiency is blanked for every trip the
+     generator ran, so this covers the battery-only kilometres — @michapr (beta #24) read 13.9 here
+     and 9.6 in the card below and could not tell why. Both were right: 13.9 over 272 of his 434 km,
+     9.6 over all of them. The note only appears when the two differ, so a BEV never sees it. #}
+  <div class="card" title="{{ t('stats_eff_help') }}">
+    <div class="stat-label">{{ t('avg_efficiency') }}</div>
+    <div class="flex items-baseline gap-1">
+      {% if totals.avg_efficiency %}
+      <span class="stat-value {% if totals.avg_efficiency < 18 %}text-green-400{% elif totals.avg_efficiency < 22 %}text-yellow-400{% else %}text-red-400{% endif %}">
+        {{ eff_val(totals.avg_efficiency)|nice }}<span class="text-base font-normal text-slate-400"> {{ eff_unit() }}</span>
+      </span>
+      {% else %}
+      <span class="stat-value text-slate-500">—</span>
+      {% endif %}
+    </div>
+    {% if totals.avg_efficiency and totals.avg_efficiency_km and totals.total_km
+          and (totals.total_km - totals.avg_efficiency_km) > 0.5 %}
+    {# @michapr asked for the words to carry the reason, not just the number: "over battery-only
+       kilometres" is what it means on a range-extender. On a full-electric car the missing
+       kilometres are simply trips with no consumption figure, so the plain wording stays there —
+       one label that is true in both places does not exist. #}
+    <div class="text-[11px] text-slate-500 mt-0.5">{{ (t('stats_eff_over_km_reev') if is_reev else t('stats_eff_over_km')).format(km=totals.avg_efficiency_km|nice) }}</div>
+    {% endif %}
+  </div>
+  <div class="card">
+    <div class="stat-label">{{ t('best_efficiency') }}</div>
+    <div class="flex items-baseline gap-1">
+      {% if totals.best_efficiency %}
+      {# #199 (@adoewa) — the `eff` filter returns "18.5 kWh/100km" as ONE string, so the unit sat
+         inside stat-value and came out big and green like the number, while the Avg consumption
+         tile right beside it already split the two. Same split here: value large, unit small and
+         grey, as in every other tile on the page. #}
+      <span class="stat-value text-green-400">{{ eff_val(totals.best_efficiency)|nice }}<span class="text-base font-normal text-slate-400"> {{ eff_unit() }}</span></span>
+      {% else %}
+      <span class="stat-value text-slate-500">—</span>
+      {% endif %}
+    </div>
+  </div>
+</div>

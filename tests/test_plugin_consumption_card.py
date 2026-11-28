@@ -19,6 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TPL_DIR = ROOT / "web" / "templates"
 MAIN = (ROOT / "web" / "main.py").read_text()
 STATS = (TPL_DIR / "statistics.html").read_text()
+CARD = (TPL_DIR / "partials" / "statistics" / "_car_consumption.html").read_text()
 
 
 def _render(pc):
@@ -58,13 +59,13 @@ def test_the_window_is_printed_on_the_card():
 # ── wiring ───────────────────────────────────────────────────────────────────
 
 def test_the_card_loads_on_its_own_so_a_slow_cloud_never_blocks_the_page():
-    assert 'hx-get="api/plugin-consumption"' in STATS
-    assert 'hx-trigger="load"' in STATS.split('hx-get="api/plugin-consumption"', 1)[1][:120]
+    assert 'hx-get="api/plugin-consumption"' in CARD
+    assert 'hx-trigger="load"' in CARD.split('hx-get="api/plugin-consumption"', 1)[1][:120]
 
 
 def test_it_sits_above_the_derived_pair():
     """Measured first, derived second: when the two disagree the order says which to believe."""
-    i_card = STATS.index('hx-get="api/plugin-consumption"')
+    i_card = STATS.index("partials/statistics/_car_consumption.html")
     i_derived = STATS.index("{% if totals.reev_total or totals.reev_spend %}")
     assert i_card < i_derived
 

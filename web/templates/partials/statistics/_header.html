@@ -1,0 +1,11 @@
+<div class="mb-6">
+  <h1 class="text-2xl font-bold text-white">{{ t('statistics_title') }}</h1>
+  <p class="text-slate-400 text-sm mt-1">{{ t('all_time') }}</p>
+  {# Said ONCE, for the whole page. Not one figure below is the car's lifetime counter — and this
+     page never shows that counter anywhere — so every card would otherwise have to defend itself
+     from the same misreading. Silvio's call, 05/08, after his own B10 showed 4803 km on the
+     dashboard against 1877 recorded here and a card headed "DISTANZA TOTALE" said 1877. #}
+  {% if totals.since %}
+  <p class="text-slate-500 text-xs mt-1">{{ t('stats_recorded_since').format(da=totals.since|localdate) }}</p>
+  {% endif %}
+</div>

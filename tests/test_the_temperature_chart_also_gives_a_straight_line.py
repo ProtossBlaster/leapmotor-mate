@@ -82,7 +82,7 @@ def test_the_line_does_not_go_to_mqtt(tmp_path, monkeypatch):
 
 
 def test_the_page_prints_both_lines():
-    src = (TEMPLATES / "statistics.html").read_text(encoding="utf-8")
+    src = (TEMPLATES / "partials" / "statistics" / "_efftemp.html").read_text(encoding="utf-8")
     assert "stats_efftemp_line_elec" in src and "efftemp.line" in src
     assert "stats_efftemp_line_fuel" in src and "efftemp.fuel_line" in src
 

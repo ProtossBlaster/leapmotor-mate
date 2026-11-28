@@ -21,7 +21,8 @@ import db_reader
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-STATS = (ROOT / "web" / "templates" / "statistics.html").read_text()
+STATS = "".join((ROOT / "web" / "templates" / "partials" / "statistics" / f).read_text()
+                for f in ("_tiles.html", "_tiles_more.html"))
 LOCALES = sorted((ROOT / "web" / "locales").glob("*.json"))
 
 
