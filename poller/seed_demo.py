@@ -308,15 +308,38 @@ def main():
                 charge(day.replace(hour=23, minute=30), "HOME", 90, 7.4, 0.25)
         day = day + timedelta(days=1)
 
-    # ── final "now" snapshot: CHARGING at home — shows the hero charge animation
-    #    + the Wallbox live panel out of the box ──────────────────────────────
-    if state["soc"] < 50:
-        charge(now - timedelta(hours=10), "HOME", 75, 7.4, 0.25)
-    state["soc"] = 64.0
-    for minutes in (6, 3):                 # two frames, so the cable counts as connected on Events
-        pos(now - timedelta(minutes=minutes), *HOME, charging=1, plug_connected=1, is_locked=1,
-            charge_voltage_v=362.0, charge_current_a=20.0, remaining_charge_min=68,
-            windows_open=0, windows_open_count=0)
+    # ── the story ends now, as a real car's record does: nothing after it, and the car at home in a charge
+    #    in progress, for the Overview's charge animation and the live Wallbox panel out of the box. It is
+    #    the charge under way then (or ending just now); with none, one begun at the wallbox since the last,
+    #    half its way to full done, at most an hour of it ──────────────────────
+    margin = now - timedelta(minutes=10)      # a charge ending within it is still the one in progress
+
+    def under_way():
+        return c.execute("SELECT id, start_soc, ended_at FROM charges WHERE ended_at > ? "
+                         "ORDER BY started_at DESC LIMIT 1", (iso(margin),)).fetchone()
+
+    def soc_at(t):
+        """The battery as the story left it by `t`: in the last row it wrote recorded by then."""
+        return c.execute("SELECT soc FROM positions WHERE recorded_at <= ? ORDER BY id DESC LIMIT 1",
+                         (iso(t),)).fetchone()[0]
+
+    if under_way() is None:
+        last_end = datetime.fromisoformat(c.execute("SELECT MAX(ended_at) FROM charges").fetchone()[0])
+        begin = max(now - min(timedelta(hours=1), timedelta(minutes=charge_minutes(100 - soc_at(now), 7.4) / 2)),
+                    last_end + timedelta(minutes=3))      # once the last one has settled
+        state["soc"] = soc_at(begin)
+        charge(begin, "HOME", 100, 7.4, 0.25)
+    cid, s0, end = under_way()
+    # From the last charge over, a row the story recorded later than one it went on to write is left out: a
+    # park written before a charge runs on into it and past it, and would put the battery back.
+    since = c.execute("SELECT MAX(started_at) FROM charges WHERE ended_at <= ?", (iso(margin),)).fetchone()[0]
+    c.execute("DELETE FROM positions WHERE recorded_at >= ? AND EXISTS (SELECT 1 FROM positions later "
+              "WHERE later.id > positions.id AND later.recorded_at < positions.recorded_at)", (since,))
+    # Nothing after now, nor after the charge's end if that was just now: it is still in progress.
+    c.execute("DELETE FROM positions WHERE recorded_at > ?", (iso(min(now, datetime.fromisoformat(end))),))
+    state["soc"] = soc_at(now)
+    c.execute("UPDATE charges SET ended_at = NULL, end_soc = NULL, energy_added_kwh = NULL, duration_min = NULL, "
+              "cost = NULL, ac_energy_kwh = ? WHERE id = ?", (round((state["soc"] - s0) / 100 * CAP / 0.9, 2), cid))
 
     # Where the trips start and end and the charges are, as the address lookup stores it: asked at every
     # seeding, it would ask again.
