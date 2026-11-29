@@ -14,17 +14,26 @@
                         //         rangeHover: the hover box gives "data – dashed" (lowest – highest),
                         //         dots: a reading with no neighbour drawn as a dot,
                         //         dashed: data drawn dashed on the same scale and kept out of the
-                        //         hover box, zeroLine: a dashed rule at the line's zero }
+                        //         hover box, dashedThin: that copy thin and faint (a reading carried
+                        //         across a gap; color must be #rrggbb), zeroLine: a dashed rule at the
+                        //         line's zero, tip: what the hover box gives instead of data, noTip:
+                        //         left out of the hover box,
+                        //         bar: px, a strip instead of a line: a straight bar that thick through
+                        //         the middle of its band wherever data is not null, the value at
+                        //         category i standing for the time up to i + 1; no scale; named in the
+                        //         hover box while on; it keeps its row when all null }
                         // lines of a band that share a scale are given the same array
-     bands,             // [{ ids, left, right }]: the lines of a band, and whose scale prints on each
-                        // side; a shared scale prints while any line on it shows
-     legend,            // the element holding the buttons
+     bands,             // [{ ids, left, right, height }]: the lines of a band, whose scale prints on
+                        // each side (a shared scale prints while any line on it shows), and its height
+                        // in px, a multiple of 25 (125 when absent; a band of 25 has no gap above it)
+     legend,            // the element holding the buttons; without one, every line with data shows
      storageKey,        // where the browser remembers which lines show
      shownByDefault,    // id -> bool for a line never switched (every line, when absent)
      hoverTitle(i),     // the heading of the hover box at category i
      decimalComma,      // numbers written with a comma, as units.decimal_point does for the language
                         // (opt-in: the charts that do not ask keep the dot they always had)
-     annotations,       // ApexCharts xaxis annotations, if any
+     annotations,       // ApexCharts xaxis annotations, if any, their x and x2 a category's index
+     labelFormat(label), // the text under the axis for a category (the category itself when absent)
      onHover(i), onLeave()
    })
    Helpers for the page: mateBandChart.spread (the slots of a time axis, blanks for a hole in the
@@ -82,7 +91,7 @@
     var C = opts.lines, BANDS = opts.bands, labels = opts.labels;
     var onHover = opts.onHover || function () {}, onLeave = opts.onLeave || function () {};
     function fix(v, dec) { var s = v.toFixed(dec); return opts.decimalComma ? s.replace('.', ',') : s; }
-    Object.keys(C).forEach(function (id) { C[id].present = present(C[id].data); });
+    Object.keys(C).forEach(function (id) { C[id].present = !!C[id].bar || present(C[id].data) || (!!C[id].dashed && present(C[id].dashed)); });
 
     // Which lines show is remembered in this browser; one never switched keeps its default.
     var shown = {};
@@ -97,7 +106,13 @@
       var html = '<div class="apexcharts-tooltip-title" style="font-size:12px">' + esc(opts.hoverTitle(i)) + '</div>';
       bands.forEach(function (b, n) {
         var rows = b.ids.filter(isShown).map(function (id) {
-          var c = C[id], v = c.data[i];
+          var c = C[id], v = (c.tip || c.data)[i];
+          if (c.noTip || (c.bar && c.data[i] == null)) return null;
+          if (c.bar) {
+            return '<div style="display:flex;align-items:center;gap:6px;padding:2px 10px;font-size:12px">'
+              + '<span style="width:9px;height:9px;border-radius:2px;background:' + c.color + '"></span>'
+              + '<span>' + esc(c.name) + '</span></div>';
+          }
           var value = v == null ? '—' : fix(v, c.dec) + (c.unit === '%' ? '' : ' ') + c.unit;   // "76.0%", like the rest of Mate
           // A line drawn as a range (its lowest solid, its highest dashed) gives both: "2.40 – 2.55 bar".
           var w = c.rangeHover && c.dashed ? c.dashed[i] : null;
@@ -107,7 +122,7 @@
           return '<div style="display:flex;align-items:center;gap:6px;padding:2px 10px;font-size:12px">'
             + '<span style="width:9px;height:9px;border-radius:50%;background:' + c.color + '"></span>'
             + '<span>' + esc(c.name) + ':</span><b style="margin-left:auto;padding-left:10px">' + esc(value) + '</b></div>';
-        });
+        }).filter(Boolean);
         if (rows.length) {
           html += '<div class="mate-tip-band" style="padding:4px 0;' + (n ? 'border-top:1px solid #475569' : '') + '">' + rows.join('') + '</div>';
         }
@@ -122,45 +137,55 @@
       var nb = bands.length;
       el.style.display = nb ? '' : 'none';
       if (!nb) { onLeave(); return; }
-      bands.forEach(function (b, i) { b.base = nb - 1 - i; });   // band 0 is the bottom one
-      var FILL = 0.8;
-      function toBand(c, base) {
-        return function (v) { return v != null ? base + FILL * (v - c.scale[0]) / (c.scale[1] - c.scale[0]) : null; };
+      // The axis counts in bands of 125 px, rows of 25 px from the bottom: a band takes `rows` of them, its
+      // lines the lower ones, the top one an empty gap (none in a strip of one row). bands[0] is the top.
+      var Q = 0;
+      for (var j = nb - 1; j >= 0; j--) {
+        var bj = bands[j];
+        bj.rows = Math.max(1, Math.round((bj.height || 125) / 25));
+        bj.gap = bj.rows > 1 ? 1 : 0;
+        bj.q0 = Q;
+        Q += bj.rows;
       }
+      function toBand(c, b) {
+        var base = b.q0 / 5, span = (b.rows - b.gap) / 5;
+        return function (v) { return v != null ? base + span * (v - c.scale[0]) / (c.scale[1] - c.scale[0]) : null; };
+      }
+      function bandAt(q) { return bands.filter(function (x) { return q >= x.q0 && q < x.q0 + x.rows; })[0]; }
       // The line a side's numbers measure. A scale shared by lines of a band (given one array) keeps its
       // numbers while any of them shows, in the colour of the first that does.
       function lineAt(side, q) {
-        var b = bands.filter(function (x) { return x.base === Math.floor(q / 5); })[0];
-        var id = b && b[side];
-        if (!id || !(q % 5)) return null;
+        var b = bandAt(q), id = b && b[side], k = b ? q - b.q0 : 0;
+        if (!id || !k || k > b.rows - b.gap) return null;
         return b.ids.filter(function (x) { return isShown(x) && C[x].scale === C[id].scale; })[0] || null;
       }
       function labelColors(side) {   // each band's numbers in the colour of the line they measure
         var out = [];
-        for (var q = 0; q <= 5 * nb; q++) out.push(lineAt(side, q) ? C[lineAt(side, q)].color : '#94a3b8');
+        for (var q = 0; q <= Q; q++) out.push(lineAt(side, q) ? C[lineAt(side, q)].color : '#94a3b8');
         return out;
       }
-      function label(side) {   // three numbers up a band's scale, its unit at the top
+      function label(side) {   // numbers up a band's scale (three in a band of 125 px), its unit at the top
         return function (t) {
           var q = Math.round(t * 5), id = lineAt(side, q);
           if (!id) return '';
-          var c = C[id], k = q % 5;
-          return k < 4 ? (c.scale[0] + k / 4 * (c.scale[1] - c.scale[0])).toFixed(c.axisDec || 0).replace('.', opts.decimalComma ? ',' : '.') : c.unit;
+          var b = bandAt(q), c = C[id], k = q - b.q0, n = b.rows - b.gap;
+          return k < n ? (c.scale[0] + k / n * (c.scale[1] - c.scale[0])).toFixed(c.axisDec || 0).replace('.', opts.decimalComma ? ',' : '.') : c.unit;
         };
       }
       // Two carrier series hold the labelled axes, so switching a line off never moves the plot.
-      var axisRange = { min: 0, max: nb, tickAmount: 5 * nb };
+      var axisRange = { min: 0, max: Q / 5, tickAmount: Q };
       // As many time labels as the axis is wide for, up to six intervals: the library leaves labels that run into
       // each other where they are on this axis, and a phone's chart is a third as wide as a computer's. The axis is
       // the chart's width less the two scales' columns and the padding (122 px); it may print one label more than
       // the intervals asked for, so each label is given an interval of its own width and 12 px.
-      var longest = labels.reduce(function (a, l) { return String(l).length > a.length ? String(l) : a; }, '');
+      var shownLabel = opts.labelFormat || function (l) { return l; };
+      var longest = labels.reduce(function (a, l) { var t = String(shownLabel(l)); return t.length > a.length ? t : a; }, '');
       var pen = render.pen || (render.pen = document.createElement('canvas').getContext('2d'));
       pen.font = '10px ' + getComputedStyle(el).fontFamily;
       var xTicks = Math.max(1, Math.min(6, Math.floor(((el.clientWidth || 300) - 122) / (pen.measureText(longest).width + 12)) - 1));
       var series = [{ name: '_left', type: 'line', data: labels.map(function () { return null; }) },
                     { name: '_right', type: 'line', data: labels.map(function () { return null; }) }];
-      var colors = ['transparent', 'transparent'], widths = [0, 0], dashes = [0, 0];
+      var colors = ['transparent', 'transparent'], widths = [0, 0], dashes = [0, 0], curves = ['smooth', 'smooth'];
       var yaxis = [
         Object.assign({ seriesName: '_left', labels: { minWidth: 28, maxWidth: 28, style: { colors: labelColors('left'), fontSize: '10px' }, formatter: label('left') } }, axisRange),
         Object.assign({ seriesName: '_right', opposite: true, labels: { minWidth: 28, maxWidth: 28, style: { colors: labelColors('right'), fontSize: '10px' }, formatter: label('right') } }, axisRange),
@@ -179,16 +204,26 @@
       bands.forEach(function (b) {
         b.ids.forEach(function (id) {
           if (!isShown(id)) return;
-          var c = C[id], f = toBand(c, b.base);
+          var c = C[id];
           tipSeries.push(series.length);
+          if (c.bar) {   // on through the next category, so a single one still draws
+            var mid = (b.q0 + b.rows / 2) / 5, on = c.data;
+            series.push({ name: c.name, type: 'line', data: on.map(function (v, i) {
+              return v != null || (i > 0 && on[i - 1] != null) ? mid : null; }) });
+            colors.push(c.color); widths.push(c.bar); dashes.push(0); curves.push('straight');
+            yaxis.push(Object.assign({ seriesName: c.name, show: false }, axisRange));
+            return;
+          }
+          var f = toBand(c, b);
           dotsFor(c, c.data, series.length);
           series.push({ name: c.name, type: 'line', data: c.data.map(f) });
-          colors.push(c.color); widths.push(2); dashes.push(0);
+          colors.push(c.color); widths.push(2); dashes.push(0); curves.push('smooth');
           yaxis.push(Object.assign({ seriesName: c.name, show: false }, axisRange));
           if (c.dashed) {   // same scale, dashed, kept out of the hover box
             dotsFor(c, c.dashed, series.length);
             series.push({ name: c.name + '__dash', type: 'line', data: c.dashed.map(f) });
-            colors.push(c.color); widths.push(2); dashes.push(4);
+            colors.push(c.dashedThin ? c.color + '99' : c.color); widths.push(c.dashedThin ? 1 : 2);
+            dashes.push(c.dashedThin ? 3 : 4); curves.push('smooth');
             yaxis.push(Object.assign({ seriesName: c.name + '__dash', show: false }, axisRange));
           }
           if (c.zeroLine) {
@@ -197,28 +232,34 @@
         });
       });
 
+      // Grid rows from the top: a band's gap, then its rows as a darker box.
+      var rowColors = [];
+      bands.forEach(function (b) { for (var r = 0; r < b.rows; r++) rowColors.push(r < b.gap ? 'transparent' : '#0f172a'); });
+      var xLabels = { style: { colors: '#64748b', fontSize: '10px' }, rotate: 0, hideOverlappingLabels: true };
+      if (opts.labelFormat) xLabels.formatter = opts.labelFormat;
+
       el._c = new ApexCharts(el, {
-        chart: { type: 'line', height: 36 + 125 * nb, toolbar: { show: false }, zoom: { enabled: false },
+        chart: { type: 'line', height: 36 + 25 * Q, toolbar: { show: false }, zoom: { enabled: false },
                  fontFamily: 'inherit', background: 'transparent', parentHeightOffset: 0,
                  animations: { enabled: false },
                  events: {
+                   mounted: annotate, updated: annotate,
                    mouseMove: function (event, ctx, config) { onHover(config.dataPointIndex); },
                    mouseLeave: function () { onLeave(); }
                  } },
         series: series,
         colors: colors,
-        stroke: { curve: 'smooth', width: widths, dashArray: dashes },
+        stroke: { curve: curves.indexOf('straight') < 0 ? 'smooth' : curves, width: widths, dashArray: dashes },
         fill: { type: 'solid', opacity: 1 },
         dataLabels: { enabled: false },
-        markers: { size: 0, discrete: dots },
-        annotations: { xaxis: opts.annotations || [], yaxis: lines },
-        xaxis: { categories: labels, tickAmount: xTicks, tooltip: { enabled: false },
-                 labels: { style: { colors: '#64748b', fontSize: '10px' }, rotate: 0, hideOverlappingLabels: true },
+        // The library marks each null next to a line with a dot its stroke's size: a bar's would be a disc.
+        markers: { size: 0, discrete: dots, showNullDataPoints: curves.indexOf('straight') < 0 },
+        annotations: { yaxis: lines },
+        xaxis: { categories: labels, tickAmount: xTicks, tooltip: { enabled: false }, labels: xLabels,
                  axisBorder: { show: false }, axisTicks: { show: false } },
         yaxis: yaxis,
-        // Grid rows from the top, five a band: the gap, then the band's four rows as a darker box.
         grid: { borderColor: '#1e293b', strokeDashArray: 4, padding: { left: 8, right: 8 },
-                row: { colors: ['transparent', '#0f172a', '#0f172a', '#0f172a', '#0f172a'], opacity: 1 } },
+                row: { colors: rowColors, opacity: 1 } },
         legend: { show: false },
         tooltip: { theme: 'dark', shared: true, intersect: false, enabledOnSeries: tipSeries,
                    custom: function (o) { return hoverBox(bands, o.dataPointIndex); } },
@@ -226,8 +267,19 @@
       el._c.render();
     }
 
+    // The library finds an x annotation by the text of its category's label, which labelFormat changes and
+    // several categories share: it is placed in px here, again whenever the library redraws (a resize).
+    function annotate(chart) {
+      var g = chart.w.globals, step = g.gridWidth / Math.max(1, labels.length - 1);
+      function px(i) { return i == null ? null : i * step + 'px'; }
+      (opts.annotations || []).forEach(function (a) {
+        chart.addXaxisAnnotation(Object.assign({}, a, { x: px(a.x), x2: px(a.x2) }), false);
+      });
+    }
+
+    function button(id) { return opts.legend ? opts.legend.querySelector('[data-series="' + id + '"]') : null; }
     function paintLegend(id) {
-      var b = opts.legend.querySelector('[data-series="' + id + '"]');
+      var b = button(id);
       if (C[id].present && b) b.style.display = '';
       if (!b) return;
       b.setAttribute('aria-pressed', isShown(id) ? 'true' : 'false');
@@ -236,7 +288,8 @@
     Object.keys(C).forEach(function (id) {
       if (!C[id].present) return;
       paintLegend(id);
-      opts.legend.querySelector('[data-series="' + id + '"]').onclick = function () {
+      if (!button(id)) return;   // a line without a button just shows
+      button(id).onclick = function () {
         shown[id] = !isShown(id);
         // The browser's copy takes this one change and keeps the rest: another chart on the page may have
         // saved since this one started. This chart's own state is `shown`, whatever the storage does.

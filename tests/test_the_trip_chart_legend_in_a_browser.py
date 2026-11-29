@@ -67,12 +67,25 @@ def _a_trip_across_the_autumn_clock_change():
     return rows
 
 
+def _a_trip_joined_across_a_stop():
+    """Trip 5, from 0 to 14 min and, joined to it, from 21 to 40 min: a reading a minute."""
+    start = START + timedelta(hours=6)
+    trip = ("INSERT INTO trips (id, vehicle_id, started_at, ended_at, distance_km, duration_min, start_soc, end_soc,"
+            " merged_into_id) VALUES (?,1,?,?,10,?,80,76,?)")
+    rows = [(trip, (5, start.isoformat(), (start + timedelta(minutes=14)).isoformat(), 14, None)),
+            (trip, (6, (start + timedelta(minutes=21)).isoformat(), (start + timedelta(minutes=40)).isoformat(), 19, 5))]
+    rows += [("INSERT INTO trip_positions (trip_id, recorded_at, latitude, longitude, speed_kmh, soc) VALUES (?,?,?,9.0,50,?)",
+              (5 if k <= 14 else 6, (start + timedelta(minutes=k)).isoformat(), 45 + k * 0.01, 80 - k * 0.1))
+             for k in [*range(15), *range(21, 41)]]
+    return rows
+
+
 @pytest.fixture(scope="module")
 def mate(tmp_path_factory):
     data = tmp_path_factory.mktemp("mate-trip-chart")
     db = data / "leapmotor_mate.db"
     seed_database(db, VIN, _two_trips() + _a_trip_whose_scales_could_step_by_halves()
-                  + _a_trip_across_the_autumn_clock_change())
+                  + _a_trip_across_the_autumn_clock_change() + _a_trip_joined_across_a_stop())
     with served(data, db) as url:
         yield url
 
@@ -205,6 +218,21 @@ def test_the_clock_in_the_hover_box_follows_the_clock_change(mate):
             assert clock == at.strftime("%H:%M:%S"), f"{head} should read {at:%H:%M:%S}"
             offsets.add(at.utcoffset())
         assert len(offsets) == 2, f"the hover never reached both sides of the change: {sorted(heads)}"
+    finally:
+        browser.close()
+        pw.stop()
+
+
+def test_the_stop_inside_a_joined_trip_is_shaded_where_it_was(mate):
+    """Minute 14 to minute 21 of a 40-minute axis."""
+    pw, browser = chromium(sync_api)
+    try:
+        page = browser.new_page()
+        _open(page, mate + "/trips/5")
+        shade = page.evaluate("""() => { const w = document.getElementById('trip-profile')._c.w.globals.gridWidth;
+            return [...document.querySelectorAll('#trip-profile .apexcharts-annotation-rect')]
+                .map(r => [+r.getAttribute('x') / w, +r.getAttribute('width') / w]); }""")
+        assert shade == [pytest.approx([14 / 40, 7 / 40], abs=0.005)]
     finally:
         browser.close()
         pw.stop()
