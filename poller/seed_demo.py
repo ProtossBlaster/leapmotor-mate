@@ -46,6 +46,12 @@ def iso(dt):
     return dt.astimezone(timezone.utc).isoformat()
 
 
+def charge_minutes(dsoc, kw, dc=False):
+    """How long adding `dsoc` points of charge takes at `kw`."""
+    dc_energy = dsoc / 100.0 * CAP / 0.985               # ∫V·I delivered (SoH ~98.5%)
+    return (dc_energy / kw) * 60.0 * (1.25 if dc else 1.0)  # DC tapers a bit
+
+
 def _seg_track(wps, n):
     """n points walked evenly along the polyline wps, with small lateral jitter."""
     segs = [(wps[i], wps[i + 1]) for i in range(len(wps) - 1)]
@@ -211,8 +217,7 @@ def main():
             return plug_t
         dsoc = target_soc - s0
         energy = dsoc / 100.0 * CAP                         # battery energy
-        dc_energy = energy / 0.985                          # ∫V·I delivered (SoH ~98.5%)
-        dur = (dc_energy / kw) * 60.0 * (1.25 if dc else 1.0)  # DC tapers a bit
+        dur = charge_minutes(dsoc, kw, dc)
         end_t = plug_t + timedelta(minutes=dur)
         lat, lon = (HOME if loc == "HOME" else (HPC if dc else WORK))
         ac_energy = round(energy / 0.9, 2) if loc == "HOME" else None  # wallbox AC (≈11% loss)
