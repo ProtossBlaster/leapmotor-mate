@@ -176,19 +176,24 @@
       var axisRange = { min: 0, max: Q / 5, tickAmount: Q };
       // As many time labels as the axis is wide for, up to six intervals: the library leaves labels that run into
       // each other where they are on this axis, and a phone's chart is a third as wide as a computer's. The axis is
-      // the chart's width less the two scales' columns and the padding (122 px); it may print one label more than
+      // the chart's width less the two scales' columns and the padding (66 px); it may print one label more than
       // the intervals asked for, so each label is given an interval of its own width and 12 px.
       var shownLabel = opts.labelFormat || function (l) { return l; };
       var longest = labels.reduce(function (a, l) { var t = String(shownLabel(l)); return t.length > a.length ? t : a; }, '');
       var pen = render.pen || (render.pen = document.createElement('canvas').getContext('2d'));
       pen.font = '10px ' + getComputedStyle(el).fontFamily;
-      var xTicks = Math.max(1, Math.min(6, Math.floor(((el.clientWidth || 300) - 122) / (pen.measureText(longest).width + 12)) - 1));
+      // The scales' columns are as wide as their widest number, 28 px at least: the library cuts a longer one short.
+      var col = 28;
+      ['left', 'right'].forEach(function (side) {
+        for (var q = 0; q <= Q; q++) col = Math.max(col, Math.ceil(pen.measureText(label(side)(q / 5)).width) + 2);
+      });
+      var xTicks = Math.max(1, Math.min(6, Math.floor(((el.clientWidth || 300) - 66 - 2 * col) / (pen.measureText(longest).width + 12)) - 1));
       var series = [{ name: '_left', type: 'line', data: labels.map(function () { return null; }) },
                     { name: '_right', type: 'line', data: labels.map(function () { return null; }) }];
       var colors = ['transparent', 'transparent'], widths = [0, 0], dashes = [0, 0], curves = ['smooth', 'smooth'];
       var yaxis = [
-        Object.assign({ seriesName: '_left', labels: { minWidth: 28, maxWidth: 28, style: { colors: labelColors('left'), fontSize: '10px' }, formatter: label('left') } }, axisRange),
-        Object.assign({ seriesName: '_right', opposite: true, labels: { minWidth: 28, maxWidth: 28, style: { colors: labelColors('right'), fontSize: '10px' }, formatter: label('right') } }, axisRange),
+        Object.assign({ seriesName: '_left', labels: { minWidth: col, maxWidth: col, style: { colors: labelColors('left'), fontSize: '10px' }, formatter: label('left') } }, axisRange),
+        Object.assign({ seriesName: '_right', opposite: true, labels: { minWidth: col, maxWidth: col, style: { colors: labelColors('right'), fontSize: '10px' }, formatter: label('right') } }, axisRange),
       ];
       var tipSeries = [], lines = [], dots = [];
       // A line asking for `dots` gets one on each reading with no neighbour: a line needs two points,

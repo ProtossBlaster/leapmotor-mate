@@ -1,0 +1,140 @@
+{# The Charts tab's chart (static/band-chart.js): the car's state along the top, a band per quantity, the
+   event strips at the bottom, on one time axis of slots that each keep their lowest and highest reading.
+   A gap in the readings is a gap in the line; a slow quantity is carried across it by a faint dashed one.
+   Values come in the reader's units. #}
+{% if not chart %}
+<div class="text-sm text-slate-400 py-10 text-center">{{ t('charts_pick') if cv.has_any else t('charts_no_readings_yet') }}</div>
+{% else %}
+<script type="application/json" id="stats-chart-data">{{ chart|tojson }}</script>
+<div id="stats-chart-plot" class="-mx-1"></div>
+<div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-400 mt-2">
+  {% for code, minutes in chart.totals %}
+  <span class="whitespace-nowrap"><span style="color:{{ cp.STATE_COLORS[code] }}" aria-hidden="true">■</span> {{ t(cp.STATE_LABELS[code]) }} {{ fmt_dur(minutes) }}</span>
+  {% endfor %}
+</div>
+<p class="text-xs text-slate-500 mt-2">
+  {{- t('charts_coverage').format(pct=(chart.coverage * 100)|dec(0) ~ '%') }}
+  {%- if chart.no_clock %} {{ t('charts_coverage_no_clock') }}{% endif %}
+  {%- if chart.asleep_min >= 1 %} {{ t('charts_coverage_asleep').format(d=fmt_dur(chart.asleep_min)) }}{% endif %}
+  {%- if chart.silent_min >= 1 %} {{ t('charts_coverage_silent').format(d=fmt_dur(chart.silent_min)) }}{% endif %}
+  {%- if chart.none_min >= 1 %} {{ t('charts_coverage_none').format(d=fmt_dur(chart.none_min), why=chart.why) }}{% endif %}
+  {%- if chart.folds %} {{ t('charts_folded').format(d=fmt_dur(chart.folded_min)) }}{% endif %}
+</p>
+<script>
+(function () {
+  var el = document.getElementById('stats-chart-plot');
+  if (!el || typeof ApexCharts === 'undefined' || typeof mateBandChart === 'undefined') return;
+  // htmx swaps the chart for a new one only with the page, but a chart left behind would keep its listeners.
+  var holder = document.getElementById('stats-chart');
+  if (holder && holder._chart) { try { holder._chart.destroy(); } catch (e) {} holder._chart = null; }
+  var D = JSON.parse(document.getElementById('stats-chart-data').textContent);
+  var niceScale = mateBandChart.niceScale, extent = mateBandChart.extent, present = mateBandChart.present;
+
+  // Time in Mate's zone, each moment at its own offset; the axis says as much as the period needs.
+  var zone = {{ display_tz_name()|tojson }}, lang = {{ lang|tojson }};
+  function clock(loc, opts) {
+    try { return new Intl.DateTimeFormat(loc, Object.assign({ timeZone: zone }, opts)); }
+    catch (e) { return new Intl.DateTimeFormat(loc, opts); }   // a zone this browser does not know: its own
+  }
+  // The labels tell two neighbours on the axis apart. The band chart prints one every round(n / (marks + 1))
+  // categories, at most six marks: the least time between two categories that far apart is the least between
+  // two labels, which folded stops bring close in a long period. Under 25 hours apart (a day the clock goes
+  // back is that long) they have the time with the day, under a minute the seconds; within 24 hours the time
+  // alone. In the time that comes twice when the clock goes back the offset from UTC tells the two apart.
+  var T = D.times, every = Math.max(1, Math.round(T.length / 7)), step = D.span;
+  for (var k = every; k < T.length; k++) step = Math.min(step, (T[k] - T[k - every]) / 1000);
+  var hm = { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, dm = { day: '2-digit', month: '2-digit' };
+  if (step < 60) hm.second = '2-digit';
+  var timed = step < 25 * 3600;
+  var axis = clock('en-GB', D.span <= 86400 && !D.folds.length ? hm
+           : timed ? Object.assign({}, dm, hm) : dm);
+  var offset = clock('en-GB', { timeZoneName: 'shortOffset' });
+  var wall = clock('en-GB', { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' });
+  function ahead(ms) {       // Mate's clock ahead of UTC then, in ms
+    var p = {};
+    wall.formatToParts(ms).forEach(function (x) { p[x.type] = +x.value; });
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(ms / 60000) * 60000;
+  }
+  function axisLabel(ms) {
+    var text = axis.format(ms);
+    if (!timed) return text;
+    // The clock was set back near this time by as much as its offsets either side differ: the label that comes
+    // again that much earlier or later is told from this one by the offset.
+    var back = ahead(ms - 3 * 3600000) - ahead(ms + 3 * 3600000);
+    if (back <= 0 || (text !== axis.format(ms - back) && text !== axis.format(ms + back))) return text;
+    return text + ' ' + offset.formatToParts(ms).filter(function (x) { return x.type === 'timeZoneName'; })[0].value;
+  }
+  var hover = clock(lang, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+  var labels = D.times.map(String);
+
+  var C = {}, BANDS = [];
+  // The state on top: a strip whose colour is what the car was doing.
+  if (D.states.length) {
+    var ids = [];
+    D.states.forEach(function (s) {
+      C['state_' + s.code] = { name: s.name, color: s.color, data: s.data, bar: 14 };
+      ids.push('state_' + s.code);
+    });
+    BANDS.push({ ids: ids, height: 25 });
+  }
+  // A band per quantity, its lines on one scale so they compare by eye.
+  D.bands.forEach(function (b) {
+    var lines = D.lines.filter(function (l) { return l.band === b.band; }), all = [];
+    lines.forEach(function (l) { all = all.concat(l.data, l.dashed || []); });
+    if (!present(all)) return;
+    var e = extent(all), scale = niceScale(e[0], e[1], b.minSpan, b.axisDec);
+    // A scale widened or rounded past what the quantity can be is moved back, its steps kept.
+    var over = b.bounds[0] != null && scale[0] < b.bounds[0] ? b.bounds[0] - scale[0]
+             : b.bounds[1] != null && scale[1] > b.bounds[1] ? b.bounds[1] - scale[1] : 0;
+    scale = [scale[0] + over, scale[1] + over];
+    lines.forEach(function (l) {
+      C[l.key] = { name: l.name, color: l.color, data: l.data, tip: l.tip, dashed: l.dashed, dashedThin: true,
+                   dots: true, unit: l.unit, dec: l.dec, axisDec: b.axisDec, scale: scale,
+                   zeroLine: b.zero && scale[0] < 0 && scale[1] > 0 };
+    });
+    BANDS.push({ ids: lines.map(function (l) { return l.key; }), left: lines[0].key, right: null });
+  });
+  // The events at the bottom, a strip each.
+  D.strips.forEach(function (s) {
+    C['strip_' + s.key] = { name: s.name, color: s.color, data: s.data, bar: 8 };
+    BANDS.push({ ids: ['strip_' + s.key], height: 25 });
+  });
+
+  // Driving and charging tint the whole height, so a line's change lines up with what the car did.
+  var tint = { driving: '#38bdf8', charging_ac: '#22c55e', charging_dc: '#22c55e', charging: '#22c55e' };
+  var annotations = [];
+  D.states.forEach(function (s) {
+    if (!tint[s.code]) return;
+    for (var i = 0; i < s.data.length; i++) {
+      if (s.data[i] == null) continue;
+      var j = i;
+      while (j + 1 < s.data.length && s.data[j + 1] != null) j++;
+      annotations.push({ x: i, x2: Math.min(j + 1, labels.length - 1), fillColor: tint[s.code],
+                         opacity: 0.08, borderColor: 'transparent' });
+      i = j;
+    }
+  });
+  // A folded stop: a dashed rule across the bands at its middle.
+  D.folds.forEach(function (f, k) {
+    var places = [];
+    D.fold_of.forEach(function (x, i) { if (x === k) places.push(i); });
+    if (places.length) annotations.push({ x: places[Math.floor(places.length / 2)], borderColor: '#94a3b8', strokeDashArray: 3 });
+  });
+
+  mateBandChart(el, {
+    labels: labels, lines: C, bands: BANDS,
+    storageKey: 'mate.statsCharts.shown',
+    decimalComma: {{ (lang != 'en')|tojson }},
+    annotations: annotations,
+    // The library also asks for labels it never prints (undefined): those get nothing.
+    labelFormat: function (l) { var ms = Number(l); return l == null || isNaN(ms) ? '' : axisLabel(ms); },
+    hoverTitle: function (i) {
+      var f = D.fold_of[i] == null ? null : D.folds[D.fold_of[i]];
+      if (f) return hover.format(f.from) + ' – ' + hover.format(f.to) + ' · ' + f.d;
+      return D.times[i] == null ? '' : hover.format(D.times[i]);
+    },
+  });
+  if (holder) holder._chart = el._c;
+})();
+</script>
+{% endif %}

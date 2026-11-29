@@ -4,7 +4,8 @@
      cloud, so the demo has no Energy tab. #}
   <nav class="inline-flex flex-wrap rounded-lg border border-slate-600 overflow-hidden mt-3" aria-label="{{ t('stats_tabs_label') }}">
     {% for key, href in (('totals', 'statistics'), ('consumption', 'statistics/consumption'),
-                         ('energy', 'statistics/energy'), ('months', 'statistics/months')) if key != 'energy' or not demo %}
+                         ('energy', 'statistics/energy'), ('months', 'statistics/months'),
+                         ('charts', 'statistics/charts')) if key != 'energy' or not demo %}
     <a href="{{ href }}" class="block px-3 py-1.5 text-sm whitespace-nowrap {% if not loop.first %}border-l border-slate-600 {% endif %}{% if tab == key %}bg-brand/20 text-white{% else %}text-slate-400 hover:text-white{% endif %} transition-colors"{% if tab == key %} aria-current="page"{% endif %}>{{ t('stats_tab_' ~ key) }}</a>
     {% endfor %}
   </nav>

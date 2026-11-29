@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{# 0 = no idle reload, as on every Statistics tab (see statistics.html). #}
+{% block autorefresh %}0{% endblock %}
+{% block title %}{{ t('stats_tab_charts') }} · {{ t('nav_statistics') }} — LeapMotor Mate{% endblock %}
+
+{% block content %}
+{% include 'partials/statistics/_tabs.html' %}
+<script>
+// The tab entered bare opens on the last choice made in this browser, or on its first view under that
+// view's own address, so Back returns to it. An address that names anything is never overridden, and is
+// remembered whole: one naming only a period has its parameters too.
+(function () {
+  var KEY = 'mate.statsCharts.query';
+  try {
+    if ({{ cv.named|tojson }}) localStorage.setItem(KEY, {{ cv.href()|tojson }}.replace(/^[^?]*/, ''));
+    else if (location.search) return;
+    else if (localStorage.getItem(KEY)) location.replace('statistics/charts' + localStorage.getItem(KEY));
+    else history.replaceState(history.state, '', {{ cv.href()|tojson }});
+  } catch (e) {}
+})();
+</script>
+
+{% set btn = 'block px-3 py-1.5 text-sm whitespace-nowrap transition-colors' %}
+{% set off = 'block px-3 py-1.5 text-sm whitespace-nowrap text-slate-700 cursor-default' %}
+<div class="card">
+  {# Buttons and links, not a selection drawn with the mouse: a phone has none. Each is an address. #}
+  <div class="flex flex-wrap items-center gap-2">
+    <nav class="inline-flex flex-wrap rounded-lg border border-slate-600 overflow-hidden" aria-label="{{ t('charts_period') }}">
+      {% for r in cp.RANGES %}
+      <a href="{{ cv.href(range=r) }}" class="{{ btn }} {% if not loop.first %}border-l border-slate-600 {% endif %}{% if cv.win.range == r %}bg-brand/20 text-white{% else %}text-slate-400 hover:text-white{% endif %}"{% if cv.win.range == r %} aria-current="true"{% endif %}>{{ t(cp.RANGE_LABELS[r]) }}</a>
+      {% endfor %}
+    </nav>
+    <nav class="inline-flex rounded-lg border border-slate-600 overflow-hidden" aria-label="{{ t('charts_move') }}">
+      {% for key, sign in (('prev', '◀'), ('out', '−'), ('in', '+'), ('next', '▶')) %}
+      {% if cv.nav[key] %}
+      <a href="{{ cv.nav[key] }}" class="{{ btn }} text-slate-300 hover:text-white {% if not loop.first %}border-l border-slate-600{% endif %}" aria-label="{{ t('charts_' ~ key) }}">{{ sign }}</a>
+      {% else %}
+      <span class="{{ off }} {% if not loop.first %}border-l border-slate-600{% endif %}" aria-disabled="true">{{ sign }}</span>
+      {% endif %}
+      {% endfor %}
+    </nav>
+    {% if cv.nav.now %}
+    <a href="{{ cv.nav.now }}" class="rounded-lg border border-slate-600 {{ btn }} text-slate-300 hover:text-white">{{ t('charts_now') }}</a>
+    {% endif %}
+    <a href="{{ cv.href(fold_=not cv.fold) }}" role="switch" aria-checked="{{ 'true' if cv.fold else 'false' }}" class="rounded-lg border border-slate-600 {{ btn }} {% if cv.fold %}bg-brand/20 text-white{% else %}text-slate-400 hover:text-white{% endif %}">{{ t('charts_fold') }}</a>
+  </div>
+  <details class="mt-2">
+    <summary class="text-sm text-slate-300 cursor-pointer select-none">{{ cv.period_text }}</summary>
+    <form method="get" action="statistics/charts" id="charts-period" class="flex flex-wrap items-end gap-2 mt-2 text-sm">
+      <label class="flex flex-col text-xs text-slate-400">{{ t('charges_search_date_from') }}
+        <input type="datetime-local" name="from" required value="{{ cv.win.lo.strftime(cv.fmt) }}" data-at="{{ cv.stamp(cv.win.lo) }}" class="mt-1 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-sm text-white"></label>
+      <label class="flex flex-col text-xs text-slate-400">{{ t('charges_search_date_to') }}
+        <input type="datetime-local" name="to" value="{{ cv.win.hi.strftime(cv.fmt) }}" data-at="{{ cv.stamp(cv.win.hi) }}" class="mt-1 bg-slate-800 border border-slate-600 rounded px-2 py-1 text-sm text-white"></label>
+      <input type="hidden" name="p" value="{{ cv.pkeys|join(',') }}">
+      <input type="hidden" name="e" value="{{ cv.ekeys|join(',') }}">
+      {% if cv.fold %}<input type="hidden" name="fold" value="1">{% endif %}
+      <button type="submit" class="rounded bg-brand/30 hover:bg-brand/50 px-3 py-1.5 text-white">{{ t('charts_show') }}</button>
+    </form>
+    <script>
+    // A field left as it was sends its instant: the field has no offset from UTC, and an hour comes twice when the clock goes back.
+    document.getElementById('charts-period').addEventListener('formdata', function (e) {
+      this.querySelectorAll('[data-at]').forEach(function (f) { if (f.value === f.defaultValue) e.formData.set(f.name, f.dataset.at); });
+    });
+    </script>
+  </details>
+  {% if cv.win.bad %}<p class="text-xs text-amber-400 mt-2">{{ t('charts_bad_period') }}</p>{% endif %}
+
+  {% if presets %}
+  <div class="flex flex-wrap items-center gap-2 mt-3">
+    <span class="text-xs text-slate-500">{{ t('charts_views') }}</span>
+    {% for key, rng, ps, es in presets %}
+    <a href="{{ cv.href(p=ps, e=es, range=rng) }}" class="rounded-full border border-slate-600 px-2.5 py-1 text-xs text-slate-300 hover:text-white">{{ t(key) }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="flex flex-wrap items-center gap-2 mt-3">
+    {% for p in cv.params + cv.held %}
+    <span class="inline-flex items-center gap-1 rounded-full border border-slate-600 pl-2.5 text-sm text-slate-200"><span style="color:{{ p.color }}" aria-hidden="true">■</span> {{ t(p.label) }}
+      <a href="{{ cv.href(p=cv.pkeys|reject('eq', p.key)|list) }}" class="px-2 py-1 text-slate-400 hover:text-white" aria-label="{{ t('charts_remove').format(name=t(p.label)) }}">✕</a></span>
+    {% endfor %}
+    {% for s in cv.strips %}
+    <span class="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-600 pl-2.5 text-sm text-slate-200"><span style="color:{{ s.color }}" aria-hidden="true">▬</span> {{ t(s.label) }}
+      <a href="{{ cv.href(e=cv.ekeys|reject('eq', s.key)|list) }}" class="px-2 py-1 text-slate-400 hover:text-white" aria-label="{{ t('charts_remove').format(name=t(s.label)) }}">✕</a></span>
+    {% endfor %}
+  </div>
+  {% if cv.has_any %}
+  <details class="mt-3">
+    <summary class="inline-block rounded-full border border-slate-600 px-3 py-1 text-sm text-slate-300 cursor-pointer select-none hover:text-white">+ {{ t('charts_add') }}</summary>
+    <div class="mt-2 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+      {% for g in cp.GROUPS %}{% set items = addable|selectattr('group', 'eq', g)|list %}{% if items %}
+      <div>
+        <div class="text-xs text-slate-500 mb-1">{{ t(g) }}</div>
+        {% for p in items %}
+        <div class="flex items-center gap-2">
+          <a href="{{ cv.href(p=cv.pkeys + [p.key]) }}" class="py-1 text-sm text-slate-200 hover:text-white"><span style="color:{{ p.color }}" aria-hidden="true">■</span> {{ t(p.label) }}</a>
+          <span class="text-slate-600 cursor-help" tabindex="0" data-tip="{{ t(p.tip) }}">ⓘ</span>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}{% endfor %}
+      {% if addable_strips %}
+      <div>
+        <div class="text-xs text-slate-500 mb-1">{{ t('nav_events') }}</div>
+        {% for s in addable_strips %}
+        <a href="{{ cv.href(e=cv.ekeys + [s.key]) }}" class="block py-1 text-sm text-slate-200 hover:text-white"><span style="color:{{ s.color }}" aria-hidden="true">▬</span> {{ t(s.label) }}</a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% if addable|length + cv.params|length < cv.available|length or not addable_strips %}
+    <p class="text-xs text-slate-500 mt-2">{{ t('charts_limit').format(bands=cp.MAX_BANDS, strips=cp.MAX_STRIPS) }}</p>
+    {% endif %}
+  </details>
+  {% endif %}
+  {% if cv.cut %}<p class="text-xs text-amber-400 mt-2">{{ t('charts_limit').format(bands=cp.MAX_BANDS, strips=cp.MAX_STRIPS) }}</p>{% endif %}
+</div>
+
+<div class="card mt-4">
+  <div id="stats-chart" hx-trigger="load" hx-swap="innerHTML">
+    <div class="text-sm text-slate-500 py-10 text-center" data-loading>{{ t('loading') }}…</div>
+  </div>
+  <script>
+  // The chart is drawn for its own width: two places of the time axis per two pixels.
+  (function () {
+    var el = document.getElementById('stats-chart');
+    el.setAttribute('hx-get', 'api/stats-chart?' + {{ cv.q|urlencode|tojson }} + '&w=' + (el.clientWidth || 800));
+  })();
+  </script>
+</div>
+{% endblock %}

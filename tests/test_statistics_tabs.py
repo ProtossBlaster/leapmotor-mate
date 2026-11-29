@@ -1,4 +1,4 @@
-"""Statistics reads in tabs, each its own page: Totals, Consumption, Energy and Months.
+"""Statistics reads in tabs, each its own page: Totals, Consumption, Energy, Months and Charts.
 
 Each tab has an address of its own, so its scroll position and Back are its own, and it works out only
 the figures it shows. The bar marks the tab being read. Energy is all cloud cards, which the demo does
@@ -14,7 +14,7 @@ from test_a_days_heading_sums_up_its_trips import _client, _install, _sql
 
 LANGS = ("en", "it", "fr", "de", "pl", "pt-PT", "nl", "es", "cs", "hr")
 TABS = {"/statistics": "totals", "/statistics/consumption": "consumption",
-        "/statistics/energy": "energy", "/statistics/months": "months"}
+        "/statistics/energy": "energy", "/statistics/months": "months", "/statistics/charts": "charts"}
 
 
 def _a_car_with_a_july(tmp_path, monkeypatch):
@@ -51,6 +51,7 @@ def test_each_section_is_on_one_tab(tmp_path, monkeypatch):
         'hx-get="api/cumulative-summary"': "energy",
         'hx-get="api/energy-since-charge"': "energy",
         'hx-get="api/consumption-rank"': "consumption",
+        'id="stats-chart"': "charts",
     }
     for marker, tab in where.items():
         assert [t for t, page in pages.items() if marker in page] == [tab], marker
@@ -60,7 +61,9 @@ def test_each_section_is_on_one_tab(tmp_path, monkeypatch):
 OWN = {"/statistics": ("get_stats_summary", "offline_gaps_summary"),
        "/statistics/consumption": ("get_efficiency_vs_temp",),
        "/statistics/energy": (),
-       "/statistics/months": ("get_stats_grouped",)}
+       "/statistics/months": ("get_stats_grouped",),
+       "/statistics/charts": (),
+       "/api/stats-chart?w=600": ("stats_chart",)}      # the Charts tab's chart comes on its own
 
 
 @pytest.mark.parametrize("path", OWN)
