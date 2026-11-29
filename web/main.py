@@ -3194,8 +3194,7 @@ async def vehicle_status_api(request: Request):
 async def tyre_history_api(request: Request, days: str = "30"):
     """Each tyre's lowest and highest pressure per day, and the outside temperature's, for the chart
     under the tyres on the Vehicle page (D#483). 30 or 90 days, anything else is 30. The axis runs
-    from the first day with a reading to today, a day without one a hole (None), never a 0. Demo
-    mode shows no history: there is none to show, and none is invented."""
+    from the first day with a reading to today, a day without one a hole (None), never a 0."""
     from datetime import date, datetime, timedelta, timezone
     period = 90 if days == "90" else 30
     # Past the positions retention only charging rows are kept (prune_positions): a day built from
@@ -3205,7 +3204,7 @@ async def tyre_history_api(request: Request, days: str = "30"):
     except ValueError:
         retention = 0
     shown_days = min(period, retention) if retention > 0 else period
-    found = [] if _IS_DEMO else db_reader.get_tyre_pressure_days(shown_days)
+    found = db_reader.get_tyre_pressure_days(shown_days)
     chart = None
     if found:
         by_day = {d["day"]: d for d in found}
