@@ -429,7 +429,8 @@ templates.env.globals.update(
     dist_unit=units.dist_unit, speed_unit=units.speed_unit, temp_unit=units.temp_unit,
     pressure_unit=units.pressure_unit, eff_unit=units.eff_unit, elev_unit=units.elev_unit,
     dist_val=units.dist_val, speed_val=units.speed_val, temp_val=units.temp_val,
-    eff_val=units.eff_val, elev_val=units.elev_val, unit_system=units.get_unit_system,
+    pressure_val=units.pressure_val, eff_val=units.eff_val, elev_val=units.elev_val,
+    unit_system=units.get_unit_system,
     dist100_unit=units.dist100_unit, cost100_val=units.cost100_val,
     eff_cls=_eff_cls, display_tz_name=db_reader.display_tz_name, provider_names=geocode.NAMES,
     trip_kwh_used=db_reader.trip_kwh_used,   # trip_row.html, in every list that renders it

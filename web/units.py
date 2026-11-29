@@ -117,6 +117,11 @@ def temp_val(c, dec=0, system=None):
         return None
     return round(c * 9 / 5 + 32, dec) if (system or get_unit_system()) == "imperial_us" else round(c, dec)
 
+def pressure_val(bar, dec=2, system=None):
+    if bar is None:
+        return None
+    return round(bar * _BAR_TO_PSI, dec) if _imperial(system or get_unit_system()) else round(bar, dec)
+
 def elev_val(m, dec=0, system=None):
     if m is None:
         return None

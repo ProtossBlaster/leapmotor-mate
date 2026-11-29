@@ -49,7 +49,7 @@
 
     // Display units: bar, or psi; °C, or °F (both maps linear, data stays metric).
     var psi = {{ (pressure_unit() == 'psi')|tojson }};
-    var pA = psi ? 14.5037738 : 1, pDec = psi ? 0 : 2, pUnit = {{ pressure_unit()|tojson }};
+    var pA = {{ pressure_val(1, 7) }}, pDec = psi ? 0 : 2, pUnit = {{ pressure_unit()|tojson }};
     var tempA = {{ temp_val(1, 6) - temp_val(0, 6) }}, tempB = {{ temp_val(0, 6) }}, tempUnit = {{ temp_unit()|tojson }};
     function scaled(arr, a, b) { return arr.map(function (v) { return v != null ? v * a + (b || 0) : v; }); }
     var niceScale = mateBandChart.niceScale, extent = mateBandChart.extent, present = mateBandChart.present;
