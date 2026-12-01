@@ -1,8 +1,15 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.4.1 · **Language:** English
+> **Mate version:** v5.4.2 · **Language:** English
 
-## New in 5.4.1
+## New in 5.4.2
+
+**A drive the car sends again later shows once.** Sometimes, after hours without news, the car sends
+an earlier drive's readings all at once, each stamped with the time it is sent. Mate used to show that
+drive a second time, at the wrong time. When the Leapmotor cloud history has the same drive, the two
+become one: the history's times, and the route, odometer and battery of the readings.
+
+### New in 5.4.1
 
 **A refused form says why.** When Mate refuses a form — *Correct the times* with a wider span, *Edit*
 of a typed-in charge with a missing value, and the others — the reason appears in red under the form,

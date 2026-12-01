@@ -1,8 +1,16 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.4.1 · **Sprache:** Deutsch
+> **Mate-Version:** v5.4.2 · **Sprache:** Deutsch
 
-## Neu in Version 5.4.1
+## Neu in Version 5.4.2
+
+**Eine Fahrt, die das Auto später erneut sendet, erscheint nur einmal.** Manchmal sendet das Auto nach
+Stunden ohne Nachricht die Messwerte einer früheren Fahrt auf einmal, jeden mit der Zeit, zu der er
+gesendet wird. Mate zeigte diese Fahrt ein zweites Mal, zur falschen Zeit. Wenn der Leapmotor-Cloud-Verlauf
+dieselbe Fahrt hat, werden beide zu einer: die Zeiten des Verlaufs, dazu Strecke, Kilometerstand und
+Akku aus den Messwerten.
+
+### Neu in Version 5.4.1
 
 **Ein abgelehntes Formular sagt, warum.** Lehnt Mate ein Formular ab — *Zeiten korrigieren* mit einem
 breiteren Zeitraum, *Bearbeiten* einer von Hand eingetragenen Ladung mit fehlendem Wert und die anderen —,

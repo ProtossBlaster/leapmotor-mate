@@ -3,6 +3,15 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.4.2] — 2026-12-01
+
+See [the notes](docs/releases/v5.4.2.md).
+
+- **A drive the car sends again hours later is not a second drive.** Behind a frozen frame the car can
+  send a drive's readings late, each stamped with the time it was sent: Mate built a new drive at the
+  wrong time while the Leapmotor cloud history held the real one. The two now become one drive, at the
+  history's times, with the route, odometer and battery of the readings.
+
 ## [5.4.1] — 2026-11-27
 
 See [the notes](docs/releases/v5.4.1.md).

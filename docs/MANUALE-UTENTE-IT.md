@@ -1,8 +1,16 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.4.1 · **Lingua:** Italiano
+> **Versione di Mate:** v5.4.2 · **Lingua:** Italiano
 
-## Novità della 5.4.1
+## Novità della 5.4.2
+
+**Un viaggio che l'auto rimanda più tardi compare una volta sola.** A volte, dopo ore senza notizie,
+l'auto manda tutte insieme le letture di un viaggio già fatto, ognuna con l'ora in cui la manda. Mate
+mostrava quel viaggio una seconda volta, all'ora sbagliata. Quando lo storico Leapmotor ha lo stesso
+viaggio, i due diventano uno: gli orari dello storico, e il percorso, il contachilometri e la batteria
+delle letture.
+
+### Novità della 5.4.1
 
 **Un modulo rifiutato dice perché.** Quando Mate rifiuta un modulo — *Correggi gli orari* con un
 intervallo più largo, *Modifica* di una ricarica inserita a mano con un valore mancante, e gli altri —
