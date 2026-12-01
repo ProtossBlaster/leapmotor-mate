@@ -239,7 +239,7 @@ def main():
             state["soc"] = sc
             pos(tt, lat, lon, charging=1, plug_connected=1, is_locked=1,
                 charge_voltage_v=round(v + random.uniform(-4, 4), 1),
-                charge_current_a=round(a, 1),
+                charge_current_a=round(-a, 1),   # into the pack: negative, as the car reports it
                 remaining_charge_min=int(dur * (1 - i / steps)),
                 charge_completed=1 if sc >= 99.5 else 0)
         state["soc"], state["t"] = target_soc, end_t

@@ -56,6 +56,13 @@ def test_the_demos_record_ends_when_it_is_seeded_with_a_charge_in_progress(tmp_p
     # The charge goes on from the battery the story left (its first row up to a poll into it), and only up.
     assert during[0][1] == pytest.approx(start_soc, abs=0.2) == pytest.approx(rows[first - 1][1], abs=0.2)
     assert [r[1] for r in during] == sorted(r[1] for r in during)
+    # Current into the pack is negative, as the car reports it, on AC and on DC.
+    for kind in ("AC", "DC"):
+        amps = [a for a, in con.execute(
+            "SELECT p.charge_current_a FROM positions p JOIN charges c ON c.charge_type = ? AND p.recorded_at > "
+            "c.started_at AND p.recorded_at < COALESCE(c.ended_at, ?) WHERE p.charging = 1 AND "
+            "p.charge_current_a IS NOT NULL", (kind, at))]
+        assert amps and all(a < 0 for a in amps), kind
     # Since the last charge over, the parked car's battery only drains, as the story left it.
     since = con.execute("SELECT MAX(started_at) FROM charges WHERE ended_at IS NOT NULL").fetchone()[0]
     tail = [r for r in rows if r[0] >= since]
