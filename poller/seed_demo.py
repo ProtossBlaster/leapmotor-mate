@@ -75,6 +75,28 @@ def _seg_track(wps, n):
     return out
 
 
+BASE_COLS = ("latitude", "longitude", "speed_kmh", "odometer_km", "soc", "range_km", "gear", "charging",
+             "is_locked", "climate_on", "plug_connected", "charge_voltage_v", "charge_current_a",
+             "remaining_charge_min", "charge_completed", "windows_open", "windows_open_count", "trunk_open",
+             "security_active", "battery_min_temp", "outside_temp", "inside_temp", "climate_target_temp")
+
+
+def _insert(c, row, cols):
+    c.execute(f"INSERT INTO positions (vehicle_id, recorded_at, {', '.join(cols)}) "
+              f"VALUES (1, ?{', ?' * len(cols)})", (iso(row["dt"]), *(row.get(k) for k in cols)))
+
+
+def _in_story_order(frames, since):
+    """`frames`, in the order the story generated them, without those from `since` on recorded later than one
+    generated after them: they overlap that later activity."""
+    kept, earliest_after = [], None
+    for f in reversed(frames):
+        if f["dt"] < since or earliest_after is None or f["dt"] <= earliest_after:
+            kept.append(f)
+        earliest_after = f["dt"] if earliest_after is None else min(earliest_after, f["dt"])
+    return kept[::-1]
+
+
 def main():
     if os.path.exists(DB_PATH):
         os.remove(DB_PATH)
@@ -139,6 +161,8 @@ def main():
     start = (now - timedelta(days=30)).replace(hour=6, minute=30, second=0, microsecond=0)
     state = {"odo": 11840.0, "soc": 78.0, "t": start}
 
+    frames = []       # every row, in the order the story generates them; written out at the end
+
     def pos(dt, lat, lon, **kw):
         d = {"speed_kmh": 0, "charging": 0, "is_locked": 1, "climate_on": 0,
              "gear": "P", "plug_connected": 0, "charge_voltage_v": None,
@@ -148,19 +172,9 @@ def main():
              "outside_temp": round(random.uniform(8, 24), 1),
              "inside_temp": round(random.uniform(16, 22), 1), "climate_target_temp": 21.0}
         d.update(kw)
-        c.execute(
-            "INSERT INTO positions (vehicle_id, recorded_at, latitude, longitude, speed_kmh, "
-            "odometer_km, soc, range_km, gear, charging, is_locked, climate_on, plug_connected, "
-            "charge_voltage_v, charge_current_a, remaining_charge_min, charge_completed, "
-            "windows_open, windows_open_count, trunk_open, security_active, battery_min_temp, "
-            "outside_temp, inside_temp, climate_target_temp) "
-            "VALUES (1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (iso(dt), lat, lon, d["speed_kmh"], round(state["odo"], 0), round(state["soc"], 1),
-             round(state["soc"] * 4.2, 0), d["gear"], d["charging"], d["is_locked"], d["climate_on"],
-             d["plug_connected"], d["charge_voltage_v"], d["charge_current_a"],
-             d["remaining_charge_min"], d["charge_completed"], d["windows_open"],
-             d["windows_open_count"], d["trunk_open"], d["security_active"], d["battery_min_temp"],
-             d["outside_temp"], d["inside_temp"], d["climate_target_temp"]))
+        d.update(dt=dt, latitude=lat, longitude=lon, odometer_km=round(state["odo"], 0),
+                 soc=round(state["soc"], 1), range_km=round(state["soc"] * 4.2, 0))
+        frames.append(d)
 
     def precondition(dep, lat, lon):
         """The cabin heated from the app before leaving: two frames, so the Events page keeps it,
@@ -319,9 +333,8 @@ def main():
                          "ORDER BY started_at DESC LIMIT 1", (iso(margin),)).fetchone()
 
     def soc_at(t):
-        """The battery as the story left it by `t`: in the last row it wrote recorded by then."""
-        return c.execute("SELECT soc FROM positions WHERE recorded_at <= ? ORDER BY id DESC LIMIT 1",
-                         (iso(t),)).fetchone()[0]
+        """The battery as the story left it by `t`: in the last frame it wrote recorded by then."""
+        return next(f for f in reversed(frames) if f["dt"] <= t)["soc"]
 
     if under_way() is None:
         last_end = datetime.fromisoformat(c.execute("SELECT MAX(ended_at) FROM charges").fetchone()[0])
@@ -330,13 +343,12 @@ def main():
         state["soc"] = soc_at(begin)
         charge(begin, "HOME", 100, 7.4, 0.25)
     cid, s0, end = under_way()
-    # From the last charge over, a row the story recorded later than one it went on to write is left out: a
-    # park written before a charge runs on into it and past it, and would put the battery back.
+    # From the last charge over, the frames in step with the story: a park written before a charge runs on
+    # into it and past it, and would put the battery back.
     since = c.execute("SELECT MAX(started_at) FROM charges WHERE ended_at <= ?", (iso(margin),)).fetchone()[0]
-    c.execute("DELETE FROM positions WHERE recorded_at >= ? AND EXISTS (SELECT 1 FROM positions later "
-              "WHERE later.id > positions.id AND later.recorded_at < positions.recorded_at)", (since,))
     # Nothing after now, nor after the charge's end if that was just now: it is still in progress.
-    c.execute("DELETE FROM positions WHERE recorded_at > ?", (iso(min(now, datetime.fromisoformat(end))),))
+    end = min(now, datetime.fromisoformat(end))
+    frames[:] = [f for f in _in_story_order(frames, datetime.fromisoformat(since)) if f["dt"] <= end]
     state["soc"] = soc_at(now)
     c.execute("UPDATE charges SET ended_at = NULL, end_soc = NULL, energy_added_kwh = NULL, duration_min = NULL, "
               "cost = NULL, ac_energy_kwh = ? WHERE id = ?", (round((state["soc"] - s0) / 100 * CAP / 0.9, 2), cid))
@@ -351,6 +363,9 @@ def main():
                   " locality, country_code, display_name, looked_up_at) VALUES (?, ?, ?, 'demo', 'found', ?, ?, ?,"
                   " 'it', ?, ?)", (geohash.encode(lat, lon, 8), lat, lon, number, road, town,
                                    ", ".join(p for p in (number, road, town, "Italia") if p), iso(now)))
+
+    for f in frames:
+        _insert(c, f, BASE_COLS)
 
     c.commit()
     db.derive_events(1, max_rows=None)        # the demo runs the web alone, so the poller's job is done here
