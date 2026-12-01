@@ -506,6 +506,14 @@ class Recorder:
             self._db.delete_trip(self._active_trip_id)
             log.info("Trip #%d discarded — short hop %.2f km (< %.1f km)",
                      self._active_trip_id, distance_km, self._MIN_TRIP_KM)
+            return
+        # A drive the car sent again later, under the time it sent it, is a drive the cloud history
+        # may already hold: one drive, at its own time (replayed_trips.py, 01/12/2026).
+        try:
+            for replayed, record in self._db.unite_replayed_trips():
+                log.info("Trip #%d was drive #%d sent again late — joined to it", replayed, record)
+        except Exception:
+            log.exception("Could not join replayed trips to the cloud history")
 
     def _settle_trip_after_outage(self, to: State, data: VehicleData) -> None:
         """The cloud refused us mid-drive and answers again: the open trip is resumed or closed,

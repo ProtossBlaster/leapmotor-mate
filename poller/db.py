@@ -2249,6 +2249,12 @@ class Database:
         self._conn.execute("DELETE FROM trips WHERE id = ?", (trip_id,))
         self._conn.commit()
 
+    def unite_replayed_trips(self) -> list:
+        """Join each trip built on frames the car sent late to the cloud record of that drive
+        (replayed_trips.py). Returns [(replayed id, record id)]."""
+        import replayed_trips
+        return replayed_trips.unite(self._conn)
+
     def delete_charge(self, charge_id: int) -> None:
         """Remove a charge session. The per-poll positions log is shared (not per-charge) → untouched."""
         self._conn.execute("DELETE FROM charges WHERE id = ?", (charge_id,))

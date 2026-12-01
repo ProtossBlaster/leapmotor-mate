@@ -12,6 +12,7 @@ from api_v2_bridge import DB, NewAPIClient, LeapmotorApiError, connect_db, setti
 from leapmotor_cloud.transport import TransportError
 from cloud_import_policy import import_from, import_trips, past_months, trips_enabled
 from migrate_cloud_trips import migrate
+import replayed_trips
 from migrate_cloud_charges import migrate as migrate_charges
 
 
@@ -135,6 +136,9 @@ def sync_once(on_login=None):
     with connect_db() as db:
         summary['trip_import']=import_trips(db, migrate)
         summary['charge_import']=migrate_charges(db)
+        if trips_enabled(db):
+            # A drive the car sent again late is a record just imported, or one imported before.
+            summary['replayed_joined']=len(replayed_trips.unite(db))
         summary['at']=now.isoformat()
         set_setting(db,'api_v2_history_sync',json.dumps(summary))
     print(json.dumps({'api_v2_history_sync':summary}),flush=True)
