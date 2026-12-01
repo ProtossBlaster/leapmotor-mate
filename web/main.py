@@ -831,6 +831,7 @@ async def overview(request: Request):
     return templates.TemplateResponse(request, "overview.html", _ctx(
         page="overview", vehicle=vehicle, settings=settings,
         status=status, recent_trips=trips, address_credit=db_reader.trip_places(trips),
+        tyre_tread=maintenance.tyre_overview(vehicle["id"], lang) if (vehicle or {}).get("id") is not None else None,
         last_position=_last_position(status, t),
         last_charge=charges[0] if charges else None,
         v2l=db_reader.get_v2l_status(),
@@ -839,6 +840,18 @@ async def overview(request: Request):
         battery_price=db_reader.current_blended_price(),   # #200 — must match /api/status-card
         data_link=None if _IS_DEMO else db_reader.data_link(status),   # demo runs no poller
     ))
+
+
+@app.get("/api/overview/tyre-tread", response_class=HTMLResponse)
+async def overview_tyre_tread(request: Request):
+    vehicle, _ = db_reader.get_vehicle()
+    if (vehicle or {}).get("id") is None:
+        return HTMLResponse("")
+    lang = db_reader.get_language()
+    return templates.TemplateResponse(request, "partials/overview_tyre_tread.html", {
+        "tyre_tread": maintenance.tyre_overview(vehicle["id"], lang),
+        "t": i18n.get_t(lang),
+    })
 
 
 def _page_month(month: str) -> tuple[int, int]:
@@ -2505,7 +2518,28 @@ async def fuel_edit(request: Request):
                                       headers={"HX-Trigger": "fuelChanged"})
 
 
-def _maint_ctx(request: Request, error: str = ""):
+def _maintenance_calendar_ctx(vehicle, lang, data, month=None, due_service="", selected_day=None):
+    services = data.get("rows", [])
+    due_services = [service for service in services if service["due_date"]]
+    if not any(service["service_type"] == due_service for service in due_services):
+        due_service = ""
+    return {
+        "month": maintenance.history_view(vehicle, lang, month, [
+            service for service in due_services if not due_service or service["service_type"] == due_service
+        ], selected_day=selected_day),
+        "calendar_services": services,
+        "calendar_due_services": due_services,
+        "calendar_due_service": due_service,
+        "calendar_event_kinds": maintenance.EVENT_KINDS,
+        "maintenance_weekdays": i18n.weekday_abbrs(lang),
+        "tyre_positions": maintenance.TYRE_POSITIONS,
+        "tyre_pressure_unit": units.pressure_unit(),
+        "dist_unit": units.dist_unit(units.get_unit_system()),
+        "m": maintenance.chrome(lang),
+    }
+
+
+def _maint_ctx(request: Request, error: str = "", selected_day=None, due_service=""):
     """Shared context for the maintenance page + its HTMX partial responses."""
     from datetime import date
     vehicle, _ = db_reader.get_vehicle()
@@ -2516,15 +2550,57 @@ def _maint_ctx(request: Request, error: str = ""):
         maintenance.convert_tyre_days(vid, date.today())   # 5.0.0's two fixed days → entries, once
     data = maintenance.compute(vehicle, status.get("odometer_km"), lang)
     return _ctx(page="maintenance", vehicle=vehicle, maint=data,
+                ev_icon=maintenance.EVENT_ICONS,
                 tyres=maintenance.tyre_view(vid, lang), registry=maintenance.events_view(vid, lang),
                 event_kinds=maintenance.EVENT_KINDS, registry_error=error,
-                dist_unit=units.dist_unit(units.get_unit_system()),
-                m=maintenance.chrome(lang), today=date.today().isoformat())
+                today=date.today().isoformat(),
+                **_maintenance_calendar_ctx(vehicle, lang, data, due_service=due_service,
+                                             selected_day=selected_day))
 
 
 @app.get("/maintenance", response_class=HTMLResponse)
 async def maintenance_page(request: Request):
-    return templates.TemplateResponse(request, "maintenance.html", _maint_ctx(request))
+    from datetime import date
+
+    return templates.TemplateResponse(request, "maintenance.html", _maint_ctx(request, selected_day=date.today()))
+
+
+@app.get("/api/maintenance/calendar", response_class=HTMLResponse)
+async def maintenance_calendar(request: Request, month: str = "", date: str = "", due_service: str = ""):
+    vehicle, _ = db_reader.get_vehicle()
+    lang = db_reader.get_language()
+    status = db_reader.get_latest_status() or {}
+    data = maintenance.compute(vehicle, status.get("odometer_km"), lang)
+    displayed_month = maintenance._iso_day(month + "-01" if len(month) == 7 else month)
+    context = _maintenance_calendar_ctx(vehicle, lang, data, displayed_month, due_service,
+                                        selected_day=maintenance._iso_day(date))
+    return templates.TemplateResponse(request, "partials/maintenance_history.html", _ctx(**context))
+
+
+@app.post("/api/maintenance/calendar", response_class=HTMLResponse)
+async def maintenance_calendar_log(request: Request):
+    from fastapi.responses import PlainTextResponse
+
+    form = await request.form()
+    vehicle, _ = db_reader.get_vehicle()
+    lang = db_reader.get_language()
+    error = maintenance.add_calendar_log(vehicle, form, lang) if vehicle else "registry_bad_kind"
+    if error:
+        return PlainTextResponse(i18n.get_t(lang)(error), status_code=422)
+    context = _maint_ctx(request, selected_day=maintenance._iso_day(form.get("date")),
+                         due_service=form.get("due_service", ""))
+    return templates.TemplateResponse(request, "partials/maintenance_content.html", context)
+
+
+@app.post("/api/maintenance/calendar/entries/{entry_id}/delete", response_class=HTMLResponse)
+async def maintenance_calendar_delete(request: Request, entry_id: int):
+    form = await request.form()
+    day = maintenance._iso_day(form.get("date"))
+    vehicle, _ = db_reader.get_vehicle()
+    if vehicle and day is not None:
+        maintenance.delete_calendar_entry(vehicle["id"], entry_id, day)
+    context = _maint_ctx(request, selected_day=day, due_service=form.get("due_service", ""))
+    return templates.TemplateResponse(request, "partials/maintenance_content.html", context)
 
 
 @app.post("/api/maintenance/log", response_class=HTMLResponse)

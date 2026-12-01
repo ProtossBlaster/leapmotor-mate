@@ -29,7 +29,8 @@ def page(monkeypatch):
     out = env.get_template("partials/maintenance_content.html").render(
         maint=maint, m=maintenance.chrome("en"), today="2026-09-11",
         # the log book (D#493) is on the page whatever the pack, and speaks through t()
-        t=i18n.get_t("en"), registry=[], event_kinds=maintenance.EVENT_KINDS, dist_unit="km")
+        t=i18n.get_t("en"), registry=[], event_kinds=maintenance.EVENT_KINDS, dist_unit="km",
+        month={"days": []}, calendar_services=maint["rows"], ev_icon=maintenance.EVENT_ICONS)
     return out, maint
 
 

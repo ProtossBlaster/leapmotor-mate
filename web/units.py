@@ -69,6 +69,10 @@ def temp_unit(system=None) -> str:
 def pressure_unit(system=None) -> str:
     return "psi" if _imperial(system or get_unit_system()) else "bar"
 
+
+def bar_to_psi(bar: float) -> float:
+    return bar * _BAR_TO_PSI
+
 def eff_unit(system=None) -> str:
     return "mi/kWh" if _imperial(system or get_unit_system()) else "kWh/100km"
 
@@ -163,7 +167,7 @@ def pressure(bar):
     if bar is None:
         return "—"
     s = get_unit_system()
-    return f"{_num(bar * _BAR_TO_PSI, 0)} psi" if _imperial(s) else f"{_num(bar, 2)} bar"
+    return f"{_num(bar_to_psi(bar), 0)} psi" if _imperial(s) else f"{_num(bar, 2)} bar"
 
 def elev(m, dec=0):
     if m is None:

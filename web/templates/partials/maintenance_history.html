@@ -1,0 +1,220 @@
+<section id="maintenance-calendar" class="card mb-5" aria-labelledby="maintenance-history-title">
+  <h2 id="maintenance-history-title" class="font-semibold">📅 {{ t('maintenance_history') }}</h2>
+  <div class="mt-3 flex items-center justify-between gap-2">
+    <button type="button" id="maintenance-month-previous" class="rounded bg-slate-800 px-3 py-2 hover:bg-slate-700 disabled:opacity-40"
+            aria-label="{{ t('maintenance_previous_month') }}"
+            {% if month.previous %}hx-get="api/maintenance/calendar?month={{ month.previous }}"
+            hx-include="#maintenance-due-filter" hx-target="#maintenance-calendar" hx-swap="outerHTML"{% else %}disabled{% endif %}>‹</button>
+    <h3 class="text-center text-sm font-medium" aria-live="polite">{{ month.label }}</h3>
+    <button type="button" id="maintenance-month-next" class="rounded bg-slate-800 px-3 py-2 hover:bg-slate-700 disabled:opacity-40"
+            aria-label="{{ t('maintenance_next_month') }}"
+            {% if month.next %}hx-get="api/maintenance/calendar?month={{ month.next }}"
+            hx-include="#maintenance-due-filter" hx-target="#maintenance-calendar" hx-swap="outerHTML"{% else %}disabled{% endif %}>›</button>
+  </div>
+  <form class="mt-2 flex flex-wrap justify-center gap-2" hx-get="api/maintenance/calendar"
+        hx-target="#maintenance-calendar" hx-swap="outerHTML">
+    <input type="month" name="month" value="{{ month.value }}" required
+           aria-label="{{ t('maintenance_jump_month') }}"
+           onchange="if (this.reportValidity()) this.form.requestSubmit()"
+           class="rounded border border-slate-600 bg-slate-900 px-2 py-1 text-sm text-slate-100">
+    <button type="button" class="rounded bg-slate-800 px-2 py-1 text-sm hover:bg-slate-700"
+            hx-get="api/maintenance/calendar?date={{ month.today }}" hx-include="#maintenance-due-filter"
+            hx-target="#maintenance-calendar" hx-swap="outerHTML">{{ t('maintenance_today') }}</button>
+    <select id="maintenance-due-filter" name="due_service" aria-label="{{ t('maintenance_due_filter') }}"
+            class="max-w-full rounded border border-slate-600 bg-slate-900 px-2 py-1 text-sm text-slate-100"
+            onchange="this.form.requestSubmit()">
+      <option value="">{{ t('maintenance_all_due') }}</option>
+      {% for service in calendar_due_services %}
+      <option value="{{ service.service_type }}" {% if service.service_type == calendar_due_service %}selected{% endif %}>{{ service.icon }} {{ service.label }}</option>
+      {% endfor %}
+    </select>
+  </form>
+  <div class="mt-3 grid grid-cols-7 gap-1 text-center text-sm">
+    {% for weekday in maintenance_weekdays %}
+    <span class="text-xs text-slate-400">{{ weekday }}</span>
+    {% endfor %}
+    {% for day in month.days %}
+      {% if day %}
+      <button type="button" aria-haspopup="dialog" aria-controls="maintenance-day-dialog"
+              aria-label="{{ day.label }}{% if day.selected %} · {{ t('maintenance_selected_date') }}{% endif %}{% if day.entries %} · {{ t('maintenance_completed') }} ({{ day.entries|length }}){% endif %}{% if day.due %} · {{ t('maintenance_due') }} ({{ day.due|length }}){% endif %}"
+              {% if day.today %}aria-current="date"{% endif %}
+              data-date="{{ day.id }}" data-label="{{ day.label }}" data-can-log="{{ 'yes' if day.can_log else 'no' }}"
+              data-completion-date="{{ day.completion_date }}" data-future="{{ 'yes' if day.future else 'no' }}"
+              class="min-h-12 rounded px-0.5 py-1 hover:bg-slate-700 {{ 'bg-brand/20 text-slate-100' if day.entries else 'text-slate-300' }} {{ 'border border-amber-400/60' if day.due else '' }} {{ 'ring-2 ring-brand' if day.selected else '' }} {{ 'font-bold underline decoration-brand underline-offset-2' if day.today else '' }}"
+              onclick="
+                const dialog = document.getElementById('maintenance-day-dialog');
+                const form = dialog.querySelector('[data-calendar-log]');
+                const day = document.getElementById('maintenance-day-' + this.dataset.date);
+                const details = dialog.querySelector('[data-day-details]');
+                dialog.querySelector('h3').textContent = this.dataset.label;
+                details.replaceChildren(day.content.cloneNode(true));
+                htmx.process(details);
+                form.reset();
+                form.elements.date.value = this.dataset.completionDate;
+                form.hidden = this.dataset.canLog !== 'yes';
+                form.querySelector('[data-future-date]').hidden = this.dataset.future !== 'yes';
+                form.elements.service_type.dispatchEvent(new Event('change'));
+                form.querySelector('[role=alert]').textContent = '';
+                dialog.showModal();
+              ">
+        {{ day.number }}
+        {% if day.entries %}
+        <span class="flex flex-wrap justify-center gap-x-0.5 text-[11px]" aria-hidden="true">
+          {% for icon in day.icons %}<span>{{ icon }}</span>{% endfor %}
+          {% if day.entries|length > 1 %}<span class="text-brand">{{ day.entries|length }}</span>{% endif %}
+        </span>
+        {% endif %}
+        {% if day.due %}
+        <span class="flex flex-wrap justify-center gap-x-0.5 text-[11px] text-amber-300" aria-hidden="true">
+          <span>⏰</span>{% for icon in day.due_icons %}<span>{{ icon }}</span>{% endfor %}
+        </span>
+        {% endif %}
+      </button>
+      {% else %}
+      <span></span>
+      {% endif %}
+    {% endfor %}
+  </div>
+  <p class="mt-2 text-xs text-amber-300">⏰ {{ t('maintenance_due') }}. {{ t('maintenance_due_hint') }}</p>
+
+  {% for day in month.days if day %}
+  <template id="maintenance-day-{{ day.id }}">
+    {% if day.due %}
+    <h4 class="font-medium text-sm text-amber-300">⏰ {{ t('maintenance_due') }}</h4>
+    <ul class="mt-1 mb-3 text-sm">
+      {% for service in day.due %}
+      <li><span aria-hidden="true">{{ service.icon }}</span> {{ service.label }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if day.entries %}
+    <h4 class="font-medium text-sm">{{ t('maintenance_completed') }}</h4>
+    <ul class="divide-y divide-slate-700/60">
+      {% for entry in day.entries %}
+      <li class="py-2 text-sm">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex flex-wrap items-baseline gap-x-3">
+            <span><span aria-hidden="true">{{ entry.icon }}</span> {{ entry.label }}</span>
+            {% if entry.km_disp %}<span class="text-xs text-slate-400">{{ entry.km_disp }}</span>{% endif %}
+            {% if entry.cost is not none %}<span class="text-xs text-slate-300">{{ entry.cost|money }}</span>{% endif %}
+          </div>
+          <button type="button" aria-label="{{ t('maintenance_delete_entry') }} · {{ entry.label }}"
+                  aria-expanded="false" aria-controls="maintenance-delete-{{ entry.id }}"
+                  title="{{ t('maintenance_delete_entry') }}"
+                  class="shrink-0 rounded px-2 text-lg leading-none text-slate-400 hover:bg-red-900/40 hover:text-red-200"
+                  onclick="
+                    const confirmation = document.getElementById(this.getAttribute('aria-controls'));
+                    confirmation.hidden = !confirmation.hidden;
+                    this.setAttribute('aria-expanded', String(!confirmation.hidden));
+                    if (!confirmation.hidden) confirmation.querySelector('button').focus();
+                  ">×</button>
+        </div>
+        {% if entry.note %}<p class="mt-1 whitespace-pre-wrap break-words text-slate-300">{{ entry.note }}</p>{% endif %}
+        <form id="maintenance-delete-{{ entry.id }}" class="mt-2 rounded border border-red-900/60 p-2" hidden
+              hx-post="api/maintenance/calendar/entries/{{ entry.id }}/delete"
+              hx-target="#maint-content" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"
+              hx-on::response-error="this.querySelector('[role=alert]').textContent = this.dataset.deleteError"
+              data-delete-error="{{ t('maintenance_delete_error') }}">
+          <input type="hidden" name="date" value="{{ day.id }}">
+          <input type="hidden" name="due_service" value="{{ calendar_due_service }}">
+          <p>{{ t('maintenance_delete_confirm') }}</p>
+          <div class="mt-2 flex gap-2">
+            <button type="button" class="rounded px-2 py-1 text-slate-300 hover:bg-slate-700"
+                    onclick="const form = this.form; form.hidden = true; const trigger = form.parentElement.querySelector('button[aria-controls]'); trigger.setAttribute('aria-expanded', 'false'); trigger.focus()">{{ t('cancel') }}</button>
+            <button type="submit" class="rounded bg-red-900/60 px-2 py-1 font-medium text-red-100 disabled:opacity-50">{{ t('registry_delete') }}</button>
+          </div>
+          <p role="alert" class="text-xs text-red-300"></p>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% elif not day.due %}
+    <p class="text-sm text-slate-400">{{ t('registry_empty') }}</p>
+    {% endif %}
+  </template>
+  {% endfor %}
+
+  {% set field_class = "mt-1 w-full rounded border border-slate-600 bg-slate-900 px-2 py-1.5 text-sm text-slate-100" %}
+  <dialog id="maintenance-day-dialog" aria-labelledby="maintenance-day-title"
+          class="m-auto max-h-[90vh] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-4 text-slate-100 backdrop:bg-black/60 sm:p-5">
+    <div class="mb-3 flex items-center justify-between gap-3">
+      <h3 id="maintenance-day-title" class="font-semibold"></h3>
+      <button type="button" class="rounded px-3 py-1 text-slate-300 hover:bg-slate-800" autofocus
+              onclick="this.closest('dialog').close()">{{ t('cancel') }}</button>
+    </div>
+    <div data-day-details></div>
+    <form data-calendar-log class="mt-4 border-t border-slate-700 pt-3" hx-post="api/maintenance/calendar"
+          hx-target="#maint-content" hx-swap="innerHTML" hx-disabled-elt="find button[type=submit]"
+          hx-on::response-error="this.querySelector('[role=alert]').textContent = event.detail.xhr.status === 422 ? event.detail.xhr.responseText : this.dataset.saveError"
+          data-save-error="{{ t('maintenance_save_error') }}" hidden>
+      <input type="hidden" name="due_service" value="{{ calendar_due_service }}">
+      <p data-future-date class="mb-2 text-sm text-amber-300" hidden>{{ t('maintenance_future_date') }}</p>
+      <label class="mb-3 block text-sm">{{ t('maintenance_completion_date') }}
+        <input type="date" name="date" max="{{ month.today }}" class="{{ field_class }}" required>
+      </label>
+      <label class="block text-sm">{{ t('maintenance_add_entry') }}
+        <select name="service_type" class="{{ field_class }}" required
+                onchange="
+                  const tyres = this.form.querySelector('[data-tyres]');
+                  tyres.hidden = tyres.disabled = this.value !== 'tire_inspect';
+                  this.form.elements.tread_mode.dispatchEvent(new Event('change'));
+                ">
+          <option value="">{{ t('maintenance_select_type') }}</option>
+          {% for service in calendar_services %}
+          <option value="{{ service.service_type }}">{{ service.icon }} {{ service.label }}</option>
+          {% endfor %}
+          <optgroup label="{{ t('registry_title') }}">
+            {% for kind in calendar_event_kinds %}<option value="event_{{ kind }}">{{ t('event_' ~ kind) }}</option>{% endfor %}
+          </optgroup>
+        </select>
+      </label>
+      <fieldset data-tyres class="mt-3 space-y-2" hidden disabled>
+        <label class="block text-sm">{{ t('maintenance_tread_mode') }}
+          <select name="tread_mode" class="{{ field_class }}" onchange="
+            const triple = this.value === '3';
+            for (const field of this.form.querySelectorAll('[data-tread]')) {
+              field.hidden = field.dataset.tread !== (triple ? '3' : '1');
+              field.querySelector('input').disabled = field.hidden;
+            }
+          ">
+            <option value="1">1</option>
+            <option value="3">3</option>
+          </select>
+        </label>
+        <div class="grid gap-2 sm:grid-cols-2">
+          {% for position in tyre_positions %}
+          <fieldset class="min-w-0 rounded border border-slate-700 px-2 pb-2">
+            <legend class="px-1 text-sm">{{ t('maintenance_tyre_' ~ position) }}</legend>
+            <label class="block text-xs">{{ t('maintenance_pressure') }} ({{ tyre_pressure_unit }})
+              <input type="number" name="{{ position }}_pressure" min="0" step="any" class="{{ field_class }}">
+            </label>
+            <div class="mt-2 grid grid-cols-3 gap-1">
+              <label class="col-span-3 text-xs" data-tread="1">{{ t('maintenance_tread_single') }} (mm)
+                <input type="number" name="{{ position }}_single" min="0" step="any" class="{{ field_class }}">
+              </label>
+              {% for part in ('inner', 'middle', 'outer') %}
+              <label class="min-w-0 text-xs" data-tread="3" hidden>{{ t('maintenance_tread_' ~ part) }} (mm)
+                <input type="number" name="{{ position }}_{{ part }}" min="0" step="any" class="{{ field_class }}" disabled>
+              </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <label class="text-xs">{{ m.odometer }} ({{ dist_unit }})
+          <input type="number" name="km" min="0" step="any" placeholder="{{ t('registry_km_hint') }}" class="{{ field_class }}">
+        </label>
+        <label class="text-xs">{{ t('registry_cost') }}
+          <input type="text" name="cost" inputmode="decimal" maxlength="12" class="{{ field_class }}">
+        </label>
+      </div>
+      <label class="mt-2 block text-xs">{{ m.note }}
+        <textarea name="note" rows="2" maxlength="200" class="{{ field_class }}"></textarea>
+      </label>
+      <p role="alert" class="mt-1 text-sm text-red-300"></p>
+      <button type="submit" class="mt-2 rounded border border-brand/40 bg-brand/20 px-3 py-2 text-sm font-medium text-brand disabled:opacity-50">{{ m.save }}</button>
+    </form>
+  </dialog>
+</section>

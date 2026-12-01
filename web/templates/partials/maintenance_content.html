@@ -10,6 +10,8 @@
   </div>
 </div>
 
+{% include "partials/maintenance_history.html" %}
+
 {# Summer and winter tyres counted apart (D#493) — from the tyre entries of the log book below:
    each set from the day its entry says it went on, whatever day of the year that was. #}
 {% if tyres %}
@@ -46,7 +48,6 @@
 
 {# The log book (D#493): what happened to the car, dated — tyre changes, modifications, breakdowns,
    damage — with a note and what it cost. A blank odometer is the one Mate read that day. #}
-{% set ev_icon = {'tyres_winter': '🛞', 'tyres_summer': '🛞', 'modification': '🔧', 'breakdown': '⚠️', 'damage': '💥', 'other': '📝'} %}
 <div class="card mb-5">
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 font-semibold"><span>📒</span>{{ t('registry_title') }}</div>

@@ -1,0 +1,34 @@
+<section class="card w-full !px-3 !py-2" aria-labelledby="overview-tread-title">
+  <div class="mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
+    <div class="flex flex-wrap items-baseline gap-x-2">
+      <h2 id="overview-tread-title" class="font-semibold text-white">{{ t('overview_tread_title') }}</h2>
+      {% if tyre_tread.check_date %}<span class="text-slate-400">{{ t('overview_tread_checked') }} {{ tyre_tread.check_date }}</span>{% endif %}
+    </div>
+    <a href="maintenance" class="text-slate-300 hover:text-white hover:underline">{{ t('overview_tread_reminder') }}</a>
+  </div>
+  {% set colours = {'red': 'text-rose-400', 'amber': 'text-amber-400', 'green': 'text-emerald-400', 'unknown': 'text-slate-500'} %}
+  <ul class="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+    {% for tyre in tyre_tread.tyres %}
+    <li class="flex min-w-0 items-start gap-2 text-xs">
+      <span class="overview-tread-icon mt-0.5 {{ colours[tyre.colour] }}" aria-hidden="true"></span>
+      <div class="min-w-0">
+        <div class="font-medium text-slate-100">{{ tyre.label }}</div>
+        <div class="flex flex-wrap gap-x-1.5">
+          {% if tyre.depth is not none %}
+          <span class="{{ colours[tyre.colour] }}">{{ tyre.depth }} mm</span>
+          {% else %}
+          <span class="text-slate-400">{{ t('overview_tread_unrecorded') }}</span>
+          {% endif %}
+          {% if tyre.pressure is not none %}
+          <span class="whitespace-nowrap {{ 'text-amber-300' if tyre.low_pressure else 'text-slate-300' }}"
+                title="{% if tyre.manual_pressure %}{{ t('overview_tread_logged_pressure') }}{% else %}{{ t('overview_tread_car_pressure') }} {{ tyre_tread.pressure_time }}{% endif %}">{{ tyre.pressure }} psi{% if tyre.manual_pressure %} {{ t('overview_tread_logged') }}{% endif %}</span>
+          {% else %}
+          <span class="text-slate-400">{{ t('overview_tread_no_pressure') }}</span>
+          {% endif %}
+        </div>
+        {% if tyre.low_pressure %}<p class="text-amber-300">{{ t('overview_tread_check_pressure') }}</p>{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>

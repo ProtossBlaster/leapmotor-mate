@@ -8914,21 +8914,23 @@ def tyre_status(bar, alarm=None):
     return "high" if bar <= 3.3 else "too_high"
 
 
-def tyre_warning() -> Optional[dict]:
-    """The Overview's one word for the four tyres (D#483): {status, tyres} with the worst status and
-    the wheels that carry it ([] when every tyre is normal), or None when the car never sent a
-    pressure. Read from the last stored reading that has one, so a poll that missed the tyres does
-    not empty the row; the Overview refreshes every 30 s and cannot ask the cloud as the Vehicle
-    page does. The newest 2,000 readings bound the search on a car that sends none."""
+def latest_tyre_pressure_frame(vehicle_id: Optional[int]) -> Optional[dict]:
+    """Latest recorded frame with tyre pressures, searching the newest 2,000 positions."""
     cols = ", ".join(f"tire_{c}_bar, tire_{c}_alarm" for c in _TYRE_CORNERS)
     try:
         row = _get().execute(
-            f"SELECT {cols} FROM (SELECT * FROM positions WHERE vehicle_id = COALESCE(?, vehicle_id) "
+            f"SELECT recorded_at, {cols} FROM (SELECT * FROM positions WHERE vehicle_id = COALESCE(?, vehicle_id) "
             "ORDER BY id DESC LIMIT 2000) WHERE " + " OR ".join(
-                f"tire_{c}_bar IS NOT NULL" for c in _TYRE_CORNERS) + " LIMIT 1",
-            (_current_vehicle_id(),)).fetchone()
+                f"tire_{c}_bar IS NOT NULL" for c in _TYRE_CORNERS) + " ORDER BY id DESC LIMIT 1",
+            (vehicle_id,)).fetchone()
     except sqlite3.OperationalError:
         return None                  # a database from before the columns, read before the migration
+    return dict(row) if row else None
+
+
+def tyre_warning() -> Optional[dict]:
+    """The worst pressure status and the wheels that carry it, if the car reports pressure."""
+    row = latest_tyre_pressure_frame(_current_vehicle_id())
     if not row:
         return None
     found = {c: tyre_status(row[f"tire_{c}_bar"], row[f"tire_{c}_alarm"]) for c in _TYRE_CORNERS}

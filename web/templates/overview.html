@@ -26,6 +26,18 @@
      popup fires and the hidden cooldown can't be tripped. Dimmed so it reads as "wait". The ⏳ overlay is
      a sibling (not a <button>), so it stays fully visible. */
   #hero-cmds.cmds-busy button{pointer-events:none;opacity:.45}
+  .overview-tread-icon {
+    display: inline-block;
+    flex: none;
+    width: 28px;
+    height: 16px;
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    background:
+      linear-gradient(transparent 44%, #101825 44% 56%, transparent 56%),
+      repeating-linear-gradient(125deg, currentColor 0 3px, #101825 3px 5px) top / 100% 50% no-repeat,
+      repeating-linear-gradient(55deg, currentColor 0 3px, #101825 3px 5px) bottom / 100% 50% no-repeat;
+  }
 </style>
 <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
   <div>
@@ -301,6 +313,12 @@
   </div>
 
 </div>
+
+{% if tyre_tread is defined and tyre_tread %}
+<div class="mt-5 w-full" hx-get="api/overview/tyre-tread" hx-trigger="every 30s" hx-swap="innerHTML">
+  {% include "partials/overview_tyre_tread.html" %}
+</div>
+{% endif %}
 
 <script>
 // Quick-command feedback on the hero card. We show ONLY the real state (no optimistic fake), so after a

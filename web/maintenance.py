@@ -9,7 +9,10 @@ two settings: maint_baseline_date / maint_baseline_km (the car's start of servic
 Distances are stored/computed in km (the DB is always metric — see units.py) and
 converted to the user's unit (mi for UK/US) only for display + form input.
 """
+import calendar
 import json
+import math
+import re
 import sqlite3
 from datetime import date, datetime
 from pathlib import Path
@@ -231,6 +234,11 @@ def set_baseline(date_iso: str, km: Optional[float]) -> None:
 # which no pack item uses, so compute() never reads them as a service. The tyre sets are counted
 # from the tyre entries: each set from the day its entry says it went on.
 EVENT_KINDS = ("tyres_winter", "tyres_summer", "modification", "breakdown", "damage", "other")
+EVENT_ICONS = {"tyres_winter": "🛞", "tyres_summer": "🛞", "modification": "🔧",
+               "breakdown": "⚠️", "damage": "💥", "other": "📝"}
+TYRE_POSITIONS = ("front_left", "front_right", "rear_left", "rear_right")
+_TYRE_CORNERS = dict(zip(TYRE_POSITIONS, ("fl", "fr", "rl", "rr")))
+_TYRE_NUMBER = r"([0-9]+(?:[.,][0-9]+)?(?:e[+-]?[0-9]+)?)"
 _EVENT = "event_"
 _TYRES = {"tyres_winter": "winter", "tyres_summer": "summer"}
 
@@ -454,6 +462,237 @@ def events_view(vehicle_id: Optional[int], lang: str) -> list:
             for e in events(vehicle_id)]
 
 
+def history_view(vehicle: Optional[dict], lang: str, month: Optional[date] = None,
+                 services=(), selected_day: Optional[date] = None) -> dict:
+    """One month of saved services and log-book entries for the selected car."""
+    import i18n
+
+    vehicle_id = (vehicle or {}).get("id")
+    month = selected_day or month
+    month = month.replace(day=1) if month else None
+    rows = []
+    if vehicle_id is not None:
+        try:
+            conn = db_reader._get()
+            if month is None:
+                latest = conn.execute(
+                    "SELECT MAX(done_date) FROM maintenance_logs WHERE vehicle_id = ?",
+                    (vehicle_id,),
+                ).fetchone()[0]
+                month = (_parse_date(latest) or date.today()).replace(day=1)
+            last_day = month.replace(day=calendar.monthrange(month.year, month.month)[1])
+            rows = conn.execute(
+                "SELECT id, service_type, done_date, done_odometer_km, note, cost "
+                "FROM maintenance_logs WHERE vehicle_id = ? AND done_date BETWEEN ? AND ? "
+                "ORDER BY done_date DESC, id DESC",
+                (vehicle_id, month.isoformat(), last_day.isoformat()),
+            ).fetchall()
+        except sqlite3.OperationalError:
+            pass
+    month = month or date.today().replace(day=1)
+
+    pack = load_pack((vehicle or {}).get("car_type")) or {"items": []}
+    items = {item["service_type"]: item for item in pack["items"]}
+    translate = i18n.get_t(lang)
+    system = units.get_unit_system()
+    grouped = {}
+    for row in rows:
+        day = _parse_date(row["done_date"])
+        if day is None:
+            continue
+        service_type = row["service_type"]
+        kind = service_type.removeprefix(_EVENT)
+        if service_type.startswith(_EVENT) and kind in EVENT_KINDS:
+            label = translate("event_" + kind)
+            icon = EVENT_ICONS[kind]
+        else:
+            item = items.get(service_type, {})
+            fallback = item.get("label", service_type.replace("_", " ").capitalize())
+            label = _loc(_LABELS.get(service_type, {"en": fallback}), lang)
+            icon = _CATS.get(item.get("category"), {}).get("icon", "🔧")
+        km = row["done_odometer_km"]
+        grouped.setdefault(day, []).append({
+            "id": row["id"],
+            "label": label,
+            "icon": icon,
+            "km_disp": _dist(km, lang, system) if km is not None else None,
+            "note": row["note"],
+            "cost": row["cost"],
+        })
+
+    due_by_date = {}
+    for service in services:
+        if service["due_date"]:
+            due_by_date.setdefault(service["due_date"], []).append(service)
+    today = date.today()
+    days = [None] * month.weekday()
+    for number in range(1, calendar.monthrange(month.year, month.month)[1] + 1):
+        day = month.replace(day=number)
+        entries = grouped.get(day, [])
+        due = due_by_date.get(day, [])
+        days.append({
+            "id": day.isoformat(),
+            "number": number,
+            "label": i18n.fmt_day_month_year(lang, day),
+            "entries": entries,
+            "icons": dict.fromkeys(entry["icon"] for entry in entries),
+            "due": due,
+            "due_icons": dict.fromkeys(service["icon"] for service in due),
+            "can_log": vehicle_id is not None,
+            "future": day > today,
+            "today": day == today,
+            "selected": day == selected_day,
+            "completion_date": min(day, today).isoformat(),
+        })
+    return {
+        "label": i18n.fmt_month_year(lang, month),
+        "value": month.isoformat()[:7],
+        "today": today.isoformat(),
+        "selected": selected_day.isoformat() if selected_day else "",
+        "days": days,
+        "has_entries": bool(grouped),
+        "previous": _add_months(month, -1).isoformat() if month > date.min else None,
+        "next": _add_months(month, 1).isoformat() if month < date.max.replace(day=1) else None,
+    }
+
+
+def delete_calendar_entry(vehicle_id: int, entry_id: int, day: date) -> None:
+    """Remove one saved entry on the selected car and date."""
+    conn = db_reader._conn_rw()
+    _ensure_table(conn)
+    conn.execute(
+        "DELETE FROM maintenance_logs WHERE id = ? AND vehicle_id = ? AND done_date = ?",
+        (entry_id, vehicle_id, day.isoformat()),
+    )
+    conn.commit()
+
+
+def tyre_overview(vehicle_id: int, lang: str) -> dict:
+    """Tread from the last saved check, and the most recent available pressure per displayed tyre."""
+    import i18n
+
+    t = i18n.get_t(lang)
+    english = i18n.get_t("en")
+    saved = latest_logs(vehicle_id).get("tire_inspect", {})
+    note = saved.get("note") or ""
+    check = _parse_date(saved.get("done_date"))
+    frame = db_reader.latest_tyre_pressure_frame(vehicle_id) or {}
+    recorded = db_reader._local_dt(frame.get("recorded_at"))
+    # Older checks may have recorded a shared lower bound in a free-text note.
+    shared = re.search(r"\ball (?:tyres?|tires?)\s+(?:were\s+|are\s+)?(?:above|over|>)\s*"
+                       + _TYRE_NUMBER + r"\s*mm\b", note, re.IGNORECASE)
+    lower_bound = float(shared[1].replace(",", ".")) if shared else None
+    axle_pressure = re.search(r"\b(?:re[ -]?)?inflated to\s+" + _TYRE_NUMBER
+                              + r"\s*(?:psi\s+)?front\s*[,;/]?\s*" + _TYRE_NUMBER
+                              + r"\s*(?:psi\s+)?rear\b", note, re.IGNORECASE)
+    # A post-inflation note with no unit can only be attributed where UK/US units are configured.
+    legacy_psi = axle_pressure and ("psi" in axle_pressure[0].lower() or units.pressure_unit() == "psi")
+    tyres = []
+    for position, corner in _TYRE_CORNERS.items():
+        label_key = "maintenance_tyre_" + position
+        labels = "|".join(re.escape(label) for label in (english(label_key), t(label_key)))
+        lines = re.findall(rf"^(?:{labels}):\s*([^\r\n]+)", note, re.IGNORECASE | re.MULTILINE)
+        line = lines[-1] if lines else ""
+        depths = re.findall(_TYRE_NUMBER + r"\s*mm\b", line, re.IGNORECASE)
+        depth = min(float(value.replace(",", ".")) for value in depths) if depths else None
+        bound = depth is None and lower_bound is not None
+        if bound:
+            depth = lower_bound
+
+        colour = "unknown"
+        if depth is not None:
+            if depth > 4 or (bound and depth == 4):
+                colour = "green"
+            elif not bound:
+                colour = "red" if depth <= 2 else "amber"
+
+        bar = frame.get(f"tire_{corner}_bar")
+        psi = units.bar_to_psi(bar) if bar is not None and bar > 0 else None
+        manual = False
+        if psi is None:
+            pressure = re.search(_TYRE_NUMBER + r"\s*(psi|bar)\b", line, re.IGNORECASE)
+            if pressure:
+                psi = float(pressure[1].replace(",", "."))
+                if pressure[2].lower() == "bar":
+                    psi = units.bar_to_psi(psi)
+                manual = True
+            elif legacy_psi:
+                psi = float(axle_pressure[1 if position.startswith("front_") else 2].replace(",", "."))
+                manual = True
+        tyres.append({
+            "label": t(label_key),
+            "depth": ((">" if bound else "") + f"{depth:g}") if depth is not None else None,
+            "colour": colour,
+            "pressure": f"{psi:.1f}".removesuffix(".0") if psi is not None else None,
+            "low_pressure": psi is not None and psi < 31,
+            "manual_pressure": manual,
+        })
+    return {
+        "tyres": tyres,
+        "check_date": i18n.fmt_day_month_year(lang, check) if check else "",
+        "pressure_time": (i18n.fmt_day_month_year(lang, recorded) + recorded.strftime(" %H:%M")) if recorded else "",
+    }
+
+
+def add_calendar_log(vehicle: dict, form, lang: str) -> Optional[str]:
+    """Save calendar input using the same rows and odometer fallback as the log book."""
+    import i18n
+
+    day = _iso_day(form.get("date"))
+    if day is None or day > date.today():
+        return "registry_bad_date"
+    service = form.get("service_type", "")
+    pack = load_pack(vehicle.get("car_type")) or {"items": []}
+    kind = service[len(_EVENT):] if service.startswith(_EVENT) else ""
+    if kind not in EVENT_KINDS and not any(item["service_type"] == service for item in pack["items"]):
+        return "registry_bad_kind"
+
+    def number(field):
+        raw = str(form.get(field, "")).strip().replace(",", ".")
+        if not raw:
+            return None
+        value = float(raw)
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(field)
+        return value
+
+    try:
+        km = number("km")
+        cost = number("cost")
+    except ValueError:
+        return "maintenance_bad_numbers"
+    note = form.get("note", "").strip()[:200]
+    if service == "tire_inspect":
+        t = i18n.get_t(lang)
+        pressure_unit = units.pressure_unit()
+        tread_fields = ("inner", "middle", "outer") if form.get("tread_mode") == "3" else ("single",)
+        readings = []
+        try:
+            for position in TYRE_POSITIONS:
+                values = []
+                pressure = number(position + "_pressure")
+                if pressure is not None:
+                    values.append(f"{t('maintenance_pressure')} {pressure:g} {pressure_unit}")
+                for field in tread_fields:
+                    depth = number(position + "_" + field)
+                    if depth is not None:
+                        values.append(f"{t('maintenance_tread_' + field)} {depth:g} mm")
+                if values:
+                    readings.append(f"{t('maintenance_tyre_' + position)}: " + ", ".join(values))
+        except ValueError:
+            return "maintenance_bad_numbers"
+        note = "\n".join(([note] if note else []) + readings)
+
+    vehicle_id = vehicle["id"]
+    km = units.dist_to_km(km) if km is not None else None
+    if kind:
+        return add_event(vehicle_id, kind, day.isoformat(), km, note, cost)
+    if km is None:
+        km = _odometer_on(_daily_odometer(vehicle_id), day)
+    add_log(vehicle_id, service, day.isoformat(), km, note, cost)
+    return None
+
+
 # ── Formatting helpers (distance respects the user's unit system) ─────────────
 def _grp(n, lang: str) -> str:
     s = f"{int(round(n)):,}"
@@ -479,7 +718,6 @@ def _add_months(d: date, months: int) -> date:
     m = d.month - 1 + months
     y = d.year + m // 12
     m = m % 12 + 1
-    import calendar
     day = min(d.day, calendar.monthrange(y, m)[1])
     return date(y, m, day)
 
@@ -584,8 +822,10 @@ def compute(vehicle: Optional[dict], current_km: Optional[float], lang: str) -> 
             rem_km = (anchor_km + ikm) - current_km
             km_pct = max(0, min(120, round((current_km - anchor_km) / ikm * 100)))
         rem_days = time_pct = None
+        due_date = None
         if imo and anchor_date is not None:
-            rem_days = (_add_months(anchor_date, imo) - today).days
+            due_date = _add_months(anchor_date, imo)
+            rem_days = (due_date - today).days
             time_pct = max(0, min(120, round((today - anchor_date).days / (imo * _DAYS_PER_MONTH) * 100)))
 
         axes = []
@@ -634,6 +874,7 @@ def compute(vehicle: Optional[dict], current_km: Optional[float], lang: str) -> 
             "label": _loc(_LABELS.get(st, {"en": it.get("label", st)}), lang),
             "category": _loc(cat, lang),
             "icon": cat.get("icon", "🔧"),
+            "due_date": due_date if mode in ("or", "and", "time") else None,
             "status": status,
             "priority": it.get("priority", "routine"),
             "next_text": next_text,
