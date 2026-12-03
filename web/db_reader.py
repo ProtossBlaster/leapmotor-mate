@@ -3041,18 +3041,32 @@ DRIVE_MODES = ("eco", "comfort", "normal", "sport", "custom")
 # tagged with it. "Custom" covers what some markets call Individual.
 
 
+# D#513: the drivers log. A closed set, refused by the route when anything else arrives.
+TRIP_CLASSES = ("business", "private")
+TRIP_LOG_TEXT_MAX = 200           # purpose / business partner: a line, not a note
+
+
 def save_trip_note(trip_id: int, note: str,
                    drive_mode: Optional[str] = None,
-                   one_pedal: Optional[int] = None) -> None:
+                   one_pedal: Optional[int] = None,
+                   classification: Optional[str] = None,
+                   purpose: Optional[str] = None,
+                   business_partner: Optional[str] = None) -> None:
     """#107: persist the trip user note + manual driving tags. drive_mode is one of DRIVE_MODES
     (anything else clears it); one_pedal is 1/0/None (None = not set). Empty note clears it.
+    D#513: classification is one of TRIP_CLASSES or None (not set); purpose and business_partner
+    are trimmed, capped at TRIP_LOG_TEXT_MAX, empty clears them.
     Writes to the trip id as given — the detail page already resolves a merged child to its parent."""
     note = (note or "").strip()[:1000]
     dm = drive_mode if drive_mode in DRIVE_MODES else None
     op = one_pedal if one_pedal in (0, 1) else None
+    cls = classification if classification in TRIP_CLASSES else None
+    purpose = (purpose or "").strip()[:TRIP_LOG_TEXT_MAX]
+    partner = (business_partner or "").strip()[:TRIP_LOG_TEXT_MAX]
     db = _conn_rw()
-    db.execute("UPDATE trips SET note=?, drive_mode=?, one_pedal=? WHERE id=?",
-               (note or None, dm, op, trip_id))
+    db.execute("UPDATE trips SET note=?, drive_mode=?, one_pedal=?, classification=?, purpose=?,"
+               " business_partner=? WHERE id=?",
+               (note or None, dm, op, cls, purpose or None, partner or None, trip_id))
     db.commit()
 
 
@@ -8080,6 +8094,8 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     trip_d["note"] = _tp.get("note")
     trip_d["drive_mode"] = _tp.get("drive_mode")
     trip_d["one_pedal"] = _tp.get("one_pedal")
+    for _k in ("classification", "purpose", "business_partner"):     # D#513, same parent row
+        trip_d[_k] = _tp.get(_k)
 
     # Speed stats derived from the GPS track (speed_kmh per point).
     speeds = [p["speed_kmh"] for p in positions if p["speed_kmh"] is not None]

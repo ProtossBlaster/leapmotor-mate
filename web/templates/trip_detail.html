@@ -465,6 +465,29 @@
         </div>
         <p class="text-[10px] text-slate-600 mt-2 leading-snug">{{ t('drive_settings_hint') }}</p>
 
+        {# D#513: the drivers log — business / private, purpose, business partner. Set by hand. #}
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+          <div>
+            <label class="stat-label" style="font-size:10px">{{ t('trip_class') }}</label>
+            <select name="classification"
+                    class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-slate-200 focus:border-brand focus:outline-none">
+              <option value=""         {% if not trip.classification %}selected{% endif %}>{{ t('opt_not_set') }}</option>
+              <option value="business" {% if trip.classification == 'business' %}selected{% endif %}>{{ t('trip_class_business') }}</option>
+              <option value="private"  {% if trip.classification == 'private'  %}selected{% endif %}>{{ t('trip_class_private') }}</option>
+            </select>
+          </div>
+          <div>
+            <label class="stat-label" style="font-size:10px">{{ t('trip_purpose') }}</label>
+            <input type="text" name="purpose" maxlength="200" value="{{ trip.purpose or '' }}"
+                   class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-slate-200 focus:border-brand focus:outline-none">
+          </div>
+          <div>
+            <label class="stat-label" style="font-size:10px">{{ t('trip_partner') }}</label>
+            <input type="text" name="business_partner" maxlength="200" value="{{ trip.business_partner or '' }}"
+                   class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-sm text-slate-200 focus:border-brand focus:outline-none">
+          </div>
+        </div>
+
         <div class="flex items-center gap-2 mt-3">
           <button type="submit"
                   class="rounded-lg border border-slate-600 text-slate-300 px-3 py-1.5 text-xs font-medium hover:border-brand hover:text-white">{{ t('note_save') }}</button>

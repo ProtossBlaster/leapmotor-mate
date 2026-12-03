@@ -1452,8 +1452,16 @@ async def set_trip_note(request: Request, trip_id: int):
     drive_mode = (form.get("drive_mode") or "").strip().lower() or None
     op_raw = (form.get("one_pedal") or "").strip()
     one_pedal = int(op_raw) if op_raw in ("0", "1") else None
-    db_reader.save_trip_note(trip_id, note, drive_mode=drive_mode, one_pedal=one_pedal)
-    return HTMLResponse("✓ " + i18n.get_t(db_reader.get_language())("note_saved"))
+    t = i18n.get_t(db_reader.get_language())
+    # D#513: the drivers log. A classification outside the set is refused, not cleared — a typo
+    # must not quietly turn a business trip into an unclassified one.
+    cls = (form.get("classification") or "").strip().lower()
+    if cls and cls not in db_reader.TRIP_CLASSES:
+        return HTMLResponse(f'<span style="color:#ef4444">✗ {t("trip_class_bad")}</span>', status_code=400)
+    db_reader.save_trip_note(trip_id, note, drive_mode=drive_mode, one_pedal=one_pedal,
+                             classification=cls or None, purpose=form.get("purpose") or "",
+                             business_partner=form.get("business_partner") or "")
+    return HTMLResponse("✓ " + t("note_saved"))
 
 
 @app.delete("/api/charges/{charge_id}")

@@ -724,6 +724,12 @@ def ensure_schema(conn) -> None:
     for _c in ("start_geohash", "end_geohash"):
         if _c not in tcols:
             _add_column(conn, f"ALTER TABLE trips ADD COLUMN {_c} TEXT DEFAULT NULL")
+    # migration: D#513 — the drivers log, set by hand with the trip's note: classification is
+    # 'business' / 'private' / NULL (not set); purpose and business_partner are free text. Display and
+    # export only, never computed on.
+    for _c in ("classification", "purpose", "business_partner"):
+        if _c not in tcols:
+            _add_column(conn, f"ALTER TABLE trips ADD COLUMN {_c} TEXT")
     # migration: the trip address lookup's switch starts as the automatic note's was, the note having sent
     # a trip's ends to the lookup service until then; written once, so the two are separate from here on.
     conn.execute("INSERT OR IGNORE INTO settings (key, value) VALUES ('place_lookup', COALESCE("
