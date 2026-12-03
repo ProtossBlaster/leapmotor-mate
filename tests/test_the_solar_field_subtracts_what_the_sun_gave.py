@@ -18,6 +18,8 @@ import db_reader
 import pytest
 
 CARD = __import__("pathlib").Path("web/templates/partials/charge_card.html").read_text()
+# D#505: the card's typed-kWh fields live in a slot of their own, so the type route can redraw them.
+CARD += __import__("pathlib").Path("web/templates/partials/charge_typed_kwh.html").read_text()
 
 
 @pytest.fixture()

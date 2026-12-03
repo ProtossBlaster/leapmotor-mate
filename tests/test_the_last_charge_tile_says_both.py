@@ -156,7 +156,7 @@ def _energy_tile(html):
     or the chart under it."""
     i = html.index('<div class="charge-body">')
     block = html[i:html.index('<div id="pchart-', i)]
-    for editor in ('<div id="gk-', '<div id="sk-', '<div style="margin-top:6px;font-size:10px;color:#475569">'):
+    for editor in ('<div id="typed-kwh-', '<div id="gk-','<div id="sk-', '<div style="margin-top:6px;font-size:10px;color:#475569">'):
         if editor in block:
             block = block[:block.index(editor)]
     return " ".join(block.split())

@@ -1,0 +1,40 @@
+{# The typed-kWh fields of a charge card — the charger's own kWh (#222) or the owner's solar kWh (#272) —
+   in a slot that is ALWAYS on the card, even when neither is offered. Expects `charge` and `t`;
+   `typed_oob` makes it an out-of-band swap.
+
+   Which of the two is offered depends on the charge's TYPE, and the type is changed in place by the
+   badge menu (/type) and by assigning a place (/place). Before this slot those routes redrew the badge
+   and the cost cell only: a charge Mate had just recorded is born with no type, so its card had no
+   field; picking ⚡ DC typed it and priced it, and the charger's-kWh field stayed missing until the
+   day was drawn again (D#505 @synb10se). Those routes now send this slot too.
+
+   The fields inside it draw only themselves: the cost cell is the route's to send, once. #}
+{% set c = charge %}
+{% set e = charge_energy(c) %}
+<div id="typed-kwh-{{ c.id }}"{% if typed_oob %} hx-swap-oob="true"{% endif %}>
+{% with cost_oob=false, gross_oob=false, solar_oob=false %}
+  {# #222 — the charger's own kWh, TYPED by the owner, where Mate has no meter to read. The figure
+     above stays the battery figure: this one prices the charge, it does not replace what was
+     measured. It opens only on purpose, and never comes pre-filled. #}
+  {% if not e.has_home_meter and c.location_type and gross_kwh_ok() and not (solar_mode_on() and c.location_type == 'HOME') %}
+  {% with charge=c %}{% include "partials/charge_gross_kwh.html" %}{% endwith %}
+  {% endif %}
+
+  {# #272 — the owner's own solar kWh, subtracted from the MEASURED wallbox energy before pricing.
+     Offered only under the solar pricing mode, and only on a home charge the wallbox actually
+     measured: a subtraction needs a minuend that was measured, and the battery estimate is not one.
+
+     A partial home-meter reading still supports the same editor even when the headline is the
+     combined delivered figure. The two fields remain exclusive. #}
+  {% if solar_mode_on() and c.location_type == 'HOME' and solar_kwh_ok() %}
+    {% if e.has_home_meter %}
+    {% with charge=c %}{% include "partials/charge_solar_kwh.html" %}{% endwith %}
+    {% else %}
+    {# The wallbox is how this owner prices Casa, but it did not measure THIS charge (counter
+       unreachable, a charge older than the mapping, or a total dropped as implausible). Saying so
+       beats a field that appears on one charge and not the next with no reason given. #}
+    <div style="margin-top:6px;font-size:10px;color:#475569">☀️ {{ t('solar_kwh_no_meter') }}</div>
+    {% endif %}
+  {% endif %}
+{% endwith %}
+</div>

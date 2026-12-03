@@ -30,6 +30,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "web" / "templates"
 LOCALES = sorted((ROOT / "web" / "locales").glob("*.json"))
 CARD = (TEMPLATES / "partials" / "charge_card.html").read_text()
+# D#505: the card's typed-kWh fields live in a slot of their own, so the type route can redraw them.
+SLOT = (TEMPLATES / "partials" / "charge_typed_kwh.html").read_text()
 BADGE = (TEMPLATES / "partials" / "charge_type_badge.html").read_text()
 CELL = (TEMPLATES / "partials" / "charge_cost_cell.html").read_text()
 MAIN = (ROOT / "web" / "main.py").read_text()
@@ -137,7 +139,7 @@ def test_there_is_nothing_to_take_back_when_nothing_was_typed():
 def test_it_is_not_offered_where_it_could_not_be_stored():
     """`gross_kwh_ok()` is false when the database has no column for it — offering a field that
     silently swallows what you type is worse than not offering it."""
-    assert "gross_kwh_ok()" in CARD
+    assert "gross_kwh_ok()" in SLOT
 
 
 def test_the_flag_is_a_template_GLOBAL_not_a_route_variable():
@@ -169,16 +171,17 @@ def test_it_is_not_offered_on_a_wallbox_charge_or_an_untyped_one():
     mode has its own field on the same card, and two boxes that both read "type the kWh" is exactly
     the confusion each of them was shaped to avoid."""
     assert ("{% if not e.has_home_meter and c.location_type and gross_kwh_ok() "
-            "and not (solar_mode_on() and c.location_type == 'HOME') %}") in CARD
-    assert '{% with charge=c %}{% include "partials/charge_gross_kwh.html" %}{% endwith %}' in CARD
+            "and not (solar_mode_on() and c.location_type == 'HOME') %}") in SLOT
+    assert '{% with charge=c %}{% include "partials/charge_gross_kwh.html" %}{% endwith %}' in SLOT
 
 
 def test_it_sits_in_the_opened_row_under_the_energy_and_not_in_the_row_itself():
     """A panel that opens and holds a field has no place on the one-line row; it is read where the
     energy is spelled out, under the figure it corrects."""
     row, body = CARD.split("</summary>", 1)
-    assert "charge_gross_kwh.html" not in row
-    assert body.index('<div class="charge-body">') < body.index("charge_gross_kwh.html") < body.index('<div id="pchart-')
+    assert "charge_gross_kwh.html" not in row and "charge_typed_kwh.html" not in row
+    assert body.index('<div class="charge-body">') < body.index("charge_typed_kwh.html") < body.index('<div id="pchart-')
+    assert "charge_gross_kwh.html" in SLOT
 
 
 # ── what it does to the stored charge ────────────────────────────────────────

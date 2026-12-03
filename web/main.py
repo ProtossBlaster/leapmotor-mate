@@ -3358,7 +3358,8 @@ async def set_charge_place(request: Request, charge_id: int):
     place_html = templates.env.get_template("partials/charge_place_line.html").render(charge=charge, t=t)
     badge_html = templates.env.get_template("partials/charge_type_badge.html").render(
         charge=charge, charge_types=db_reader.charge_types_localised(),
-        currency=db_reader.get_currency(), t=t, cost_oob=True, cost_title=cost_title, badge_oob=True)
+        currency=db_reader.get_currency(), t=t, cost_oob=True, cost_title=cost_title, badge_oob=True,
+        typed_oob=True)   # a place can type the charge, and the typed-kWh field follows the type (D#505)
     db_reader.charge_places([charge])
     loc_html = templates.env.get_template("partials/charge_location.html").render(charge=charge, t=t, loc_oob=True)
     return HTMLResponse(place_html + badge_html + loc_html)
@@ -3914,6 +3915,7 @@ async def set_charge_type(request: Request, charge_id: int):
         "cost_oob": True,         # also refresh the cost cell (it changes with the type/basis)
         "cost_title": cost_title,
         "badge_oob": False,       # this route's own div IS the primary target, not a passenger
+        "typed_oob": True,        # which typed-kWh field the card offers follows the type (D#505)
     })
 
 

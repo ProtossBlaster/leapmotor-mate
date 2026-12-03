@@ -104,3 +104,8 @@
    out-of-band. One definition, shared with the card itself. #}
 {% include "partials/charge_cost_cell.html" %}
 {% endif %}
+{% if typed_oob %}
+{# Which typed-kWh field the card offers depends on the type, so a route that changes the type
+   redraws that slot too, out-of-band (D#505). #}
+{% include "partials/charge_typed_kwh.html" %}
+{% endif %}
