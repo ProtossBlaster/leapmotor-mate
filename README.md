@@ -1,6 +1,6 @@
 # LeapMotor Mate
 
-**v5.6.1:** the ntfy notifications of 5.6.0 use only modules the MateDesktop app carries. What 5.6.0 brought is in [its notes](docs/releases/v5.6.0.md).
+**v5.6.1:** the ntfy notifications of 5.6.0 use only modules the MateDesktop app carries. What 5.6.0 brought is in the [5.6.0 release](https://github.com/ProtossBlaster/leapmotor-mate/releases/tag/v5.6.0).
 See [release notes and upgrade impact](docs/releases/v5.6.1.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
@@ -381,7 +381,7 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.6.1:** le notifiche ntfy della 5.6.0 usano solo moduli che l'app MateDesktop porta. Le novità della 5.6.0 sono nelle [sue note](docs/releases/v5.6.0.md#italiano).
+**v5.6.1:** le notifiche ntfy della 5.6.0 usano solo moduli che l'app MateDesktop porta. Le novità della 5.6.0 sono nel [rilascio 5.6.0](https://github.com/ProtossBlaster/leapmotor-mate/releases/tag/v5.6.0).
 Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.6.1.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
