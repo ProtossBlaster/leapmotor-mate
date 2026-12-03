@@ -146,3 +146,15 @@ def test_a_command_the_car_confirmed_is_not_handed_a_row(web, monkeypatch):
     assert client.post("/api/command/ac_on").status_code == 200
     [k] = calls
     assert k.get("log_id") is None
+
+
+def test_a_reading_without_the_signal_settles_nothing(monkeypatch):
+    """A T03 may not send the field a tile is checked on: an absent signal is not «off», so it
+    neither confirms a switch-off nor proves a switch-on was not seen — the row stays open."""
+    assert _verify(monkeypatch, [{"1349": 20}] * 40, {"climate_on": False}) == []
+    assert _verify(monkeypatch, [{"1349": 20}] * 40, {"climate_cooling": True}) == []
+
+
+def test_a_switch_off_is_seen_in_a_reading_that_carries_it(monkeypatch):
+    assert _verify(monkeypatch, [{"1938": 0}], {"climate_on": False}) == \
+        [(41, "car_state_confirmed", 2_000)]

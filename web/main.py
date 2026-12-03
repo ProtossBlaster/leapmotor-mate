@@ -6612,6 +6612,21 @@ _FIELD_CHECK = {
     "climate_defrost": lambda sig: int(sig.get("1945") or 0) == 2,
 }
 
+# The signal each checker reads, where it reads one: a command is settled by the car's state (D#511)
+# only from a reading that CARRIES that signal. A T03 may not send the field a tile is checked on,
+# and an absent signal is not «off» — it would confirm every switch-off and deny every switch-on.
+_FIELD_SIGNALS = {
+    "is_locked": "1298", "trunk_open": "1281", "sunshade_pct": "1724", "climate_on": "1938",
+    "climate_cooling": "2669", "climate_heating": "2681", "climate_defrost": "1945",
+}
+
+
+def _carries(expected: dict, signals: dict) -> bool:
+    """True when the reading carries every signal the expected fields are checked on."""
+    checked = [_FIELD_SIGNALS[f] for f in expected if f in _FIELD_SIGNALS]
+    return bool(checked) and all(signals.get(sid) is not None for sid in checked)
+
+
 # Commands that trigger slow physical movement — UI shows ⏳ until confirmed
 _SLOW_COMMANDS = {"open_sunshade", "close_sunshade", "open_trunk", "close_trunk"}
 
@@ -6674,15 +6689,18 @@ def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s
     Mate can read back settles it; with nothing to check, an "all match" proves nothing.
     """
     start = time.time()
-    checkable = log_id is not None and any(f in _FIELD_CHECK for f in expected)
+    checkable = log_id is not None and any(f in _FIELD_SIGNALS for f in expected)
+    carried = False                      # did any reading carry the checked signals?
     time.sleep(delay)
     while True:
         if _command_epoch != epoch:          # a newer command owns the state now
             return
         signals = command_client.get_fresh_signals(vin)
+        readable = bool(signals) and checkable and _carries(expected, signals)
+        carried = carried or readable
         if signals and _command_confirmed(expected, signals):
             db_reader.save_fresh_signals(signals, vin)     # truth matches the expectation
-            if checkable:
+            if readable:
                 db_reader.settle_command(log_id, "car_state_confirmed", int((time.time() - start) * 1000))
             return
         if time.time() - start >= deadline_s:
@@ -6691,7 +6709,7 @@ def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s
                 db_reader.clear_optimistic_status()
                 if signals:
                     db_reader.save_fresh_signals(signals, vin)
-                if checkable:
+                if carried:
                     db_reader.settle_command(log_id, "car_state_not_seen", int((time.time() - start) * 1000))
             return
         db_reader.extend_optimistic_status()  # keep the overlay alive across the wait
