@@ -12551,7 +12551,9 @@ def _command_moments(db, start, end) -> list[dict]:
         return []
     since, until = _bounds(start, end)
     rows = db.execute(
-        "SELECT id, ts, action, outcome, latency_ms FROM command_log WHERE vin IS NOT NULL AND lower(vin) = lower(?)"
+        "SELECT id, ts, action, outcome, " + ("latency_ms" if any(
+            c[1] == "latency_ms" for c in db.execute("PRAGMA table_info(command_log)")) else "NULL AS latency_ms")
+        + " FROM command_log WHERE vin IS NOT NULL AND lower(vin) = lower(?)"
         " AND (? IS NULL OR ts >= ?) AND ts < ? ORDER BY id",
         (_selected_vin(), since, since, until)).fetchall()
     return [_event_row("command", r["id"], "command", None, _utc(r["ts"]), action=r["action"],
