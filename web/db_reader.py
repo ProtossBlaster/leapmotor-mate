@@ -8790,6 +8790,10 @@ def _energy_split(db, vehicle_id, points: list, energy, km) -> Optional[dict]:
     if parked <= 0 or total <= 0 or parked >= total:
         return None
     parked_kwh = energy * parked / total
+    # The trip's energy comes in tenths of a kWh: a parked share under half of one is below what that
+    # figure can tell, and would print «of which 0.0 kWh parked» (most trips on the test car, 03/12/2026).
+    if parked_kwh < 0.05:
+        return None
     driving_kwh = energy - parked_kwh
     return {"total_kwh": energy, "parked_kwh": parked_kwh, "driving_kwh": driving_kwh,
             "driving_kwh_100km": driving_kwh / km * 100}

@@ -160,3 +160,13 @@ def test_a_range_extender_is_left_as_it_is(car):
     car.set_setting("is_reev", "1")
     tid = drive(car, readings())
     assert db_reader.get_trip_detail(tid)["energy_split"] is None
+
+
+def test_a_parked_part_below_what_the_energy_can_tell_shows_what_it_always_did(car):
+    """The trip's energy comes in tenths of a kWh: a parked share under half of one is below what
+    that figure can tell. On the test car (03/12/2026) most trips had 0.00–0.04 kWh in P, and the row
+    would have said «of which 0.0 kWh parked» and moved the consumption by a hair."""
+    points = [(s, "D", 18.0, 3.0) for s in range(0, 121, 10)] + [(130, "P", 0.0, 3.0), (140, "P", 0.0, 3.0)]
+    tid = drive(car, points)
+    assert db_reader.get_trip_detail(tid)["energy_split"] is None
+    assert "parked" not in row(car)
