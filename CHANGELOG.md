@@ -3,6 +3,26 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.6.0] — 2026-12-03
+
+See [the notes](docs/releases/v5.6.0.md).
+
+- **Driving consumption** ([D#512](https://github.com/ProtossBlaster/leapmotor-mate/discussions/512), @nico89612).
+  A trip with a wait in P with the car on shows the consumption while driving, with the parked part
+  beside its energy; the trip page also shows the whole-trip figure. Energy and cost do not change.
+- **Drivers log** ([D#513](https://github.com/ProtossBlaster/leapmotor-mate/discussions/513), @synb10se).
+  A trip has a type (Business / Private), a purpose and a business partner; the trips CSV carries them.
+- **ntfy notifications** ([D#515](https://github.com/ProtossBlaster/leapmotor-mate/discussions/515), @maginius).
+  The Events page's changes go to an ntfy topic. Off by default, no group ticked to begin with.
+- **Lock with the car on in P** ([D#507](https://github.com/ProtossBlaster/leapmotor-mate/discussions/507), @RickvDijk).
+  Lock passes when the latest reading is under a minute old and says 0 km/h and gear P.
+- **Commands settled by the car** ([D#511](https://github.com/ProtossBlaster/leapmotor-mate/discussions/511), @chengler).
+  A command the cloud only accepted is shown as seen in the car's state after n s, or not seen within 60 s.
+- **T03 climate tiles** ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510), @chengler).
+  Cool / Heat / Vent and recirculation read the T03's state.
+- **Charger kWh field** ([D#505](https://github.com/ProtossBlaster/leapmotor-mate/discussions/505), @synb10se).
+  It appears as soon as a new charge's type is chosen.
+
 ## [5.5.0] — 2026-12-03
 
 See [the notes](docs/releases/v5.5.0.md).

@@ -1,8 +1,18 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.5.0 · **Idioma:** Español
+> **Versión de Mate:** v5.6.0 · **Idioma:** Español
 
-## Novedades de la versión 5.5.0
+## Novedades de la versión 5.6.0
+
+- **Consumo de conducción** (D#512, @nico89612): un viaje con una espera en P con el coche encendido muestra el consumo al conducir, con «de los cuales X kWh parado» bajo la energía; la página del viaje muestra también la cifra del viaje entero. La energía y el coste del viaje no cambian.
+- **Libro de viajes** (D#513, @synb10se): cada viaje tiene un tipo (Trabajo / Privado), un motivo y un cliente, en la tarjeta de la nota de la página del viaje y en la exportación CSV de los viajes.
+- **Notificaciones ntfy** (D#515, @maginius): Ajustes → *Notificaciones ntfy* envía los cambios de la página Eventos (cierre, puertas, ventanillas, cable, clima, READY…) a un tema de ntfy. Apagadas hasta que se activan; al principio no hay ningún grupo marcado; *Enviar una prueba* envía un mensaje.
+- **Cerrar con el coche encendido en P** (D#507, @RickvDijk): Cerrar pasa con el coche aún encendido cuando su última lectura tiene menos de un minuto y dice 0 km/h y marcha P. Todos los demás comandos se rechazan en ese estado, como antes.
+- **Comandos confirmados por el coche** (D#511, @chengler): un comando que la nube solo aceptó aparece en la página Eventos como visto en el estado del coche tras n s, o no visto en 60 s.
+- **Clima del T03** (#510, @chengler): las casillas Frío / Calor / Ventilación y la recirculación muestran el estado del coche.
+- **kWh del cargador** (D#505, @synb10se): el campo para los kWh entregados por el cargador aparece en cuanto se elige el tipo de una carga nueva.
+
+### Novedades de la versión 5.5.0
 
 **Una revisión registra varias tareas a la vez.** En la página Mantenimiento, **+ Registrar revisión**
 toma las tareas hechas en una misma visita, marcadas en una lista, con fecha, cuentakilómetros, coste

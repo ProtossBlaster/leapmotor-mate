@@ -1,8 +1,18 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.5.0 · **Language:** English
+> **Mate version:** v5.6.0 · **Language:** English
 
-## New in 5.5.0
+## New in 5.6.0
+
+- **Driving consumption** (D#512, @nico89612): a trip with a wait in P with the car on shows the consumption while driving, with "of which X kWh parked" under its energy; the trip page also shows the whole-trip figure. The trip's energy and cost do not change.
+- **Drivers log** (D#513, @synb10se): each trip has a type (Business / Private), a purpose and a business partner, in the note card of the trip page and in the trips CSV export.
+- **ntfy notifications** (D#515, @maginius): Settings → *ntfy notifications* sends the Events page's changes (lock, doors, windows, cable, climate, READY…) to an ntfy topic. Off until enabled; no group is ticked to begin with; *Send a test* sends one message.
+- **Lock with the car on in P** (D#507, @RickvDijk): Lock goes through while the car is still on, when its latest reading is under a minute old and says 0 km/h and gear P. Every other command is refused in that state, as before.
+- **Commands settled by the car** (D#511, @chengler): a command the cloud only accepted shows on the Events page as seen in the car's state after n s, or not seen within 60 s.
+- **T03 climate** (#510, @chengler): the Cool / Heat / Vent and recirculation tiles show the car's state.
+- **Charger kWh** (D#505, @synb10se): the field for the kWh the charger delivered appears as soon as a new charge's type is chosen.
+
+### New in 5.5.0
 
 **A service visit logs many items at once.** On the Maintenance page, **+ Log a service** takes the items
 done at one service, ticked in a list, with the date, the odometer, the total cost and a note written once

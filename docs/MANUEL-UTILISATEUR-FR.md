@@ -1,8 +1,18 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.5.0 · **Langue :** Français
+> **Version de Mate :** v5.6.0 · **Langue :** Français
 
-## Nouveautés de la version 5.5.0
+## Nouveautés de la version 5.6.0
+
+- **Consommation de conduite** (D#512, @nico89612) : un trajet avec une attente en P voiture allumée affiche la consommation en roulant, avec « dont X kWh à l'arrêt » sous l'énergie ; la page du trajet affiche aussi le chiffre du trajet entier. L'énergie et le coût du trajet ne changent pas.
+- **Carnet de route** (D#513, @synb10se) : chaque trajet a un type (Professionnel / Privé), un motif et un partenaire, dans la carte de la note de la page du trajet et dans l'export CSV des trajets.
+- **Notifications ntfy** (D#515, @maginius) : Réglages → *Notifications ntfy* envoie les changements de la page Événements (verrouillage, portes, vitres, câble, climatisation, READY…) à un sujet ntfy. Désactivées tant qu'on ne les active pas ; au départ aucun groupe n'est coché ; *Envoyer un test* envoie un message.
+- **Verrouiller voiture allumée en P** (D#507, @RickvDijk) : Verrouiller passe alors que la voiture est encore allumée, quand sa dernière lecture a moins d'une minute et indique 0 km/h et rapport P. Toutes les autres commandes restent refusées dans cet état, comme avant.
+- **Commandes confirmées par la voiture** (D#511, @chengler) : une commande que le cloud a seulement acceptée apparaît sur la page Événements comme vue dans l'état de la voiture après n s, ou non vue en 60 s.
+- **Climatisation du T03** (#510, @chengler) : les tuiles Froid / Chaud / Ventilation et le recyclage affichent l'état de la voiture.
+- **kWh de la borne** (D#505, @synb10se) : le champ des kWh fournis par la borne apparaît dès que le type d'une nouvelle recharge est choisi.
+
+### Nouveautés de la version 5.5.0
 
 **Une révision enregistre plusieurs opérations à la fois.** Sur la page Entretien, **+ Enregistrer une
 révision** prend les opérations faites lors d'une même visite, cochées dans une liste, avec la date, le

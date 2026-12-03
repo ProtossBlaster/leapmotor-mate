@@ -1,8 +1,18 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.5.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.6.0 · **Lingua:** Italiano
 
-## Novità della 5.5.0
+## Novità della 5.6.0
+
+- **Consumo di guida** (D#512, @nico89612): un viaggio con un'attesa in P ad auto accesa mostra il consumo durante la guida, con «di cui X kWh da fermo» sotto l'energia; la pagina del viaggio mostra anche il dato dell'intero viaggio. Energia e costo del viaggio non cambiano.
+- **Registro di viaggio** (D#513, @synb10se): ogni viaggio ha un tipo (Lavoro / Privato), uno scopo e un cliente, nel riquadro della nota della pagina del viaggio e nell'esportazione CSV dei viaggi.
+- **Notifiche ntfy** (D#515, @maginius): Impostazioni → *Notifiche ntfy* manda i cambi della pagina Eventi (chiusura, porte, finestrini, cavo, clima, READY…) a un argomento ntfy. Spente finché non si accendono; all'inizio nessun gruppo è spuntato; *Manda una prova* manda un messaggio.
+- **Blocca ad auto accesa in P** (D#507, @RickvDijk): Blocca passa con l'auto ancora accesa quando l'ultima lettura ha meno di un minuto e dice 0 km/h e marcia P. Tutti gli altri comandi restano rifiutati in quello stato, come prima.
+- **Comandi chiusi dall'auto** (D#511, @chengler): un comando che il cloud ha solo accettato compare nella pagina Eventi come visto nello stato dell'auto dopo n s, o non visto entro 60 s.
+- **Clima della T03** (#510, @chengler): le caselle Freddo / Caldo / Ventilazione e il ricircolo mostrano lo stato dell'auto.
+- **kWh del caricatore** (D#505, @synb10se): il campo per i kWh erogati dal caricatore compare appena si sceglie il tipo di una ricarica nuova.
+
+### Novità della 5.5.0
 
 **Un tagliando registra più voci insieme.** Nella pagina Manutenzione, **+ Registra tagliando** prende le
 voci fatte in un solo intervento, spuntate in un elenco, con data, contachilometri, costo totale e nota

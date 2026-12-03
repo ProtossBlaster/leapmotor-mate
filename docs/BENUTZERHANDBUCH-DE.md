@@ -1,8 +1,18 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.5.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.6.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.5.0
+## Neu in Version 5.6.0
+
+- **Fahrverbrauch** (D#512, @nico89612): Eine Fahrt mit einer Wartezeit in P bei eingeschaltetem Auto zeigt den Verbrauch beim Fahren, mit „davon X kWh geparkt“ unter der Energie; die Fahrtseite zeigt auch den Wert der ganzen Fahrt. Energie und Kosten der Fahrt ändern sich nicht.
+- **Fahrtenbuch** (D#513, @synb10se): Jede Fahrt hat einen Typ (Geschäftlich / Privat), einen Zweck und einen Geschäftspartner, in der Notizkarte der Fahrtseite und im CSV-Export der Fahrten.
+- **ntfy-Benachrichtigungen** (D#515, @maginius): Einstellungen → *ntfy-Benachrichtigungen* sendet die Änderungen der Ereignisseite (Verriegelung, Türen, Fenster, Kabel, Klima, READY…) an ein ntfy-Thema. Aus, bis sie eingeschaltet werden; anfangs ist keine Gruppe angehakt; *Test senden* sendet eine Nachricht.
+- **Verriegeln bei eingeschaltetem Auto in P** (D#507, @RickvDijk): Verriegeln geht durch, solange das Auto noch an ist, wenn die letzte Messung jünger als eine Minute ist und 0 km/h und Gang P zeigt. Alle anderen Befehle werden in diesem Zustand wie bisher abgelehnt.
+- **Vom Auto bestätigte Befehle** (D#511, @chengler): Ein Befehl, den die Cloud nur angenommen hat, erscheint auf der Ereignisseite als im Fahrzeugzustand gesehen nach n s oder nicht gesehen innerhalb von 60 s.
+- **T03-Klima** (#510, @chengler): Die Kacheln Kühlen / Heizen / Lüften und Umluft zeigen den Zustand des Autos.
+- **kWh der Ladestation** (D#505, @synb10se): Das Feld für die von der Ladestation gelieferten kWh erscheint, sobald der Typ einer neuen Ladung gewählt ist.
+
+### Neu in Version 5.5.0
 
 **Eine Inspektion trägt mehrere Punkte auf einmal ein.** Auf der Seite Wartung nimmt **+ Inspektion
 eintragen** die bei einem Werkstattbesuch erledigten Punkte, in einer Liste angehakt, mit Datum,
