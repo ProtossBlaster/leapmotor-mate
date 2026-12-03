@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.4.2:** a drive the car sends again hours later, under the time it sends it, joins the same drive in the Leapmotor cloud history instead of showing twice.
-See [release notes and upgrade impact](docs/releases/v5.4.2.md).
+**v5.5.0:** a service visit logs many items of the maintenance programme at once, with the date, odometer, total cost and note written once ([D#509](https://github.com/ProtossBlaster/leapmotor-mate/discussions/509), @VladimirB78).
+See [release notes and upgrade impact](docs/releases/v5.5.0.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.4.2:** un viaggio che l'auto rimanda ore dopo, con l'ora in cui lo manda, si unisce allo stesso viaggio dello storico Leapmotor invece di comparire due volte.
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.4.2.md#italiano).
+**v5.5.0:** un tagliando registra insieme più voci del programma di manutenzione, con data, km, costo totale e nota scritti una volta ([D#509](https://github.com/ProtossBlaster/leapmotor-mate/discussions/509), @VladimirB78).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.5.0.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

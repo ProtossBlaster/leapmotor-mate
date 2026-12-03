@@ -1,8 +1,15 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.4.2 · **Sprache:** Deutsch
+> **Mate-Version:** v5.5.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.4.2
+## Neu in Version 5.5.0
+
+**Eine Inspektion trägt mehrere Punkte auf einmal ein.** Auf der Seite Wartung nimmt **+ Inspektion
+eintragen** die bei einem Werkstattbesuch erledigten Punkte, in einer Liste angehakt, mit Datum,
+Kilometerstand, Gesamtkosten und Notiz nur einmal (danke an @VladimirB78). Die Inspektion steht als ein
+Eintrag mit ihren Punkten im Fahrtenbuch, und die nächste Fälligkeit jedes Punkts verschiebt sich.
+
+### Neu in Version 5.4.2
 
 **Eine Fahrt, die das Auto später erneut sendet, erscheint nur einmal.** Manchmal sendet das Auto nach
 Stunden ohne Nachricht die Messwerte einer früheren Fahrt auf einmal, jeden mit der Zeit, zu der er
@@ -2070,6 +2077,12 @@ zuerst eintritt.
   Kilometerstand, Kosten und Notiz. Ein leer gelassener Kilometerstand ist der, den Mate an dem Tag
   gelesen hat, oder am letzten Tag davor mit einem Messwert. 🗑 löscht einen Eintrag. Auch ein Service
   des Plans bekommt Kosten. Die Kosten bleiben auf dieser Seite: Sie werden nicht zu den Ladekosten addiert.
+- **Inspektion** (D#509, @VladimirB78): **+ Inspektion eintragen** speichert mehrere Punkte des Plans,
+  die bei einem Werkstattbesuch erledigt wurden: anhaken, dann Datum, Kilometerstand, Gesamtkosten und
+  Notiz einmal angeben. Ein leerer Kilometerstand ist der, den Mate an dem Tag gelesen hat. Die Inspektion
+  ist ein 🧰-Eintrag im Fahrtenbuch mit ihren Punkten und den Gesamtkosten; jeder Punkt gilt an dem Tag
+  als erledigt, seine nächste Fälligkeit verschiebt sich. 🗑 an der Inspektion löscht sie samt ihren
+  Punkten, nach einer Bestätigung.
 - **Sommer- und Winterreifen**: Die 🛞-Karte erscheint mit dem ersten Reifeneintrag des Fahrtenbuchs.
   Sie zeigt den montierten Satz, die Kilometer dieser Saison und die Summe jedes Satzes. Jeder Satz
   zählt ab dem Tag, an dem er laut seinem Eintrag montiert wurde; vor dem ersten Eintrag ist kein Satz

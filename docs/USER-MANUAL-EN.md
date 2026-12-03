@@ -1,8 +1,15 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.4.2 · **Language:** English
+> **Mate version:** v5.5.0 · **Language:** English
 
-## New in 5.4.2
+## New in 5.5.0
+
+**A service visit logs many items at once.** On the Maintenance page, **+ Log a service** takes the items
+done at one service, ticked in a list, with the date, the odometer, the total cost and a note written once
+(thanks to @VladimirB78). The visit goes in the log book as one entry with its items listed, and each
+item's next due moves on.
+
+### New in 5.4.2
 
 **A drive the car sends again later shows once.** Sometimes, after hours without news, the car sends
 an earlier drive's readings all at once, each stamped with the time it is sent. Mate used to show that
@@ -1924,6 +1931,11 @@ because whatever comes first is what's due.
   summer tyres fitted, modification, breakdown, damage, other), date, odometer, cost and note. A blank
   odometer is the one Mate read that day, or the last day before it with a reading. 🗑 deletes an entry.
   A service of the schedule takes a cost too. Costs stay on this page: they are not added to the charging costs.
+- **Service visit** (D#509, @VladimirB78): **+ Log a service** records several items of the schedule done
+  at one service: tick them, then give the date, odometer, total cost and note once. A blank odometer is
+  the one Mate read that day. The visit is one 🧰 entry of the log book with its items listed and the
+  total cost; each item counts as done that day, so its next due moves on. 🗑 on the visit deletes it and
+  its items, after a confirmation.
 - **Summer and winter tyres**: the 🛞 card appears with the first tyre entry of the log book. It shows
   the set on the car, this season's kilometres and each set's total. Each set counts from the day its
   entry says it went on; before the first entry no set is known and nothing is counted. Days without a

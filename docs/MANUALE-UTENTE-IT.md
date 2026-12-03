@@ -1,8 +1,15 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.4.2 · **Lingua:** Italiano
+> **Versione di Mate:** v5.5.0 · **Lingua:** Italiano
 
-## Novità della 5.4.2
+## Novità della 5.5.0
+
+**Un tagliando registra più voci insieme.** Nella pagina Manutenzione, **+ Registra tagliando** prende le
+voci fatte in un solo intervento, spuntate in un elenco, con data, contachilometri, costo totale e nota
+scritti una volta (grazie a @VladimirB78). Il tagliando entra nel registro come una voce sola con l'elenco
+delle voci, e la prossima scadenza di ogni voce si sposta.
+
+### Novità della 5.4.2
 
 **Un viaggio che l'auto rimanda più tardi compare una volta sola.** A volte, dopo ore senza notizie,
 l'auto manda tutte insieme le letture di un viaggio già fatto, ognuna con l'ora in cui la manda. Mate
@@ -2025,6 +2032,11 @@ il **tempo**, perché scade ciò che arriva prima.
   contachilometri lasciato vuoto è quello che Mate ha letto quel giorno, o l'ultimo giorno prima con una
   lettura. 🗑 cancella una voce. Anche un intervento del programma prende un costo. I costi restano in
   questa pagina: non vengono sommati ai costi delle ricariche.
+- **Tagliando** (D#509, @VladimirB78): **+ Registra tagliando** registra più voci del programma fatte in
+  un solo intervento: si spuntano, poi si scrivono una volta data, contachilometri, costo totale e nota.
+  Un contachilometri lasciato vuoto è quello che Mate ha letto quel giorno. Il tagliando è una voce 🧰 del
+  registro con l'elenco delle voci e il costo totale; ogni voce conta come fatta quel giorno, quindi la
+  sua prossima scadenza si sposta. 🗑 sul tagliando lo cancella con le sue voci, dopo una conferma.
 - **Gomme estive e invernali**: la carta 🛞 compare con la prima voce gomme del registro. Mostra il treno
   montato, i chilometri di questa stagione e il totale di ogni treno. Ogni treno conta dal giorno in cui
   la sua voce dice che è stato montato; prima della prima voce nessun treno è noto e non si conta niente.

@@ -1,8 +1,15 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.4.2 · **Langue :** Français
+> **Version de Mate :** v5.5.0 · **Langue :** Français
 
-## Nouveautés de la version 5.4.2
+## Nouveautés de la version 5.5.0
+
+**Une révision enregistre plusieurs opérations à la fois.** Sur la page Entretien, **+ Enregistrer une
+révision** prend les opérations faites lors d'une même visite, cochées dans une liste, avec la date, le
+compteur, le coût total et une note saisis une seule fois (merci à @VladimirB78). La révision entre au
+carnet comme une seule entrée avec ses opérations, et la prochaine échéance de chaque opération avance.
+
+### Nouveautés de la version 5.4.2
 
 **Un trajet que la voiture renvoie plus tard n'apparaît qu'une fois.** Parfois, après des heures sans
 nouvelles, la voiture envoie d'un coup les relevés d'un trajet déjà fait, chacun avec l'heure à laquelle
@@ -2094,6 +2101,12 @@ car c'est la première échéance atteinte qui compte.
   note. Un compteur laissé vide est celui que Mate a lu ce jour-là, ou le dernier jour avant avec un
   relevé. 🗑 supprime une entrée. Un entretien du programme prend aussi un coût. Les coûts restent sur
   cette page : ils ne s'ajoutent pas aux coûts des recharges.
+- **Révision** (D#509, @VladimirB78) : **+ Enregistrer une révision** enregistre plusieurs opérations du
+  programme faites lors d'une même visite : on les coche, puis on donne une seule fois la date, le
+  compteur, le coût total et la note. Un compteur laissé vide est celui que Mate a lu ce jour-là. La
+  révision est une entrée 🧰 du carnet avec ses opérations et le coût total ; chaque opération compte
+  comme faite ce jour-là, donc sa prochaine échéance avance. 🗑 sur la révision la supprime avec ses
+  opérations, après une confirmation.
 - **Pneus été et hiver** : la carte 🛞 apparaît avec la première entrée de pneus du carnet. Elle montre
   le train monté, les kilomètres de cette saison et le total de chaque train. Chaque train compte depuis
   le jour où son entrée dit qu'il a été monté ; avant la première entrée aucun train n'est connu et rien

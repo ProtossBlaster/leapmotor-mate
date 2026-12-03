@@ -1,8 +1,15 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.4.2 · **Idioma:** Español
+> **Versión de Mate:** v5.5.0 · **Idioma:** Español
 
-## Novedades de la versión 5.4.2
+## Novedades de la versión 5.5.0
+
+**Una revisión registra varias tareas a la vez.** En la página Mantenimiento, **+ Registrar revisión**
+toma las tareas hechas en una misma visita, marcadas en una lista, con fecha, cuentakilómetros, coste
+total y nota una sola vez (gracias a @VladimirB78). La revisión entra en el registro como una sola
+entrada con sus tareas, y el próximo vencimiento de cada tarea avanza.
+
+### Novedades de la versión 5.4.2
 
 **Un viaje que el coche reenvía más tarde aparece una sola vez.** A veces, tras horas sin noticias, el
 coche envía de golpe las lecturas de un viaje ya hecho, cada una con la hora en que la envía. Mate
@@ -2040,6 +2047,11 @@ toca es lo que llegue primero.
   cuentakilómetros, coste y nota. Un cuentakilómetros vacío es el que Mate leyó ese día, o el último día
   anterior con una lectura. 🗑 borra una entrada. Una operación del plan también admite un coste. Los
   costes se quedan en esta página: no se suman a los costes de las cargas.
+- **Revisión** (D#509, @VladimirB78): **+ Registrar revisión** guarda varias tareas del plan hechas en
+  una misma visita: se marcan y se escriben una vez la fecha, el cuentakilómetros, el coste total y la
+  nota. Un cuentakilómetros vacío es el que Mate leyó ese día. La revisión es una entrada 🧰 del registro
+  con sus tareas y el coste total; cada tarea cuenta como hecha ese día, así que su próximo vencimiento
+  avanza. 🗑 en la revisión la borra junto con sus tareas, tras una confirmación.
 - **Neumáticos de verano e invierno**: la tarjeta 🛞 aparece con la primera entrada de neumáticos del
   registro. Muestra el juego montado, los kilómetros de esta temporada y el total de cada juego. Cada
   juego cuenta desde el día en que su entrada dice que se montó; antes de la primera entrada no se conoce

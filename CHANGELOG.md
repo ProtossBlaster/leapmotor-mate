@@ -3,6 +3,16 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.5.0] — 2026-12-03
+
+See [the notes](docs/releases/v5.5.0.md).
+
+- **A service visit logs many items at once** ([D#509](https://github.com/ProtossBlaster/leapmotor-mate/discussions/509), @VladimirB78).
+  On the Maintenance page, *Log a service* takes the items done at one service, with the date, the
+  odometer, the total cost and one note written once. The visit is one entry of the log book, with its
+  items listed; each item's next due moves on as if it had been logged on its own. Deleting the visit
+  deletes its items.
+
 ## [5.4.2] — 2026-12-01
 
 See [the notes](docs/releases/v5.4.2.md).
