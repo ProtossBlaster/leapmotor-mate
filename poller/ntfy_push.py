@@ -11,10 +11,12 @@ so a slow or unreachable server never holds up the poll loop; a request that doe
 queue is dropped, and a failed one is logged once, without the token, and not retried.
 
 The web imports this module for its "Send a test" button, so it imports nothing of the poller's.
+The queue is a deque under a Condition, not `queue.Queue`: MateDesktop's frozen shell carries only
+the modules its `payload_deps.py` declares, and `queue` is not one of them (CI of v5.6.0).
 """
 import json
+import collections
 import logging
-import queue
 import re
 import threading
 import urllib.request
@@ -81,7 +83,43 @@ def post(req: Request) -> tuple[bool, str]:
         return False, reason
 
 
-_queue: "queue.Queue[Request]" = queue.Queue(maxsize=QUEUE_MAX)
+class _Queue:
+    """A bounded FIFO for the worker: put_nowait drops instead of blocking; join waits until every
+    request taken has been handled."""
+
+    def __init__(self, maxsize: int):
+        self._items: "collections.deque[Request]" = collections.deque()
+        self._maxsize = maxsize
+        self._unfinished = 0
+        self._cond = threading.Condition()
+
+    def put_nowait(self, item: Request) -> bool:
+        with self._cond:
+            if len(self._items) >= self._maxsize:
+                return False
+            self._items.append(item)
+            self._unfinished += 1
+            self._cond.notify_all()
+            return True
+
+    def get(self) -> Request:
+        with self._cond:
+            while not self._items:
+                self._cond.wait()
+            return self._items.popleft()
+
+    def task_done(self) -> None:
+        with self._cond:
+            self._unfinished -= 1
+            self._cond.notify_all()
+
+    def join(self) -> None:
+        with self._cond:
+            while self._unfinished:
+                self._cond.wait()
+
+
+_queue = _Queue(QUEUE_MAX)
 _worker = None
 _worker_lock = threading.Lock()
 
@@ -102,9 +140,7 @@ def submit(req: Request) -> None:
         if _worker is None:
             _worker = threading.Thread(target=_run, name="ntfy", daemon=True)
             _worker.start()
-    try:
-        _queue.put_nowait(req)
-    except queue.Full:
+    if not _queue.put_nowait(req):
         log.warning("ntfy: queue full, notification dropped")
 
 
