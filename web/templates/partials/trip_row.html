@@ -70,12 +70,21 @@
     <div class="text-white text-sm font-bold">{{ (trip.distance_km or 0) | dist(1) }}</div>
     {# The energy its day's heading adds up; a range-extender's totals have none, so neither has its row. #}
     {% set kwh = trip_kwh_used(trip) %}
+    {# D#512 — with a wait in P with the car on inside the trip, the consumption is the driving part's,
+       and the parked part is said under the energy, which stays the trip's whole figure. #}
+    {% set split = trip_energy_split(trip) if not is_reev else none %}
     {% if kwh is not none and not is_reev %}
     <div class="text-slate-400 text-[11px]">{{ kwh|nice }} kWh</div>
+    {% if split %}<div class="text-slate-500 text-[10px] leading-tight" data-parked-kwh>{{ t('trip_parked_of_which').format(kwh=split.parked_kwh|nice) }}</div>{% endif %}
     {% elif trip.cloud_zero_segment and trip.ec_kwh is not none %}
     <div class="text-slate-400 text-[11px]">{{ trip.ec_kwh|nice }} kWh</div>
     {% endif %}
-    {% if trip.efficiency_kwh_100km is not none %}
+    {% if split %}
+    <span class="eff-pill {{ eff_cls(split.driving_kwh_100km) }} mt-0.5" data-driving-eff
+          title="{{ t('trip_eff_driving_help').format(eff=trip.efficiency_kwh_100km|eff) }}">
+      {{ split.driving_kwh_100km | eff }}
+    </span>
+    {% elif trip.efficiency_kwh_100km is not none %}
     <span class="eff-pill {{ eff_cls(trip.efficiency_kwh_100km) }} mt-0.5">
       {{ trip.efficiency_kwh_100km | eff }}
     </span>

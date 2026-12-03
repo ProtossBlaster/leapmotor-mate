@@ -108,7 +108,15 @@
              reads 46, 82.7, even 386 kWh/100km. So: the research line in blue on the beta build, to be
              checked against the dashboard, and nothing on the official one (@michapr, beta #27). #}
           {% if not (is_reev and trip.engine_ran) and trip.efficiency_kwh_100km is not none %}
+          {# D#512 — a wait in P with the car on inside the trip: the consumption while driving first, then
+             the parked part of the energy above and the whole trip's figure, which the cost is priced on. #}
+          {% if trip.energy_split %}{% set sp = trip.energy_split %}
+          <div class="text-[10px] font-semibold mt-0.5 truncate {% if sp.driving_kwh_100km < 18 %}text-green-400{% elif sp.driving_kwh_100km < 22 %}text-yellow-400{% else %}text-red-400{% endif %}" data-driving-eff title="{{ t('trip_eff_driving_help').format(eff=trip.efficiency_kwh_100km|eff) }}">{{ eff_val(sp.driving_kwh_100km)|nice }} {{ eff_unit() }}</div>
+          <div class="text-[10px] text-slate-400 truncate" data-parked-kwh>{{ t('trip_parked_of_which').format(kwh=sp.parked_kwh|nice) }}</div>
+          <div class="text-[10px] text-slate-500 truncate">{{ t('trip_eff_whole').format(eff=eff_val(trip.efficiency_kwh_100km)|nice ~ ' ' ~ eff_unit()) }}</div>
+          {% else %}
           <div class="text-[10px] font-semibold mt-0.5 truncate {% if trip.efficiency_kwh_100km < 18 %}text-green-400{% elif trip.efficiency_kwh_100km < 22 %}text-yellow-400{% else %}text-red-400{% endif %}">{{ eff_val(trip.efficiency_kwh_100km)|nice }} {{ eff_unit() }}</div>
+          {% endif %}
           {% elif is_reev and research and trip.engine_ran and trip.reev_elec_kwh_100km is not none %}
           <div class="text-[10px] font-semibold text-blue-400/90 mt-0.5 truncate">⚡ {{ trip.reev_elec_kwh_100km|nice }} kWh/100km</div>
           {% endif %}

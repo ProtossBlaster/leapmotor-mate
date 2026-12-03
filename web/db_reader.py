@@ -8163,6 +8163,9 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     dist = trip_d.get("distance_km") or 0
     _select_ev_energy([trip_d])
     trip_d["energy_kwh"] = (trip_d["energy_kwh"] if trip_d.get("energy_source") else (round(eff * dist / 100, 2) if (eff and dist) else None))
+    # D#512 — the same split the trip's row shows, from the readings this page already holds.
+    trip_d["energy_split"] = (None if trip_d.get("efficiency_kwh_100km") is None or is_reev_car() else
+                              _energy_split(db, trip["vehicle_id"], positions, trip_energy_used(trip_d), dist))
     # Samples several seconds apart miss short peaks; the car's own record of the drive does not.
     if trip_d.get("cloud_max_speed_kmh") is not None:
         trip_d["max_speed_kmh"] = round(trip_d["cloud_max_speed_kmh"])
@@ -8729,6 +8732,77 @@ def trip_kwh_used(t: dict) -> Optional[float]:
     """trip_energy_used() as a trip's row prints it: rounded as energy_used_total() rounds a total, so a trip
     alone in its day reads the day's figure."""
     return energy_used_total([trip_energy_used(t)])
+
+
+def _energy_split(db, vehicle_id, points: list, energy, km) -> Optional[dict]:
+    """D#512 — a trip's energy shared out between driving and standing in P with the car on.
+
+    Each span after a reading takes that reading's battery power and class: parked in P and still
+    (≤ 1 km/h), driving otherwise (moving, or any gear but P — a red light in D is driving). Spans are
+    counted as the trip's driving/stopped minutes count them: inside one recorded piece, and no longer
+    than three usual steps (else a hole, nobody's). The trip's OWN energy — the figure its row prints and
+    its cost is priced on — is then split in the proportion of the two integrals, so the parts add up to
+    it whatever the sampling misses. The gear is the poll's, from `positions` (trip_positions has none).
+    None — absent, never 0 — when a counted reading has no power, a still reading has no gear, or there is
+    no parked part to take out."""
+    if not energy or energy <= 0 or not km or km <= 0 or len(points) < 2:
+        return None
+    stamps = []
+    for p in points:
+        try:
+            stamps.append((datetime.fromisoformat(p["recorded_at"]).timestamp(), p))
+        except (TypeError, ValueError):
+            return None
+    lo = datetime.fromtimestamp(stamps[0][0] - 2, timezone.utc).isoformat()
+    hi = datetime.fromtimestamp(stamps[-1][0] + 2, timezone.utc).isoformat()
+    gears = []
+    for r in db.execute("SELECT recorded_at, gear FROM positions WHERE vehicle_id = ? AND recorded_at BETWEEN ? AND ?"
+                        " ORDER BY recorded_at", (vehicle_id, lo, hi)):
+        try:
+            gears.append((datetime.fromisoformat(r["recorded_at"]).timestamp(), r["gear"]))
+        except (TypeError, ValueError):
+            continue
+    spans = [(a, b[0] - a[0]) for a, b in pairwise(stamps)
+             if a[1].get("trip_id") == b[1].get("trip_id") and b[0] > a[0]]
+    if not spans:
+        return None
+    limit = 3 * sorted(d for _, d in spans)[len(spans) // 2]
+    drove = parked = 0.0
+    j = 0
+    for (at, p), dt in spans:
+        if dt > limit:
+            continue
+        if p.get("power_kw") is None:
+            return None
+        kmh = p.get("speed_kmh")
+        gear = None
+        while j + 1 < len(gears) and abs(gears[j + 1][0] - at) <= abs(gears[j][0] - at):
+            j += 1
+        if gears and abs(gears[j][0] - at) <= 2:
+            gear = gears[j][1]
+        if kmh is not None and kmh > 1 or gear not in (None, "P"):
+            drove += p["power_kw"] * dt
+        elif gear == "P":
+            parked += p["power_kw"] * dt
+        else:
+            return None
+    total = drove + parked
+    if parked <= 0 or total <= 0 or parked >= total:
+        return None
+    parked_kwh = energy * parked / total
+    driving_kwh = energy - parked_kwh
+    return {"total_kwh": energy, "parked_kwh": parked_kwh, "driving_kwh": driving_kwh,
+            "driving_kwh_100km": driving_kwh / km * 100}
+
+
+def trip_energy_split(t: dict) -> Optional[dict]:
+    """_energy_split() for a trip's row (trip_row.html), on the energy the row prints. Only where the row
+    shows a consumption, and not on a range-extender: its generator refills the pack mid-drive."""
+    if t.get("efficiency_kwh_100km") is None or is_reev_car():
+        return None
+    db = _get()
+    return _energy_split(db, t.get("vehicle_id") or _current_vehicle_id(),
+                         _trip_points(db, _segment_ids(db, t["id"])), trip_energy_used(t), t.get("distance_km"))
 
 
 def _merged_trip_statistics(db, begin=None, end=None):

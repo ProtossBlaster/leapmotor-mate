@@ -422,6 +422,7 @@ templates.env.globals.update(
     dist100_unit=units.dist100_unit, cost100_val=units.cost100_val,
     eff_cls=_eff_cls, display_tz_name=db_reader.display_tz_name, provider_names=geocode.NAMES,
     trip_kwh_used=db_reader.trip_kwh_used,   # trip_row.html, in every list that renders it
+    trip_energy_split=db_reader.trip_energy_split,   # D#512, trip_row.html likewise
     # #222 — whether the charger's-own-kWh field can be offered at all. A GLOBAL, not a per-route
     # value: the charge card is rendered by the page AND by two partials that build their context by
     # hand, so a flag passed through _ctx reached the page and silently vanished from the day drawer
