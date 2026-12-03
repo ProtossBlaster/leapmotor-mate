@@ -56,7 +56,7 @@ def caught_up(car):
     car.derive()
 
 
-def enable(car, topic="mate-test", groups=None):
+def enable(car, topic="mate-test", groups="security,doors,windows,charging,climate,driving"):
     car.db.set_setting("ntfy_enabled", "1")
     car.db.set_setting("ntfy_topic", topic)
     if groups is not None:
@@ -105,6 +105,18 @@ def test_the_message_is_in_the_installs_language(tmp_path, fake):
     it = json.loads((pathlib.Path(ntfy_push.__file__).resolve().parent.parent / "web" / "locales"
                      / "it.json").read_text())["translations"]
     assert fake.requests[0]["body"] == it["events_unlocked_on"]
+
+
+def test_switched_on_with_no_group_chosen_nothing_is_sent(tmp_path, fake):
+    """On a real car the six groups together came to about 24 messages a day (30 days of the test
+    car's events, 03/12/2026): a channel that busy gets switched off. So no group is sent until the
+    user ticks it."""
+    car = Car(tmp_path)
+    caught_up(car)
+    enable(car, groups=None)
+    unlock(car)
+    car.db.derive_events(car.vid, on_live=lambda ev: ntfy_push.notify(car.db, car.vid, ev))
+    assert fake.requests == []
 
 
 def test_a_group_left_out_is_not_sent(tmp_path, fake):

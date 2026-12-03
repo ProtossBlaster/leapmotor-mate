@@ -119,9 +119,10 @@ def _labels(lang: str) -> dict:
 
 
 def chosen_groups(groups_setting: str) -> list:
-    """The groups the `ntfy_groups` setting names. Never saved = every group; the Settings form
-    saves "none" when every box is unticked."""
-    return [g for g in (groups_setting.split(",") if groups_setting else GROUPS) if g in GROUPS]
+    """The groups the `ntfy_groups` setting names. Never saved = none: on the test car the six
+    groups together came to about 24 messages a day (03/12/2026), and a channel that busy gets
+    switched off — so a group is sent only once the user has ticked it."""
+    return [g for g in (groups_setting or "").split(",") if g in GROUPS]
 
 
 def chosen_kinds(groups_setting: str) -> set:
