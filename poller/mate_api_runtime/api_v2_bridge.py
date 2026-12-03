@@ -751,7 +751,7 @@ class NewAPIClient(MateClientCompatibility):
                 # still refused below (#378).
                 on3=data.get('bcmKeyPositionOn3')
                 signals={'1':data.get('collectTimeMs'),'1319':data.get('speed'),
-                         '1258':int(on3) if type(on3) is bool else on3}
+                         '1258':int(on3) if type(on3) is bool else on3,'1010':data.get('gearStatus')}
             def num(key):
                 try:
                     value=float(signals[key])
@@ -777,6 +777,14 @@ class NewAPIClient(MateClientCompatibility):
                                      None if on3 is None or on3<0 else on3!=0)
             decision=operating_decision(operating,now=now,
                 state_max_age=timedelta(seconds=60),allow_stale_parked=True)
+            # Lock, and only lock, goes through ON3 when a fresh frame says 0 km/h and gear P
+            # (1010 = 0): a car left on and unlocked on the driveway, which the official app locks
+            # (D#507). A frame without gear or speed is refused as before: a P not read is not a P.
+            if (decision.reason=='vehicle_operating_state_blocks_command' and cmd_id=='110'
+                    and state=={'value':'lock'} and speed==0 and num('1010')==0):
+                parked=operating_decision(OperatingState(vin,observed,False,False),now=now,
+                    state_max_age=timedelta(seconds=60),allow_stale_parked=False)
+                if parked.state is Availability.AVAILABLE:decision=parked
             if not configuration_only and decision.state is not Availability.AVAILABLE:
                 raise LeapmotorApiError('Command not sent: '+decision.reason)
             if not self.operation_password:raise LeapmotorApiError('Vehicle PIN is missing')
