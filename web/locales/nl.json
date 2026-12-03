@@ -157,6 +157,8 @@
     "events_after": "na {dur}",
     "events_outcome_confirmed": "bevestigd",
     "events_outcome_accepted_unconfirmed": "aanvaard, niet bevestigd",
+    "events_outcome_car_state_confirmed": "gezien in de status van de auto na {s} s",
+    "events_outcome_car_state_not_seen": "niet gezien in de status van de auto binnen 60 s",
     "events_outcome_timeout_car": "geen antwoord van de auto",
     "events_outcome_cloud_unreachable": "cloud onbereikbaar",
     "events_outcome_rejected": "afgewezen",

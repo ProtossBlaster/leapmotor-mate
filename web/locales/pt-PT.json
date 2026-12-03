@@ -157,6 +157,8 @@
     "events_after": "após {dur}",
     "events_outcome_confirmed": "confirmado",
     "events_outcome_accepted_unconfirmed": "aceite, não confirmado",
+    "events_outcome_car_state_confirmed": "visto no estado do carro após {s} s",
+    "events_outcome_car_state_not_seen": "não visto no estado do carro em 60 s",
     "events_outcome_timeout_car": "sem resposta do carro",
     "events_outcome_cloud_unreachable": "nuvem inacessível",
     "events_outcome_rejected": "rejeitado",

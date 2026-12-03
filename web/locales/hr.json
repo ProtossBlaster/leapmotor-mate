@@ -157,6 +157,8 @@
     "events_after": "nakon {dur}",
     "events_outcome_confirmed": "potvrđeno",
     "events_outcome_accepted_unconfirmed": "prihvaćeno, nepotvrđeno",
+    "events_outcome_car_state_confirmed": "vidljivo u stanju auta nakon {s} s",
+    "events_outcome_car_state_not_seen": "nije vidljivo u stanju auta unutar 60 s",
     "events_outcome_timeout_car": "nema odgovora od vozila",
     "events_outcome_cloud_unreachable": "oblak nedostupan",
     "events_outcome_rejected": "odbijeno",

@@ -5171,24 +5171,54 @@ def _recover_anonymous_commands(db: sqlite3.Connection) -> None:
 
 
 def log_command(action: str, outcome: str, latency_ms: Optional[int] = None,
-                vin: str = "") -> None:
+                vin: str = "") -> Optional[int]:
     """Record one remote-command outcome (confirmed|timeout_car|cloud_unreachable|rejected) FOR ONE
-    CAR. Best-effort: never raises into the command path. Keeps ~90 days.
+    CAR. Best-effort: never raises into the command path. Keeps ~90 days. Returns the row's id, so
+    a command the cloud only accepted can be settled later by the car's own state (D#511), or None.
 
     An empty vin writes an anonymous row rather than refusing: the command must never fail because
     of its own diary. Anonymous rows are then left out of the badge — see command_responsiveness."""
     try:
         db = _conn_rw()
         _ensure_command_log(db)
-        db.execute(
+        row = db.execute(
             "INSERT INTO command_log (ts, action, outcome, latency_ms, vin) VALUES (?,?,?,?,?)",
             (datetime.now(timezone.utc).isoformat(), action, outcome, latency_ms,
-             (vin or "").strip() or None))
+             (vin or "").strip() or None)).lastrowid
         db.execute("DELETE FROM command_log WHERE ts < ?",
                    ((datetime.now(timezone.utc) - timedelta(days=90)).isoformat(),))
         db.commit()
+        return row
+    except Exception:
+        return None
+
+
+def settle_command(row_id: Optional[int], outcome: str, latency_ms: Optional[int]) -> None:
+    """Settle a command the cloud only accepted with what the car's own state then showed (D#511):
+    `car_state_confirmed` after `latency_ms`, or `car_state_not_seen` within the wait. Only a row
+    still `accepted_unconfirmed` changes: the car's own answer is never overwritten. Best-effort.
+    The badge counts only confirmed/timeout_car, so a settled row stays out of it, as before."""
+    if row_id is None:
+        return
+    try:
+        db = _conn_rw()
+        _ensure_command_log(db)
+        db.execute("UPDATE command_log SET outcome = ?, latency_ms = ? "
+                   "WHERE id = ? AND outcome = 'accepted_unconfirmed'", (outcome, latency_ms, row_id))
+        db.commit()
     except Exception:
         pass
+
+
+def command_outcome_text(outcome: Optional[str], latency_ms: Optional[int], t) -> str:
+    """A command's outcome as the Events page says it; a settled row says after how many seconds the
+    car's state showed the change. An outcome the locale does not name is shown as it is."""
+    text = t(f"events_outcome_{outcome}")
+    if text.startswith("events_outcome_"):
+        return outcome or ""
+    if outcome == "car_state_confirmed":
+        return text.format(s=int((latency_ms or 0) / 1000))
+    return text
 
 
 def command_responsiveness(last_n: int = 24, min_samples: int = 3) -> dict:
@@ -12427,11 +12457,11 @@ def _command_moments(db, start, end) -> list[dict]:
         return []
     since, until = _bounds(start, end)
     rows = db.execute(
-        "SELECT id, ts, action, outcome FROM command_log WHERE vin IS NOT NULL AND lower(vin) = lower(?)"
+        "SELECT id, ts, action, outcome, latency_ms FROM command_log WHERE vin IS NOT NULL AND lower(vin) = lower(?)"
         " AND (? IS NULL OR ts >= ?) AND ts < ? ORDER BY id",
         (_selected_vin(), since, since, until)).fetchall()
     return [_event_row("command", r["id"], "command", None, _utc(r["ts"]), action=r["action"],
-                    outcome=r["outcome"]) for r in rows if _utc(r["ts"])]
+                    outcome=r["outcome"], latency_ms=r["latency_ms"]) for r in rows if _utc(r["ts"])]
 
 
 def _add_context(moments: list[dict], db, vehicle_id) -> None:
@@ -12559,9 +12589,7 @@ def _present_event(m: dict, zone, live: dict, t, places, lang) -> None:
         m["label"] = t(f"events_{m['source']}_{'started' if m['on'] else 'ended'}")
     else:
         m["label"] = t("events_kind_command")
-        outcome = t(f"events_outcome_{m['outcome']}")
-        if outcome.startswith("events_outcome_"):          # an outcome the locale does not name
-            outcome = m["outcome"] or ""
+        outcome = command_outcome_text(m["outcome"], m.get("latency_ms"), t)
         # The logged action is the name of the function that sent it, never shown as it is.
         action = t(f"events_cmd_{EVENT_COMMAND_ALIASES.get(m['action'], m['action'])}")
         m["extra"] = outcome if action.startswith("events_cmd_") else f"{action} · {outcome}"

@@ -6654,7 +6654,7 @@ def _command_confirmed(expected: dict, signals: dict) -> bool:
 
 
 def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s: int = 30,
-                          vin: str | None = None):
+                          vin: str | None = None, log_id: int | None = None):
     """Verify a command against the car, polling until it confirms or we give up.
 
     The Leapmotor cloud often hasn't ingested the new state a few seconds after a
@@ -6668,8 +6668,13 @@ def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s
 
     `vin` is the car the command went to: every read and every write here is that car's, wherever
     the picker goes in the meantime (#338).
+
+    `log_id` is the command's row when the cloud only accepted it: what the reading shows settles
+    that row — seen in the car's state after n s, or not seen within the wait (D#511). Only a field
+    Mate can read back settles it; with nothing to check, an "all match" proves nothing.
     """
     start = time.time()
+    checkable = log_id is not None and any(f in _FIELD_CHECK for f in expected)
     time.sleep(delay)
     while True:
         if _command_epoch != epoch:          # a newer command owns the state now
@@ -6677,6 +6682,8 @@ def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s
         signals = command_client.get_fresh_signals(vin)
         if signals and _command_confirmed(expected, signals):
             db_reader.save_fresh_signals(signals, vin)     # truth matches the expectation
+            if checkable:
+                db_reader.settle_command(log_id, "car_state_confirmed", int((time.time() - start) * 1000))
             return
         if time.time() - start >= deadline_s:
             # Gave up waiting: show reality rather than a stuck optimistic overlay.
@@ -6684,6 +6691,8 @@ def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s
                 db_reader.clear_optimistic_status()
                 if signals:
                     db_reader.save_fresh_signals(signals, vin)
+                if checkable:
+                    db_reader.settle_command(log_id, "car_state_not_seen", int((time.time() - start) * 1000))
             return
         db_reader.extend_optimistic_status()  # keep the overlay alive across the wait
         time.sleep(4)
@@ -6842,9 +6851,14 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
         # spinner and refresh from real signals after a delay (like slow commands).
         slow = name in _SLOW_COMMANDS or field is not None
         refresh_delay = 2
+        # A command the cloud only accepted is settled by the car's state: its row and a minute's
+        # wait, as the climate state of a T03 came back 6–25 s after the command (D#511).
+        accepted_only = "cloud accepted" in msg.lower()
         background_tasks.add_task(_post_command_refresh, expected, epoch, refresh_delay,
-                                  vin=(_veh or {}).get("vin"))
-        if "cloud accepted" in msg.lower():
+                                  vin=(_veh or {}).get("vin"),
+                                  **({"log_id": command_client.last_command_log_id(), "deadline_s": 60}
+                                     if accepted_only else {}))
+        if accepted_only:
             from html import escape
             message = i18n.get_t(db_reader.get_language())("command_accepted_unconfirmed")
             return _cmd_response(request,

@@ -157,6 +157,8 @@
     "events_after": "po {dur}",
     "events_outcome_confirmed": "potvrzeno",
     "events_outcome_accepted_unconfirmed": "přijato, nepotvrzeno",
+    "events_outcome_car_state_confirmed": "viděno ve stavu vozu po {s} s",
+    "events_outcome_car_state_not_seen": "neviděno ve stavu vozu do 60 s",
     "events_outcome_timeout_car": "auto neodpovědělo",
     "events_outcome_cloud_unreachable": "cloud nedostupný",
     "events_outcome_rejected": "odmítnuto",

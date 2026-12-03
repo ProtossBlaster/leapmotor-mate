@@ -375,11 +375,12 @@ class LeapmotorSession:
         except Exception:
             action = "command"
         ok, msg = self._execute_inner(action_fn)
+        self.last_log_id = None
         try:
             import db_reader as _dr
-            _dr.log_command(action, _classify_outcome(ok, msg),
-                            int((time.monotonic() - t0) * 1000),
-                            vin=getattr(self._target(), "vin", "") or "")
+            self.last_log_id = _dr.log_command(action, _classify_outcome(ok, msg),
+                                               int((time.monotonic() - t0) * 1000),
+                                               vin=getattr(self._target(), "vin", "") or "")
         except Exception:
             pass
         return ok, msg
@@ -984,6 +985,10 @@ def detect_vehicle(user: str, pwd: str, pin: str) -> dict:
 
 def get_fresh_signals(vin: str | None = None) -> dict | None:
     return _session.get_fresh_signals(vin)
+
+def last_command_log_id() -> int | None:
+    """The command_log row of the last command sent, so the reading after it can settle it (D#511)."""
+    return getattr(_session, "last_log_id", None)
 
 def get_charge_plan() -> dict | None:
     return _session.get_charge_plan()

@@ -157,6 +157,8 @@
     "events_after": "nach {dur}",
     "events_outcome_confirmed": "bestätigt",
     "events_outcome_accepted_unconfirmed": "angenommen, nicht bestätigt",
+    "events_outcome_car_state_confirmed": "im Fahrzeugzustand gesehen nach {s} s",
+    "events_outcome_car_state_not_seen": "im Fahrzeugzustand nicht gesehen innerhalb von 60 s",
     "events_outcome_timeout_car": "keine Antwort vom Auto",
     "events_outcome_cloud_unreachable": "Cloud nicht erreichbar",
     "events_outcome_rejected": "abgelehnt",
