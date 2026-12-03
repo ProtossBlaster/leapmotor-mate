@@ -481,7 +481,27 @@ def _named_fields_to_signal(data: dict) -> dict | None:
         return None
     sig = {sid: data[name] for sid, name in _SIGNAL_TO_NAMED.items()
            if data.get(name) is not None}
+    _t03_climate_readbacks(data, sig)
     return sig or None
+
+
+# #510: the T03 reports its climate mode and recirculation under names of its own, in an encoding
+# of its own — measured by the reporter on a T03 (cmd 170 `mode`/`circle` changed one at a time,
+# unfiltered read-back): `acCoolingAndHeating` 1 = cold, 0 = nohotcold, 2 = hot; `acCircleMode`
+# true = circle in, false = circle out. Filed under 3713 / 1943 in the encoding every reader of
+# those ids already uses (3713: 1 cool / 3 heat / 4 vent; 1943: 1 recirc / 0 fresh). A value
+# outside the measured ones stays absent. Twin of web/command_client.py's copy.
+_T03_MODE_TO_3713 = {0: 4, 1: 1, 2: 3}
+
+
+def _t03_climate_readbacks(data: dict, sig: dict) -> None:
+    mode = data.get("acCoolingAndHeating")
+    if "3713" not in sig and isinstance(mode, (int, float)) and not isinstance(mode, bool) \
+            and mode in _T03_MODE_TO_3713:
+        sig["3713"] = _T03_MODE_TO_3713[mode]
+    circle = data.get("acCircleMode")
+    if "1943" not in sig and isinstance(circle, bool):
+        sig["1943"] = 1 if circle else 0
 
 
 _GEAR_MAP = {0: "P", 1: "R", 2: "N", 3: "D"}

@@ -131,7 +131,23 @@ def _named_fields_to_signal(data: dict) -> dict | None:
         return None
     sig = {sid: data[name] for sid, name in _SIGNAL_TO_NAMED.items()
            if data.get(name) is not None}
+    _t03_climate_readbacks(data, sig)
     return sig or None
+
+
+# #510: the T03's climate mode / recirculation, in its own names and encoding (measured by the
+# reporter on a T03), filed under 3713 / 1943 in Mate's encoding. Twin of poller/client.py's copy.
+_T03_MODE_TO_3713 = {0: 4, 1: 1, 2: 3}     # acCoolingAndHeating: 0 nohotcold→vent, 1 cold, 2 hot
+
+
+def _t03_climate_readbacks(data: dict, sig: dict) -> None:
+    mode = data.get("acCoolingAndHeating")
+    if "3713" not in sig and isinstance(mode, (int, float)) and not isinstance(mode, bool) \
+            and mode in _T03_MODE_TO_3713:
+        sig["3713"] = _T03_MODE_TO_3713[mode]
+    circle = data.get("acCircleMode")       # true = circle in (recirculate), false = out (fresh air)
+    if "1943" not in sig and isinstance(circle, bool):
+        sig["1943"] = 1 if circle else 0
 
 
 def _get_credentials() -> tuple[str, str, str]:
@@ -1498,6 +1514,10 @@ def _t03_force_manual(operate: str, mode: str) -> tuple[str, str]:
     operate=off nor operate=close switches the T03 off — needs the real T03 off cmd)."""
     if operate == "auto" and _session_car_type() == "T03":
         return "manual", ("cold" if mode == "nohotcold" else mode)
+    # #510: a T03 in vent reads back 3713=4 from `nohotcold` (measured by the reporter); a change of
+    # fan/temp/recirculation sends that token back, not `wind`, never measured on the T03.
+    if mode == "wind" and _session_car_type() == "T03":
+        return operate, "nohotcold"
     return operate, mode
 def _windows_native(pct) -> str:
     try: pct = max(0, min(int(pct), 100))
