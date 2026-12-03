@@ -2505,7 +2505,7 @@ async def fuel_edit(request: Request):
                                       headers={"HX-Trigger": "fuelChanged"})
 
 
-def _maint_ctx(request: Request, error: str = ""):
+def _maint_ctx(request: Request, error: str = "", visit_error: str = ""):
     """Shared context for the maintenance page + its HTMX partial responses."""
     from datetime import date
     vehicle, _ = db_reader.get_vehicle()
@@ -2517,7 +2517,7 @@ def _maint_ctx(request: Request, error: str = ""):
     data = maintenance.compute(vehicle, status.get("odometer_km"), lang)
     return _ctx(page="maintenance", vehicle=vehicle, maint=data,
                 tyres=maintenance.tyre_view(vid, lang), registry=maintenance.events_view(vid, lang),
-                event_kinds=maintenance.EVENT_KINDS, registry_error=error,
+                event_kinds=maintenance.EVENT_KINDS, registry_error=error, visit_error=visit_error,
                 dist_unit=units.dist_unit(units.get_unit_system()),
                 m=maintenance.chrome(lang), today=date.today().isoformat())
 
@@ -2574,6 +2574,30 @@ async def maintenance_event(request: Request):
                                         units.dist_to_km(km) if km is not None else None,
                                         (form.get("note") or "").strip()[:200], cost) or ""
     return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request, err))
+
+
+@app.post("/api/maintenance/visit", response_class=HTMLResponse)
+async def maintenance_visit(request: Request):
+    """One service visit and the items done in it (D#509): the date, the odometer, the total cost and
+    the note written once. A blank odometer is the one Mate read that day; a cost or an odometer that
+    is not a number is refused, not dropped."""
+    form = await request.form()
+    vehicle, _ = db_reader.get_vehicle()
+    err = ""
+    if vehicle:
+        km_raw, cost_raw = (form.get("km") or "").strip(), (form.get("cost") or "").strip()
+        km, cost = _form_number(km_raw), _form_number(cost_raw)
+        if (km_raw and km is None) or (km is not None and km < 0):
+            err = "registry_bad_km"
+        elif cost_raw and cost is None:
+            err = "registry_bad_cost"
+        else:
+            err = maintenance.add_visit(vehicle, [str(v).strip() for v in form.getlist("service_type")],
+                                        (form.get("date") or "").strip(),
+                                        units.dist_to_km(km) if km is not None else None,
+                                        (form.get("note") or "").strip()[:200], cost) or ""
+    return templates.TemplateResponse(request, "partials/maintenance_content.html",
+                                      _maint_ctx(request, visit_error=err))
 
 
 @app.post("/api/maintenance/event/delete", response_class=HTMLResponse)

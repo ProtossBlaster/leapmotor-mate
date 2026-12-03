@@ -175,6 +175,7 @@ CREATE TABLE IF NOT EXISTS maintenance_logs (
     done_odometer_km REAL,                       -- odometer at the service (prefilled with current)
     note             TEXT,
     cost             REAL,                       -- what it cost, in the install's currency (D#493)
+    visit_id         INTEGER DEFAULT NULL,       -- the service visit it was done in (D#509)
     created_at       TEXT DEFAULT (datetime('now'))
 );
 
@@ -513,6 +514,10 @@ def ensure_schema(conn) -> None:
     # migration: D#493 — what a service or a log-book entry cost (NULL: not given, never 0)
     if "cost" not in {r[1] for r in conn.execute("PRAGMA table_info(maintenance_logs)").fetchall()}:
         _add_column(conn, "ALTER TABLE maintenance_logs ADD COLUMN cost REAL")
+    # migration: D#509 — the service visit an item was done in (the id of its "event_service" row of
+    # the log book); NULL for an item logged on its own and for every row written before
+    if "visit_id" not in {r[1] for r in conn.execute("PRAGMA table_info(maintenance_logs)").fetchall()}:
+        _add_column(conn, "ALTER TABLE maintenance_logs ADD COLUMN visit_id INTEGER DEFAULT NULL")
     vcols = {r[1] for r in conn.execute("PRAGMA table_info(vehicles)").fetchall()}
     if "abilities" not in vcols:
         _add_column(conn, "ALTER TABLE vehicles ADD COLUMN abilities TEXT DEFAULT NULL")

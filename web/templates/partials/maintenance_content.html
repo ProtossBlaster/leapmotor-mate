@@ -46,7 +46,7 @@
 
 {# The log book (D#493): what happened to the car, dated — tyre changes, modifications, breakdowns,
    damage — with a note and what it cost. A blank odometer is the one Mate read that day. #}
-{% set ev_icon = {'tyres_winter': '🛞', 'tyres_summer': '🛞', 'modification': '🔧', 'breakdown': '⚠️', 'damage': '💥', 'other': '📝'} %}
+{% set ev_icon = {'tyres_winter': '🛞', 'tyres_summer': '🛞', 'modification': '🔧', 'breakdown': '⚠️', 'damage': '💥', 'other': '📝', 'service': '🧰'} %}
 <div class="card mb-5">
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 font-semibold"><span>📒</span>{{ t('registry_title') }}</div>
@@ -80,9 +80,11 @@
     {% for e in registry %}
     <div class="py-2 flex items-start gap-3 text-sm">
       <div class="w-24 shrink-0 text-slate-300">{{ e.date_disp }}<div class="text-[11px] text-slate-500">{{ e.km_disp or '—' }}</div></div>
-      <div class="flex-1 min-w-0 break-words"><span>{{ ev_icon[e.kind] }} {{ t('event_' ~ e.kind) }}</span>{% if e.note %}<div class="text-xs text-slate-400">{{ e.note }}</div>{% endif %}</div>
+      <div class="flex-1 min-w-0 break-words"><span>{{ ev_icon[e.kind] }} {{ t('event_' ~ e.kind) }}</span>{% if e.note %}<div class="text-xs text-slate-400">{{ e.note }}</div>{% endif %}
+        {% if e.item_labels %}<ul class="mt-1 text-xs text-slate-400 list-disc list-inside">{% for l in e.item_labels %}<li>{{ l }}</li>{% endfor %}</ul>{% endif %}</div>
       {% if e.cost is not none %}<div class="shrink-0 text-slate-200">{{ e.cost|money }}</div>{% endif %}
-      <form hx-post="api/maintenance/event/delete" hx-target="#maint-content" hx-swap="innerHTML" class="shrink-0">
+      <form hx-post="api/maintenance/event/delete" hx-target="#maint-content" hx-swap="innerHTML" class="shrink-0"{% if e.kind == 'service' %}
+            hx-confirm="{{ t('visit_delete_confirm') }}"{% endif %}>
         <input type="hidden" name="id" value="{{ e.id }}">
         <button title="{{ t('registry_delete') }}" aria-label="{{ t('registry_delete') }}" class="text-slate-500 hover:text-red-400 text-sm px-1">🗑</button>
       </form>
@@ -144,6 +146,48 @@
   <div class="card text-center py-3"><div class="stat-label">{{ m.overdue }}</div><div class="text-2xl font-bold {% if maint.summary.overdue %}text-red-400{% else %}text-slate-500{% endif %}">{{ maint.summary.overdue }}</div></div>
   <div class="card text-center py-3"><div class="stat-label">{{ m.soon }}</div><div class="text-2xl font-bold {% if maint.summary.soon %}text-amber-400{% else %}text-slate-500{% endif %}">{{ maint.summary.soon }}</div></div>
   <div class="card text-center py-3"><div class="stat-label">{{ m.ok }}</div><div class="text-2xl font-bold text-emerald-400">{{ maint.summary.ok }}</div></div>
+</div>
+
+{# A service visit (D#509): the items done at one service, with the date, the odometer, the total cost
+   and the note written once. It goes in the log book as one entry; each item's next due moves on. #}
+<div class="card mb-5">
+  <div class="flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 font-semibold"><span>🧰</span>{{ t('visit_title') }}</div>
+    <button type="button" aria-expanded="{{ 'true' if visit_error else 'false' }}" aria-controls="visit-form"
+            onclick="var f=document.getElementById('visit-form'),o=!f.classList.toggle('hidden');this.setAttribute('aria-expanded',o)"
+            class="shrink-0 cursor-pointer text-xs text-brand hover:text-brand/80 select-none whitespace-nowrap">+ {{ t('visit_add') }}</button>
+  </div>
+  <p class="text-xs text-slate-400 mt-0.5">{{ t('visit_hint') }}</p>
+  {% if visit_error %}<div class="text-xs text-red-400 mt-2">{{ t(visit_error) }}</div>{% endif %}
+  <form id="visit-form" hx-post="api/maintenance/visit" hx-target="#maint-content" hx-swap="innerHTML"
+        class="{% if not visit_error %}hidden {% endif %}mt-2 bg-slate-900/60 p-2 rounded-lg">
+    <div class="flex flex-wrap items-end gap-2">
+      <label class="text-[11px] text-slate-400">{{ m.date }}<br>
+        <input type="date" name="date" value="{{ today }}" max="{{ today }}" required
+               class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100"></label>
+      <label class="text-[11px] text-slate-400">{{ dist_unit }}<br>
+        <input type="number" name="km" min="0" step="1" placeholder="{{ t('registry_km_hint') }}" title="{{ t('registry_km_hint') }}"
+               class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100 w-36"></label>
+      <label class="text-[11px] text-slate-400">{{ t('visit_cost') }}<br>
+        <input type="text" name="cost" inputmode="decimal" maxlength="12"
+               class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100 w-24"></label>
+      <label class="text-[11px] text-slate-400 flex-1 min-w-[140px]">{{ m.note }}<br>
+        <input type="text" name="note" maxlength="200"
+               class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100 w-full"></label>
+    </div>
+    <fieldset class="mt-3">
+      <legend class="text-[11px] text-slate-400">{{ t('visit_items') }}</legend>
+      <div class="mt-1 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+        {% for item in maint.rows %}
+        <label class="flex items-start gap-2 text-sm text-slate-200 cursor-pointer">
+          <input type="checkbox" name="service_type" value="{{ item.service_type }}" class="mt-1 accent-brand">
+          <span class="break-words"><span aria-hidden="true">{{ item.icon }}</span> {{ item.label }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </fieldset>
+    <button class="mt-3 bg-brand/20 text-brand border border-brand/40 rounded px-3 py-1.5 text-sm font-medium hover:bg-brand/30">{{ m.save }}</button>
+  </form>
 </div>
 
 {% set scol = {'overdue':'text-red-400','soon':'text-amber-400','ok':'text-emerald-400','unknown':'text-slate-400'} %}

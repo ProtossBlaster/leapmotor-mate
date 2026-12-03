@@ -131,10 +131,13 @@ def _ensure_table(conn) -> None:
     conn.execute("""CREATE TABLE IF NOT EXISTS maintenance_logs (
         id INTEGER PRIMARY KEY, vehicle_id INTEGER, service_type TEXT NOT NULL,
         done_date TEXT NOT NULL, done_odometer_km REAL, note TEXT, cost REAL,
-        created_at TEXT DEFAULT (datetime('now')))""")
-    if "cost" not in {r[1] for r in conn.execute("PRAGMA table_info(maintenance_logs)")}:
+        visit_id INTEGER DEFAULT NULL, created_at TEXT DEFAULT (datetime('now')))""")
+    have = {r[1] for r in conn.execute("PRAGMA table_info(maintenance_logs)")}
+    for col, sql in (("cost", "cost REAL"), ("visit_id", "visit_id INTEGER DEFAULT NULL")):
+        if col in have:
+            continue
         try:
-            conn.execute("ALTER TABLE maintenance_logs ADD COLUMN cost REAL")
+            conn.execute("ALTER TABLE maintenance_logs ADD COLUMN " + sql)
         except sqlite3.OperationalError as exc:      # the poller added it in between
             if "duplicate column name" not in str(exc).lower():
                 raise
@@ -282,27 +285,75 @@ def add_event(vehicle_id: int, kind: str, day: str, km: Optional[float], note: s
     return None
 
 
+# A service visit (D#509): one log-book entry of this kind keeps the date, the odometer, the total
+# cost and the note; each item of the programme done in it is a row of its own, as a single log is,
+# with the visit's id in visit_id. It is made only by its own form, never by the log book's.
+SERVICE = "service"
+
+
+def add_visit(vehicle: dict, service_types, day: str, km: Optional[float], note: str,
+              cost: Optional[float]) -> Optional[str]:
+    """Write one service visit and every item done in it. Returns None, or why nothing was written."""
+    pack = load_pack(vehicle.get("car_type")) or {"items": []}
+    known = {it["service_type"] for it in pack["items"]}
+    items = list(dict.fromkeys(st for st in service_types))
+    if not items:
+        return "visit_no_items"
+    if any(st not in known for st in items):
+        return "registry_bad_kind"
+    d = _iso_day(day)
+    if d is None:
+        return "registry_bad_date"
+    if cost is not None and cost < 0:
+        return "registry_bad_cost"
+    vehicle_id = vehicle["id"]
+    if km is None:
+        km = _odometer_on(_daily_odometer(vehicle_id), d)
+    conn = db_reader._conn_rw()
+    _ensure_table(conn)
+    with conn:                                       # the visit and its items, or nothing
+        visit = conn.execute(
+            "INSERT INTO maintenance_logs (vehicle_id, service_type, done_date, done_odometer_km, note, cost) "
+            "VALUES (?,?,?,?,?,?)", (vehicle_id, _EVENT + SERVICE, d.isoformat(), km, note or None, cost)).lastrowid
+        conn.executemany(
+            "INSERT INTO maintenance_logs (vehicle_id, service_type, done_date, done_odometer_km, visit_id) "
+            "VALUES (?,?,?,?,?)", [(vehicle_id, st, d.isoformat(), km, visit) for st in items])
+    return None
+
+
 def events(vehicle_id: int) -> list:
-    """The car's log-book entries, newest first: {id, kind, date, km, note, cost}."""
+    """The car's log-book entries, newest first: {id, kind, date, km, note, cost, items}. A service
+    visit lists the items done in it, in the order they were written."""
     try:
-        rows = db_reader._get().execute(
+        conn = db_reader._get()
+        rows = conn.execute(
             "SELECT id, service_type, done_date, done_odometer_km, note, cost FROM maintenance_logs "
             "WHERE vehicle_id = ? AND service_type LIKE 'event\\_%' ESCAPE '\\' "
             "ORDER BY done_date DESC, id DESC", (vehicle_id,)).fetchall()
+        done = {}
+        if any(r["service_type"] == _EVENT + SERVICE for r in rows):
+            for r in conn.execute("SELECT visit_id, service_type FROM maintenance_logs "
+                                  "WHERE vehicle_id = ? AND visit_id IS NOT NULL ORDER BY id", (vehicle_id,)):
+                done.setdefault(r["visit_id"], []).append(r["service_type"])
     except sqlite3.OperationalError:
         return []
     return [{"id": r["id"], "kind": r["service_type"][len(_EVENT):], "date": r["done_date"],
-             "km": r["done_odometer_km"], "note": r["note"] or "", "cost": r["cost"]} for r in rows
-            if r["service_type"][len(_EVENT):] in EVENT_KINDS]
+             "km": r["done_odometer_km"], "note": r["note"] or "", "cost": r["cost"],
+             "items": done.get(r["id"], [])} for r in rows
+            if r["service_type"][len(_EVENT):] in EVENT_KINDS + (SERVICE,)]
 
 
 def delete_event(vehicle_id: int, event_id: int) -> None:
-    """Remove one entry of this car's log book; an id of another car or of a service does nothing."""
+    """Remove one entry of this car's log book, and the items of a service visit with it; an id of
+    another car or of a service does nothing."""
     conn = db_reader._conn_rw()
     _ensure_table(conn)
-    conn.execute("DELETE FROM maintenance_logs WHERE id = ? AND vehicle_id = ? AND service_type LIKE 'event\\_%' "
-                 "ESCAPE '\\'", (event_id, vehicle_id))
-    conn.commit()
+    with conn:
+        gone = conn.execute("DELETE FROM maintenance_logs WHERE id = ? AND vehicle_id = ? AND service_type LIKE "
+                            "'event\\_%' ESCAPE '\\'", (event_id, vehicle_id)).rowcount
+        if gone:
+            conn.execute("DELETE FROM maintenance_logs WHERE visit_id = ? AND vehicle_id = ?",
+                         (event_id, vehicle_id))
 
 
 def get_tyre_prior_km() -> tuple:
@@ -450,7 +501,9 @@ def events_view(vehicle_id: Optional[int], lang: str) -> list:
         return []
     system = units.get_unit_system()
     return [{**e, "date_disp": i18n.fmt_day_month_year(lang, date.fromisoformat(e["date"])),
-             "km_disp": _dist(e["km"], lang, system) if e["km"] is not None else None}
+             "km_disp": _dist(e["km"], lang, system) if e["km"] is not None else None,
+             "item_labels": [_loc(_LABELS.get(st, {"en": st.replace("_", " ").capitalize()}), lang)
+                             for st in e["items"]]}
             for e in events(vehicle_id)]
 
 
