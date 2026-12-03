@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 _PROJECT_ROOT = pathlib.Path(__file__).parent.parent
 
 import abrp
+import ntfy_push
 import energy_snapshots
 import gps_position
 import ready_automation
@@ -1510,7 +1511,8 @@ def main():
             # history the first rounds read it back in slices, between the polls, never instead.
             for ctx in contexts:
                 try:
-                    db.derive_events(ctx.vehicle_id)
+                    db.derive_events(ctx.vehicle_id, on_live=lambda ev, vid=ctx.vehicle_id:
+                                     ntfy_push.notify(db, vid, ev))
                 except Exception as exc:  # noqa: BLE001
                     log.warning("Events not derived for vehicle %d: %s", ctx.vehicle_id, exc)
         except KeyboardInterrupt:

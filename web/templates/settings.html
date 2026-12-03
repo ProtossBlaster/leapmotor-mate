@@ -647,7 +647,70 @@
       </form>
     {% endcall %}
 
-    <!-- Geocoder (address lookup: Navigation, where trips start and end and charges happen, a refuel's 🧭 note) -->
+    <!-- ntfy push notifications (D#515): the changes of state the Events page shows, as they happen -->
+    {% call scard('ntfy', '🔔 ' + t('ntfy_section'), card_open.get('ntfy'), 'api/settings/ntfy/status', new_badge=(t('badge_new') if 'ntfy' in new_sections else '')) %}
+      <p class="text-xs text-slate-400 mb-4">{{ t('ntfy_desc') }}</p>
+      <form hx-post="api/settings/ntfy" hx-target="#ntfy-feedback" hx-swap="innerHTML" class="space-y-3">
+        <label class="flex items-center justify-between gap-3 cursor-pointer">
+          <span class="text-sm text-white">{{ t('abrp_enable') }}</span>
+          <input type="checkbox" name="ntfy_enabled" value="1"
+                 {% if settings.get('ntfy_enabled') == '1' %}checked{% endif %}
+                 class="w-5 h-5 accent-brand cursor-pointer flex-shrink-0">
+        </label>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">{{ t('ntfy_server_label') }}</label>
+          <input type="text" name="ntfy_server" value="{{ settings.get('ntfy_server') }}"
+                 autocomplete="off" spellcheck="false"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white
+                        text-sm font-mono focus:outline-none focus:border-brand">
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">{{ t('ntfy_topic_label') }}</label>
+          <input type="text" name="ntfy_topic" value="{{ settings.get('ntfy_topic') }}"
+                 autocomplete="off" spellcheck="false" maxlength="64"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white
+                        text-sm font-mono focus:outline-none focus:border-brand">
+          <div class="text-[11px] text-slate-500 mt-1">{{ t('ntfy_topic_hint') }}</div>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">{{ t('ntfy_token_label') }}</label>
+          <input type="password" name="ntfy_token"
+                 placeholder="{% if settings.get('ntfy_token_set') %}••••••••{% endif %}"
+                 autocomplete="off" spellcheck="false"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white
+                        text-sm font-mono focus:outline-none focus:border-brand">
+        </div>
+        <div>
+          <div class="text-xs text-slate-400 mb-1">{{ t('ntfy_groups_label') }}</div>
+          <div class="flex flex-wrap gap-x-4 gap-y-1">
+            {% for g in settings.get('ntfy_all_groups', []) %}
+            <label class="flex items-center gap-1.5 text-sm text-white cursor-pointer">
+              <input type="checkbox" name="ntfy_groups" value="{{ g }}"
+                     {% if g in settings.get('ntfy_groups', []) %}checked{% endif %}
+                     class="w-4 h-4 accent-brand cursor-pointer">
+              {{ t('events_group_' + g) }}
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <div id="ntfy-feedback" class="text-xs"></div>
+          <div class="flex gap-2 flex-shrink-0">
+            <button type="button" hx-post="api/settings/ntfy/test" hx-include="closest form"
+                    hx-target="#ntfy-feedback" hx-swap="innerHTML"
+                    class="border border-slate-600 text-slate-200 text-sm font-semibold rounded-lg px-4 py-2">
+              {{ t('ntfy_test') }}
+            </button>
+            <button type="submit"
+                    class="bg-brand text-white text-sm font-semibold rounded-lg px-4 py-2">
+              {{ t('abrp_save') }}
+            </button>
+          </div>
+        </div>
+      </form>
+    {% endcall %}
+
+    <!-- Geocoder (address lookup:Navigation, where trips start and end and charges happen, a refuel's 🧭 note) -->
     {% call scard('geocoder', t('geocoder_section'), card_open.get('geocoder')) %}
       <p class="text-xs text-slate-400 mb-4">{{ t('geocoder_desc') }}</p>
       <form hx-post="api/settings/geocoder" hx-target="#geocoder-feedback" hx-swap="innerHTML" class="space-y-3">

@@ -3172,6 +3172,13 @@ async def settings_page(request: Request):
                 "abrp_enabled": db_reader.get_setting("abrp_enabled", "0"),
                 "abrp_token_set": db_reader.abrp_token_in_use(),
                 "abrp_cars_without_token": db_reader.abrp_cars_without_token(),
+                "ntfy_enabled": db_reader.get_setting("ntfy_enabled", "0"),
+                "ntfy_server": db_reader.get_setting("ntfy_server", "") or _ntfy_push().DEFAULT_SERVER,
+                "ntfy_topic": db_reader.get_setting("ntfy_topic", ""),
+                "ntfy_groups": [g for g in _ntfy_push().GROUPS
+                                if g in _ntfy_push().chosen_groups(db_reader.get_setting("ntfy_groups", ""))],
+                "ntfy_all_groups": list(_ntfy_push().GROUPS),
+                "ntfy_token_set": bool(db_reader.get_setting("ntfy_token", "")),
                 "mqtt_enabled": db_reader.get_setting("mqtt_enabled", "0"),
                 "mqtt_broker": db_reader.get_setting("mqtt_broker", ""),
                 "mqtt_port": db_reader.get_setting("mqtt_port", "1883"),
@@ -4512,6 +4519,78 @@ async def save_abrp(request: Request):
     return HTMLResponse(f'<span style="color:#22c55e;font-size:13px">{t("abrp_saved")}</span>')
 
 
+def _ntfy_push():
+    """poller/ntfy_push.py, the one sender of both processes (D#515). On the path only for the
+    length of the import, like `schema` above: web/ and poller/ share module names."""
+    if "ntfy_push" in sys.modules:
+        return sys.modules["ntfy_push"]
+    _poller = str(Path(__file__).resolve().parent.parent / "poller")
+    sys.path.insert(0, _poller)
+    try:
+        import ntfy_push
+    finally:
+        sys.path.remove(_poller)
+    return ntfy_push
+
+
+def _ntfy_refusal(text: str) -> HTMLResponse:
+    from html import escape as _esc
+    return HTMLResponse(f'<span style="color:#ef4444;font-size:13px">✗ {_esc(text)}</span>', status_code=400)
+
+
+def _ntfy_form(form, t):
+    """The server and topic of an ntfy form, or the refusal to show in its place (#501: a 400)."""
+    np = _ntfy_push()
+    server = (form.get("ntfy_server") or "").strip().rstrip("/") or np.DEFAULT_SERVER
+    topic = (form.get("ntfy_topic") or "").strip()
+    if not np.valid_server(server):
+        return None, None, _ntfy_refusal(t("ntfy_bad_server"))
+    if (topic or form.get("ntfy_enabled") in ("1", "on", "true")) and not np.valid_topic(topic):
+        return None, None, _ntfy_refusal(t("ntfy_bad_topic"))
+    return server, topic, None
+
+
+@app.post("/api/settings/ntfy", response_class=HTMLResponse)
+async def save_ntfy(request: Request):
+    """ntfy push notifications (D#515): on/off, server, topic, the groups to send, and the token."""
+    form = await request.form()
+    t = i18n.get_t(db_reader.get_language())
+    server, topic, refused = _ntfy_form(form, t)
+    if refused:
+        return refused
+    picked = form.getlist("ntfy_groups")
+    groups = [g for g in _ntfy_push().GROUPS if g in picked]
+    db_reader.set_setting("ntfy_enabled", "1" if form.get("ntfy_enabled") in ("1", "on", "true") else "0")
+    db_reader.set_setting("ntfy_server", server)
+    db_reader.set_setting("ntfy_topic", topic)
+    # Every box unticked would read back as "no choice yet" (= every group): store a marker instead.
+    db_reader.set_setting("ntfy_groups", ",".join(groups) or "none")
+    tok = (form.get("ntfy_token") or "").strip()
+    if tok:  # masked field: only overwrite on a non-empty submit (keep existing otherwise)
+        db_reader.set_secret("ntfy_token", tok)
+    return HTMLResponse(f'<span style="color:#22c55e;font-size:13px">{t("ntfy_saved")}</span>')
+
+
+@app.post("/api/settings/ntfy/test", response_class=HTMLResponse)
+async def test_ntfy(request: Request):
+    """Send one test message with the values in the form (the token: the stored one unless typed)."""
+    from html import escape as _esc
+    form = await request.form()
+    t = i18n.get_t(db_reader.get_language())
+    server, topic, refused = _ntfy_form(form, t)
+    if refused:
+        return refused
+    if not topic:
+        return _ntfy_refusal(t("ntfy_bad_topic"))
+    np = _ntfy_push()
+    token = (form.get("ntfy_token") or "").strip() or db_reader.get_secret("ntfy_token", "")
+    ok, reason = await run_in_threadpool(
+        np.post, np.Request(server, topic, token, np.TITLE, t("ntfy_test_message")))
+    if ok:
+        return HTMLResponse(f'<span style="color:#22c55e;font-size:13px">🟢 {t("ntfy_test_sent")}</span>')
+    return HTMLResponse(f'<span style="color:#ef4444;font-size:13px">🔴 {t("ntfy_test_failed")}: {_esc(reason)}</span>')
+
+
 @app.post("/api/settings/geocoder", response_class=HTMLResponse)
 async def save_geocoder(request: Request):
     """Store the geocoding provider and its optional API key, used for better address/house-number
@@ -4856,14 +4935,14 @@ async def test_mqtt(request: Request):
 # Every collapsible card on the Settings accordion. Used both to build the initial
 # open/collapsed map and as the allowlist for the ui-state save endpoint.
 _UI_CARD_KEYS = {"cloud_import", "locale", "vehicle", "battery", "polling", "charge_detect", "trips", "advanced",
-                 "abrp", "geocoder", "charger_locator", "wallbox", "mqtt",
+                 "abrp", "ntfy", "geocoder", "charger_locator", "wallbox", "mqtt",
                  "database", "export", "diagnostics"}
 
 # Settings sections flagged "new in a recent release": the section shows a NEW badge on its header
 # until the user OPENS it (card_seen_<key>=1, badge never returns — so a new feature isn't missed if
 # buried in the changelog). Maintenance: add a section's key here when you SHIP that new section,
 # then drop it a release or two later. Empty = no section is "new" right now (the mechanism is idle).
-_NEW_SETTINGS_SECTIONS: set[str] = {"trips"}   # #119: trip drive-mode / One-Pedal defaults
+_NEW_SETTINGS_SECTIONS: set[str] = {"trips", "ntfy"}   # #119: trip drive-mode / One-Pedal defaults; D#515 ntfy
 
 
 def _card_open(key: str, default: bool) -> bool:
@@ -4993,6 +5072,17 @@ async def abrp_status(request: Request):
     if db_reader.get_setting("abrp_enabled", "0") != "1":
         return _status_dot("slate", t("status_off"))
     if not db_reader.abrp_token_in_use():
+        return _status_dot("amber", t("status_unconfigured"))
+    return _status_dot("emerald", t("status_active"))
+
+
+@app.get("/api/settings/ntfy/status", response_class=HTMLResponse)
+async def ntfy_status(request: Request):
+    """ntfy state for the collapsed summary, from the settings alone (nothing is sent to find out)."""
+    t = i18n.get_t(db_reader.get_language())
+    if db_reader.get_setting("ntfy_enabled", "0") != "1":
+        return _status_dot("slate", t("status_off"))
+    if not db_reader.get_setting("ntfy_topic", ""):
         return _status_dot("amber", t("status_unconfigured"))
     return _status_dot("emerald", t("status_active"))
 

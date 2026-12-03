@@ -308,7 +308,7 @@ def trip_distance_km(gps_km: float, has_gps: bool, start_odo: float, end_odo: fl
 # Settings keys holding real secrets — encrypted at rest (see crypto.py). Everything
 # else (flags, prefixes, prices, ids, identifiers) stays plaintext.
 SECRET_KEYS = {"leapmotor_pass", "leapmotor_pin", "abrp_token",
-               "mqtt_pass", "geocoder_key", "ha_token", "ocm_key", "tomtom_key"}
+               "mqtt_pass", "geocoder_key", "ha_token", "ocm_key", "tomtom_key", "ntfy_token"}
 
 
 def log_login(path: str, outcome: str, process: str = "poller", reason=None) -> None:
@@ -1246,10 +1246,11 @@ class Database:
                      deleted, retention_days)
         return deleted
 
-    def derive_events(self, vehicle_id: int, max_rows=5000) -> int:
+    def derive_events(self, vehicle_id: int, max_rows=5000, on_live=None) -> int:
         """Turn this car's stored positions after the cursor into `events` rows, a batch at a time
-        (events.consume). Returns the rows read: a full batch means more history is waiting."""
-        return events.consume(self._conn, vehicle_id, max_rows)
+        (events.consume). Returns the rows read: a full batch means more history is waiting.
+        `on_live` gets the changes found once the history is read through (ntfy, D#515)."""
+        return events.consume(self._conn, vehicle_id, max_rows, on_live=on_live)
 
     # ── Research / BetaTester mode (MateBetaTesterOnly build) ──────────────────
     def insert_raw_signal_changes(self, vehicle_id, ts_ms: int, changed: dict) -> int:

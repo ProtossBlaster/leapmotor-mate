@@ -1566,10 +1566,10 @@ def per_car_pin_keys() -> list:
         return []
 
 
-# The secrets kept encrypted at rest. Mirrors poller/db.py's SECRET_KEYS — the same eight settings
+# The secrets kept encrypted at rest. Mirrors poller/db.py's SECRET_KEYS — the same nine settings
 # seen from the other process.
 SECRET_KEYS = ("leapmotor_pass", "leapmotor_pin", "abrp_token", "mqtt_pass",
-               "geocoder_key", "ha_token", "ocm_key", "tomtom_key")
+               "geocoder_key", "ha_token", "ocm_key", "tomtom_key", "ntfy_token")
 
 
 _decryption_reported = False

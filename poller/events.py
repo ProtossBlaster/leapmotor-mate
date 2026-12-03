@@ -103,14 +103,19 @@ def load_state(conn, vehicle_id: int) -> dict:
     return state
 
 
-def consume(conn, vehicle_id: int, max_rows=5000) -> int:
+def consume(conn, vehicle_id: int, max_rows=5000, on_live=None) -> int:
     """Read this car's `positions` rows after the cursor, at most `max_rows` of them, and store the
     changes that held for two frames. Returns the number of rows read; a full batch means there is
     history still to read, and the next call carries on from where this one stopped. The state says
     whether the history has been read through (`caught_up`) and, until then, how much of it (`pct`):
     a row written since, by the web too, is the next round's, not history. That figure is counted as
-    the rounds go by and kept in the state row, not queried per round — see below."""
+    the rounds go by and kept in the state row, not queried per round — see below.
+
+    `on_live`, if given, is called with the changes this call stored, once they are committed, and
+    only when the history had already been read through before it (`caught_up`): the changes a
+    catch-up finds are history, not news (ntfy, D#515). Whatever it raises is logged, not raised."""
     state = load_state(conn, vehicle_id)
+    live = bool(state.get("caught_up"))
     sql = f"SELECT {_COLUMNS} FROM positions WHERE vehicle_id = ? AND id > ? ORDER BY id"
     args = [vehicle_id, state["cursor_id"]]
     if max_rows is not None:
@@ -180,6 +185,11 @@ def consume(conn, vehicle_id: int, max_rows=5000) -> int:
             " odometer_km, inside_temp, climate_target_temp, outside_temp)"
             " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", events)
         _save_state(conn, vehicle_id, state)
+    if on_live is not None and live and events:
+        try:
+            on_live(events)
+        except Exception as exc:  # noqa: BLE001 — a notification must never cost the events
+            log.warning("Live events not forwarded: %s", exc)
     return len(rows)
 
 
