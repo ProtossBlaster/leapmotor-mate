@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.6.0 · **Langue :** Français
+> **Version de Mate :** v5.6.1 · **Langue :** Français
 
-## Nouveautés de la version 5.6.0
+## Nouveautés de la version 5.6.1
+
+Les notifications ntfy de 5.6.0 n'utilisent que des modules que l'app MateDesktop embarque. Rien d'autre ne change.
+
+### Nouveautés de la version 5.6.0
 
 - **Consommation de conduite** (D#512, @nico89612) : un trajet avec une attente en P voiture allumée affiche la consommation en roulant, avec « dont X kWh à l'arrêt » sous l'énergie ; la page du trajet affiche aussi le chiffre du trajet entier. L'énergie et le coût du trajet ne changent pas.
 - **Carnet de route** (D#513, @synb10se) : chaque trajet a un type (Professionnel / Privé), un motif et un partenaire, dans la carte de la note de la page du trajet et dans l'export CSV des trajets.

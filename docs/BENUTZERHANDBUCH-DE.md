@@ -1,8 +1,12 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.6.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.6.1 · **Sprache:** Deutsch
 
-## Neu in Version 5.6.0
+## Neu in Version 5.6.1
+
+Die ntfy-Benachrichtigungen von 5.6.0 verwenden nur Module, die die MateDesktop-App mitbringt. Sonst ändert sich nichts.
+
+### Neu in Version 5.6.0
 
 - **Fahrverbrauch** (D#512, @nico89612): Eine Fahrt mit einer Wartezeit in P bei eingeschaltetem Auto zeigt den Verbrauch beim Fahren, mit „davon X kWh geparkt“ unter der Energie; die Fahrtseite zeigt auch den Wert der ganzen Fahrt. Energie und Kosten der Fahrt ändern sich nicht.
 - **Fahrtenbuch** (D#513, @synb10se): Jede Fahrt hat einen Typ (Geschäftlich / Privat), einen Zweck und einen Geschäftspartner, in der Notizkarte der Fahrtseite und im CSV-Export der Fahrten.

@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.6.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.6.1 · **Lingua:** Italiano
 
-## Novità della 5.6.0
+## Novità della 5.6.1
+
+Le notifiche ntfy della 5.6.0 usano solo moduli che l'app MateDesktop porta. Nient'altro cambia.
+
+### Novità della 5.6.0
 
 - **Consumo di guida** (D#512, @nico89612): un viaggio con un'attesa in P ad auto accesa mostra il consumo durante la guida, con «di cui X kWh da fermo» sotto l'energia; la pagina del viaggio mostra anche il dato dell'intero viaggio. Energia e costo del viaggio non cambiano.
 - **Registro di viaggio** (D#513, @synb10se): ogni viaggio ha un tipo (Lavoro / Privato), uno scopo e un cliente, nel riquadro della nota della pagina del viaggio e nell'esportazione CSV dei viaggi.

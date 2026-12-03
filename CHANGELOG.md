@@ -3,6 +3,14 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.6.1] — 2026-12-03
+
+See [the notes](docs/releases/v5.6.1.md).
+
+- **ntfy notifications use only modules MateDesktop carries.** The queue in front of the ntfy worker of
+  5.6.0 used `queue`, which MateDesktop's `payload_deps.py` does not declare; it is now built on
+  `collections` and `threading`. It behaves as before.
+
 ## [5.6.0] — 2026-12-03
 
 See [the notes](docs/releases/v5.6.0.md).

@@ -1,8 +1,12 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.6.0 · **Language:** English
+> **Mate version:** v5.6.1 · **Language:** English
 
-## New in 5.6.0
+## New in 5.6.1
+
+The ntfy notifications of 5.6.0 use only modules the MateDesktop app carries. Nothing else changes.
+
+### New in 5.6.0
 
 - **Driving consumption** (D#512, @nico89612): a trip with a wait in P with the car on shows the consumption while driving, with "of which X kWh parked" under its energy; the trip page also shows the whole-trip figure. The trip's energy and cost do not change.
 - **Drivers log** (D#513, @synb10se): each trip has a type (Business / Private), a purpose and a business partner, in the note card of the trip page and in the trips CSV export.

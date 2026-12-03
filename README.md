@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.6.0:** a trip shows its driving consumption apart from the time parked with the car on ([D#512](https://github.com/ProtossBlaster/leapmotor-mate/discussions/512)); a trip carries a drivers-log type, purpose and partner ([D#513](https://github.com/ProtossBlaster/leapmotor-mate/discussions/513)); ntfy notifications of the Events page ([D#515](https://github.com/ProtossBlaster/leapmotor-mate/discussions/515)); Lock with the car on in P ([D#507](https://github.com/ProtossBlaster/leapmotor-mate/discussions/507)); commands settled by the car's state ([D#511](https://github.com/ProtossBlaster/leapmotor-mate/discussions/511)); T03 climate tiles ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510)); charger kWh field ([D#505](https://github.com/ProtossBlaster/leapmotor-mate/discussions/505)).
-See [release notes and upgrade impact](docs/releases/v5.6.0.md).
+**v5.6.1:** the ntfy notifications of 5.6.0 use only modules the MateDesktop app carries. What 5.6.0 brought is in [its notes](docs/releases/v5.6.0.md).
+See [release notes and upgrade impact](docs/releases/v5.6.1.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.6.0:** un viaggio mostra il consumo di guida separato dal tempo da fermo ad auto accesa ([D#512](https://github.com/ProtossBlaster/leapmotor-mate/discussions/512)); un viaggio porta tipo, scopo e cliente del registro di viaggio ([D#513](https://github.com/ProtossBlaster/leapmotor-mate/discussions/513)); notifiche ntfy della pagina Eventi ([D#515](https://github.com/ProtossBlaster/leapmotor-mate/discussions/515)); Blocca ad auto accesa in P ([D#507](https://github.com/ProtossBlaster/leapmotor-mate/discussions/507)); comandi chiusi dallo stato dell'auto ([D#511](https://github.com/ProtossBlaster/leapmotor-mate/discussions/511)); caselle clima della T03 ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510)); campo kWh del caricatore ([D#505](https://github.com/ProtossBlaster/leapmotor-mate/discussions/505)).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.6.0.md#italiano).
+**v5.6.1:** le notifiche ntfy della 5.6.0 usano solo moduli che l'app MateDesktop porta. Le novità della 5.6.0 sono nelle [sue note](docs/releases/v5.6.0.md#italiano).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.6.1.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 
