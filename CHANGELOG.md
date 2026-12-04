@@ -3,6 +3,15 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.7.0] — 2026-12-04
+
+See [the notes](docs/releases/v5.7.0.md).
+
+- **The Map follows the trip in progress** ([D#518](https://github.com/ProtossBlaster/leapmotor-mate/discussions/518), @Kejanj).
+  A red line over the blue routes grows while the car drives, and goes when the trip ends.
+- **The T03 has no Defrost** ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510), @chengler).
+  Not on *Commands*, in the climate schedule, in Home Assistant, nor as a command.
+
 ## [5.6.2] — 2026-12-04
 
 See [the notes](docs/releases/v5.6.2.md).

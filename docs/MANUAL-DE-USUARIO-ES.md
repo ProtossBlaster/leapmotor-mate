@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.6.2 · **Idioma:** Español
+> **Versión de Mate:** v5.7.0 · **Idioma:** Español
 
-## Novedades de la versión 5.6.2
+## Novedades de la versión 5.7.0
+
+- **Mapa** (D#518, @Kejanj): mientras el coche conduce, la página Mapa dibuja el viaje en curso con una línea roja que crece, y la quita cuando el viaje termina. La casilla que oculta el coche también la oculta.
+- **T03** (#510, @chengler): en el T03 ya no hay desempañado (Comandos, programación del clima, botón de Home Assistant, comando): el coche lo ignora y la app oficial no lo tiene para él.
+
+### Novedades de la versión 5.6.2
 
 - **Estadísticas** (#517, @arekm): nuevos textos para las sesiones de carga, el botón de plegar y la regeneración por día; los números de la curva de temperatura usan la coma decimal del idioma.
 - **Demo** (#517): termina cuando se genera, en una carga en curso.

@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.6.2 · **Lingua:** Italiano
+> **Versione di Mate:** v5.7.0 · **Lingua:** Italiano
 
-## Novità della 5.6.2
+## Novità della 5.7.0
+
+- **Mappa** (D#518, @Kejanj): mentre l'auto guida, la pagina Mappa disegna il viaggio in corso con una linea rossa che cresce, e la toglie quando il viaggio finisce. La casella che nasconde l'auto nasconde anche lei.
+- **T03** (#510, @chengler): sulla T03 lo sbrinamento non c'è più (Comandi, programmazione del clima, pulsante di Home Assistant, comando): l'auto lo ignora e l'app ufficiale non lo ha per lei.
+
+### Novità della 5.6.2
 
 - **Statistiche** (#517, @arekm): «Sessioni di ricarica: N», «Chiudi tutto», «Regen per giorno»; i numeri della curva della temperatura usano la virgola decimale.
 - **Demo** (#517): finisce quando viene creata, in una ricarica in corso.

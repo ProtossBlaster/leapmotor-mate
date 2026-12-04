@@ -1,8 +1,13 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.6.2 · **Language:** English
+> **Mate version:** v5.7.0 · **Language:** English
 
-## New in 5.6.2
+## New in 5.7.0
+
+- **Map** (D#518, @Kejanj): while the car drives, the Map page draws the trip in progress as a red line that grows, and removes it when the trip ends. The box that hides the car hides it too.
+- **T03** (#510, @chengler): Defrost is gone on the T03 (Commands, climate schedule, Home Assistant button, command): the car ignores it and the official app has none for it.
+
+### New in 5.6.2
 
 - **Statistics** (#517, @arekm): "Charge sessions: N", "Collapse all", "Regen per day"; the temperature curve's numbers use the language's decimal mark.
 - **Demo** (#517): it ends when it is seeded, in a charge in progress.

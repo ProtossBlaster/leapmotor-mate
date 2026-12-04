@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.6.2 · **Langue :** Français
+> **Version de Mate :** v5.7.0 · **Langue :** Français
 
-## Nouveautés de la version 5.6.2
+## Nouveautés de la version 5.7.0
+
+- **Carte** (D#518, @Kejanj) : pendant que la voiture roule, la page Carte trace le trajet en cours par une ligne rouge qui s'allonge, et l'enlève quand le trajet se termine. La case qui masque la voiture la masque aussi.
+- **T03** (#510, @chengler) : sur la T03 le dégivrage disparaît (Commandes, programmation de la climatisation, bouton Home Assistant, commande) : la voiture l'ignore et l'app officielle ne le propose pas pour elle.
+
+### Nouveautés de la version 5.6.2
 
 - **Statistiques** (#517, @arekm) : nouveaux libellés pour les sessions de recharge, le bouton de repli et la régénération par jour ; les nombres de la courbe de température utilisent la virgule décimale de la langue.
 - **Démo** (#517) : elle se termine au moment où elle est générée, dans une recharge en cours.
