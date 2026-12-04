@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.6.1 · **Langue :** Français
+> **Version de Mate :** v5.6.2 · **Langue :** Français
 
-## Nouveautés de la version 5.6.1
+## Nouveautés de la version 5.6.2
+
+- **Statistiques** (#517, @arekm) : nouveaux libellés pour les sessions de recharge, le bouton de repli et la régénération par jour ; les nombres de la courbe de température utilisent la virgule décimale de la langue.
+- **Démo** (#517) : elle se termine au moment où elle est générée, dans une recharge en cours.
+
+### Nouveautés de la version 5.6.1
 
 Les notifications ntfy de 5.6.0 n'utilisent que des modules que l'app MateDesktop embarque. Rien d'autre ne change.
 

@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.6.1 · **Idioma:** Español
+> **Versión de Mate:** v5.6.2 · **Idioma:** Español
 
-## Novedades de la versión 5.6.1
+## Novedades de la versión 5.6.2
+
+- **Estadísticas** (#517, @arekm): nuevos textos para las sesiones de carga, el botón de plegar y la regeneración por día; los números de la curva de temperatura usan la coma decimal del idioma.
+- **Demo** (#517): termina cuando se genera, en una carga en curso.
+
+### Novedades de la versión 5.6.1
 
 Las notificaciones ntfy de 5.6.0 usan solo módulos que la app MateDesktop incluye. Nada más cambia.
 

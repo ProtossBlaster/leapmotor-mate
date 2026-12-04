@@ -1,8 +1,13 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.6.1 · **Language:** English
+> **Mate version:** v5.6.2 · **Language:** English
 
-## New in 5.6.1
+## New in 5.6.2
+
+- **Statistics** (#517, @arekm): "Charge sessions: N", "Collapse all", "Regen per day"; the temperature curve's numbers use the language's decimal mark.
+- **Demo** (#517): it ends when it is seeded, in a charge in progress.
+
+### New in 5.6.1
 
 The ntfy notifications of 5.6.0 use only modules the MateDesktop app carries. Nothing else changes.
 

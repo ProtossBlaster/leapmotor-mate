@@ -1,8 +1,13 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.6.1 · **Sprache:** Deutsch
+> **Mate-Version:** v5.6.2 · **Sprache:** Deutsch
 
-## Neu in Version 5.6.1
+## Neu in Version 5.6.2
+
+- **Statistik** (#517, @arekm): neue Beschriftungen für die Ladesitzungen, den Einklappen-Knopf und die Rekuperation pro Tag; die Zahlen der Temperaturkurve verwenden das Dezimalzeichen der Sprache.
+- **Demo** (#517): Sie endet, wenn sie erzeugt wird, in einer laufenden Ladung.
+
+### Neu in Version 5.6.1
 
 Die ntfy-Benachrichtigungen von 5.6.0 verwenden nur Module, die die MateDesktop-App mitbringt. Sonst ändert sich nichts.
 

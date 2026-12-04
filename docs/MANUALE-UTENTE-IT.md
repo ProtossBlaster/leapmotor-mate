@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.6.1 · **Lingua:** Italiano
+> **Versione di Mate:** v5.6.2 · **Lingua:** Italiano
 
-## Novità della 5.6.1
+## Novità della 5.6.2
+
+- **Statistiche** (#517, @arekm): «Sessioni di ricarica: N», «Chiudi tutto», «Regen per giorno»; i numeri della curva della temperatura usano la virgola decimale.
+- **Demo** (#517): finisce quando viene creata, in una ricarica in corso.
+
+### Novità della 5.6.1
 
 Le notifiche ntfy della 5.6.0 usano solo moduli che l'app MateDesktop porta. Nient'altro cambia.
 

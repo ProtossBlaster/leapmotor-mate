@@ -3,6 +3,16 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.6.2] — 2026-12-04
+
+See [the notes](docs/releases/v5.6.2.md).
+
+- **Statistics wording and decimal marks** ([#517](https://github.com/ProtossBlaster/leapmotor-mate/pull/517), @arekm).
+  "Charge sessions: N", "Collapse all", "Regen per day"; the temperature curve's numbers use the
+  language's decimal mark.
+- **The demo ends when it is seeded** ([#517](https://github.com/ProtossBlaster/leapmotor-mate/pull/517), @arekm).
+  In a charge in progress, with no cloud call for the car's own consumption card.
+
 ## [5.6.1] — 2026-12-03
 
 See [the notes](docs/releases/v5.6.1.md).
