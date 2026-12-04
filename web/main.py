@@ -370,6 +370,7 @@ def _charge_finish(status) -> str | None:
     return f"{end:%H:%M}"
 
 templates.env.globals["charge_finish"] = _charge_finish
+templates.env.globals["charge_pace"] = db_reader.charge_pace
 
 # Display-time unit conversion (DB stays metric — see units.py). Filters format "<value> <unit>";
 # the *_unit() / *_val() globals give a bare unit label or converted number (chart axes / JS data).

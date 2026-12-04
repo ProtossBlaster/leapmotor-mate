@@ -114,9 +114,13 @@
       <span class="text-teal-300">{{ ico.mdi('battery-charging', 'w-5 h-5') }}</span>
     </div>
     {% set finish = charge_finish(status) %}
-    <span class="hero-chip hero-chip--charge bg-teal-400/10 text-teal-300 border border-teal-400/30"{% if finish %} tabindex="0" data-tip="{{ t('charge_ends_at').format(time=finish) }}"{% endif %}>
+    {% set pace = charge_pace() %}
+    <span class="hero-chip hero-chip--charge{% if pace %} hero-chip--rows{% endif %} bg-teal-400/10 text-teal-300 border border-teal-400/30"{% if finish %} tabindex="0" data-tip="{{ t('charge_ends_at').format(time=finish) }}"{% endif %}>
       {% if status.charge_power_kw %}{{ '%.1f'|format(status.charge_power_kw) }} kW · {% endif %}
       {{ status.soc | round | int }}%{% if status.remaining_charge_min %} · {{ fmt_dur(status.remaining_charge_min) }}{% if charge_limit %} {{ t('hero_to_full').format(pct=charge_limit) }}{% endif %}{% endif %}
+      {% if pace %}
+      <span class="font-normal opacity-80">+{{ pace.pct_h|dec(1 if pace.pct_h < 10 else 0) }} %/h{% if pace.km_h %} · {{ t('range') }} +{{ dist_val(pace.km_h, 0)|int }} {{ dist_unit() }}/h{% endif %}</span>
+      {% endif %}
     </span>
   </div>
   {% elif plug %}

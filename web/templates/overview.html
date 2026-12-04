@@ -9,6 +9,7 @@
      width; in the narrow 3-column (lg) layout the hero card is only ~190px wide, so shrink the
      font a touch there to stop it wrapping and splitting "al 90%" across two lines over the car. */
   #hero-card .hero-chip--charge{white-space:nowrap;max-width:100%}
+  #hero-card .hero-chip--rows{flex-direction:column;gap:4px;padding:5px 14px}
   #hero-card .hero-chip--cable{flex-wrap:wrap;justify-content:center;row-gap:3px}
   @media (max-width:480px){ #hero-card .hero-chip--cable{font-size:11px} }
   @media (min-width:1024px){ #hero-card .hero-chip--charge{font-size:11px;padding-left:7px;padding-right:7px} }
