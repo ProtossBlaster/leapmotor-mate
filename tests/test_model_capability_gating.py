@@ -17,9 +17,11 @@ def test_t03_hides_exactly_seatvent_and_prepare():
     assert cp.model_hidden("T03", "seat_vent")
     assert cp.model_hidden("T03", "seat_vent_cmd")
     assert cp.model_hidden("T03", "prepare_car")
-    # Climate must NEVER be in the table — the T03's climate abilities are misleading (#67).
-    for climate_feat in ("ac_state", "ac_target", "climate_off", "defrost", "recirc"):
+    # Climate is not gated from the declared abilities — the T03's are misleading (#67). Defrost is
+    # the one exception, on direct proof from the car (#510: wshld changes nothing on a T03).
+    for climate_feat in ("ac_state", "ac_target", "climate_off", "recirc"):
         assert not cp.model_hidden("T03", climate_feat), f"{climate_feat} must not be model-gated"
+    assert cp.model_hidden("T03", "defrost")
 
 
 def test_other_models_hide_nothing():

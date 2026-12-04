@@ -165,7 +165,10 @@ def verdict(vin: str, feature: str, default: str = "untested",
 # ⚠️ Climate is deliberately excluded (the T03's climate abilities lie yet it cools — #67).
 MODEL_ABSENT: dict[str, tuple[str, ...]] = {
     "T03": ("seat_vent", "seat_vent_cmd", "prepare_car",
-            "seat_heat", "seat_heat_cmd", "steering_heat", "steering_heat_cmd"),
+            "seat_heat", "seat_heat_cmd", "steering_heat", "steering_heat_cmd",
+            # #510 (@chengler), measured on the car: cmd 170 with wshld 0 / 1 / 2 changes nothing,
+            # and the official app has no defrost for it. The one climate entry, on direct proof.
+            "defrost"),
 }
 
 

@@ -112,7 +112,10 @@ MODEL_ABSENT: dict[str, tuple[str, ...]] = {
     # battery TEMPERATURES stay — they're core sensors; a T03 that doesn't report them shows blank, not
     # a wrong control, and hiding a core sensor on a marketing spec would be the wrong call.
     "T03": ("seat_vent", "seat_vent_cmd", "prepare_car",
-            "seat_heat", "seat_heat_cmd", "steering_heat", "steering_heat_cmd"),
+            "seat_heat", "seat_heat_cmd", "steering_heat", "steering_heat_cmd",
+            # #510 (@chengler), measured on the car: cmd 170 with wshld 0 / 1 / 2 changes nothing,
+            # and the official app has no defrost for it. The one climate entry, on direct proof.
+            "defrost"),
 }
 
 
