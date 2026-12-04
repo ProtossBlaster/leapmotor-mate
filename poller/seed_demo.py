@@ -8,7 +8,9 @@ expensive DC HPC charge — so every page (Overview, Trips, Charges, Costs/WAC,
 Statistics, Monthly report, Battery SoH, Vampire drain, Wallbox) is populated.
 
 No real account, car or cloud. Dates are anchored to "now" at seed time, so the
-demo always shows the last ~30 days. Re-run regenerates from scratch.
+demo always shows the last ~30 days. Re-run regenerates from scratch. The last week is
+written the way a real car's polling writes it (see _dense_week), so a chart of any reading
+has something to draw.
 
 Run:  DB_PATH=/data/demo.db python /app/poller/seed_demo.py
 """
@@ -40,6 +42,13 @@ SEA_WP = [HOME, (44.4200, 11.5500), (44.3300, 11.8200), (44.2200, 12.0500),
 
 EFF_CITY = 16.5                 # kWh/100km
 EFF_HWY = 18.5
+
+DENSE_DAYS = 7                  # the last week: a row per poll, the car's own clock, temperatures, tyres
+PARKED_POLL_S, DRIVING_POLL_S = 30, 10
+AWAKE_S = 30 * 60               # after anything happens the car keeps sending fresh frames this long
+WAKE_S = 90                     # then it sleeps, waking now and then for a frame or two
+UTC_OFFSET_H = 1                # Bologna in winter, for the shape of the outside temperature's day
+TYRE_COLD_BAR = {"fl": 2.47, "fr": 2.45, "rl": 2.51, "rr": 2.49}   # at 7 °C
 
 
 def iso(dt):
@@ -73,6 +82,168 @@ def _seg_track(wps, n):
                 break
             acc += L
     return out
+
+
+BASE_COLS = ("latitude", "longitude", "speed_kmh", "odometer_km", "soc", "range_km", "gear", "charging",
+             "is_locked", "climate_on", "plug_connected", "charge_voltage_v", "charge_current_a",
+             "remaining_charge_min", "charge_completed", "windows_open", "windows_open_count", "trunk_open",
+             "security_active", "battery_min_temp", "outside_temp", "inside_temp", "climate_target_temp")
+DENSE_COLS = ("frame_ts", "ready", "tire_fl_bar", "tire_fr_bar", "tire_rl_bar", "tire_rr_bar",
+              "tire_fl_alarm", "tire_fr_alarm", "tire_rl_alarm", "tire_rr_alarm")
+
+
+def _insert(c, row, cols):
+    c.execute(f"INSERT INTO positions (vehicle_id, recorded_at, {', '.join(cols)}) "
+              f"VALUES (1, ?{', ?' * len(cols)})", (iso(row["dt"]), *(row.get(k) for k in cols)))
+
+
+def _toward(v, target, dt_s, tau_s):
+    """First-order lag: where `v` gets in `dt_s` seconds heading for `target`."""
+    return target + (v - target) * math.exp(-dt_s / tau_s)
+
+
+def _lerp(a, b, t0, t1, t):
+    return a if t1 <= t0 else a + (b - a) * (t - t0).total_seconds() / (t1 - t0).total_seconds()
+
+
+def _in_story_order(frames, since):
+    """`frames`, in the order the story generated them, without those from `since` on recorded later than one
+    generated after them: they overlap that later activity."""
+    kept, earliest_after = [], None
+    for f in reversed(frames):
+        if f["dt"] < since or earliest_after is None or f["dt"] <= earliest_after:
+            kept.append(f)
+        earliest_after = f["dt"] if earliest_after is None else min(earliest_after, f["dt"])
+    return kept[::-1]
+
+
+def _dense_week(frames, before, drives, home_ac, lo, now, rnd):
+    """The last week as a real car's polling writes it, from the story's sparse frames.
+
+    A row every 30 s (10 s while driving). Between frames the car keeps the state of the last one, and
+    moves along its trip's track. The car sends fresh frames while driving and charging and for
+    AWAKE_S after anything else happens, then sleeps: the cloud repeats its last frame, and each row
+    repeats it too, own clock and all, until a 3-hourly wake. Temperatures and tyre pressures follow
+    the outside air's day, warming while driving and charging. One 25-minute stretch has no rows at
+    all, as when Mate itself was not running. Returns the rows and the wallbox's power while charging at
+    home.
+    """
+    # A park's 3-hourly sample running into the next morning's commute would put the car back at home in it.
+    seq = [before] + sorted(_in_story_order(frames, lo), key=lambda f: f["dt"])
+    end = seq[-1]["dt"]
+    day_offset = {}
+
+    def outside(t):
+        day = t.date()
+        if day not in day_offset:
+            day_offset[day] = rnd.uniform(-1.5, 1.5)
+        h = (t.hour + UTC_OFFSET_H + t.minute / 60) % 24
+        return 7 + day_offset[day] + 4 * math.sin(2 * math.pi * (h - 9) / 24)
+
+    batt = cabin = tyre = outside(lo)
+    rows, last, model_t, prev_speed = [], None, lo, 0.0
+    fi, di, gap_until, happened = 0, 0, None, before["dt"]   # happened: when the car last did anything
+    t = lo
+    while t <= end:
+        while fi + 1 < len(seq) and seq[fi + 1]["dt"] <= t:
+            fi += 1
+            if seq[fi]["kind"] != "wake":
+                happened = seq[fi]["dt"]
+        f, nxt = seq[fi], seq[fi + 1] if fi + 1 < len(seq) else None
+        if f["charging"] and nxt is not None and not nxt["charging"] and t > f["dt"]:
+            f = nxt                                         # a charge is over at its last frame: the car as it settles
+        while di < len(drives) and drives[di]["arr"] < t:
+            di += 1
+        trip = drives[di] if di < len(drives) and drives[di]["dep"] <= t else None
+        near_trip = di < len(drives) and drives[di]["dep"] - timedelta(minutes=2) <= t
+        ended = drives[di - 1] if di > 0 and not trip else None     # the trip before, once over
+        just_arrived = ended is not None and (t - ended["arr"]).total_seconds() <= 120
+        if trip:
+            happened = t
+
+        # The temperatures go on while the car sleeps; a row only shows them when its frame is fresh.
+        dt_s, model_t, out = (t - model_t).total_seconds(), t, outside(t)
+        dc = f["charging"] and abs((f["charge_voltage_v"] or 0) * (f["charge_current_a"] or 0)) > 30000
+        if trip:
+            batt, tyre = _toward(batt, out + 12, dt_s, 2400), _toward(tyre, out + 18, dt_s, 1200)
+        elif f["charging"]:
+            batt, tyre = _toward(batt, out + (24 if dc else 6), dt_s, 1500 if dc else 3600), _toward(tyre, out, dt_s, 3600)
+        else:
+            batt, tyre = _toward(batt, out, dt_s, 10800), _toward(tyre, out, dt_s, 3600)
+        heating = bool(trip) or f["climate_on"]
+        target = trip["climate_target_temp"] if trip else f["climate_target_temp"]
+        cabin = _toward(cabin, target if heating else out, dt_s, 480 if heating else 5400)
+
+        if gap_until is None and t >= now - timedelta(days=3) and 12 <= (t.hour + UTC_OFFSET_H) % 24 < 17 \
+                and not trip and not near_trip and (nxt is None or nxt["dt"] > t + timedelta(minutes=40)) \
+                and (t - happened).total_seconds() > AWAKE_S:
+            gap_until = t + timedelta(minutes=25)
+        if gap_until and t < gap_until:
+            t += timedelta(seconds=PARKED_POLL_S)
+            continue
+
+        fresh = bool(trip) or f["charging"] or (t - happened).total_seconds() <= AWAKE_S \
+            or (f["kind"] == "wake" and (t - f["dt"]).total_seconds() <= WAKE_S)
+        if not fresh and last is not None:
+            rows.append(dict(last, dt=t))
+        else:
+            r = {k: f.get(k) for k in BASE_COLS}
+            if trip:
+                pts = trip["pts"]
+                k = max(i for i, p in enumerate(pts) if p[0] <= t)
+                a, b = pts[k], pts[min(k + 1, len(pts) - 1)]
+                speed = max(0.0, _lerp(a[3], b[3], a[0], b[0], t) + (rnd.gauss(0, 4) if 0 < k < len(pts) - 1 else 0))
+                r.update(latitude=_lerp(a[1], b[1], a[0], b[0], t), longitude=_lerp(a[2], b[2], a[0], b[0], t),
+                         speed_kmh=round(speed), soc=round(_lerp(a[4], b[4], a[0], b[0], t), 1),
+                         odometer_km=round(_lerp(a[5], b[5], a[0], b[0], t)), gear="D", is_locked=0,
+                         climate_target_temp=trip["climate_target_temp"])
+                r["range_km"] = round(r["soc"] * 4.2)
+                dt_s = (t - last["dt"]).total_seconds() if last else DRIVING_POLL_S
+                acc = (speed - prev_speed) / 3.6 / max(dt_s, 1)
+                kw = 0.35 + 0.115 * speed + 0.00055 * speed ** 2 + 1.9 * speed / 3.6 * acc
+                kw = max(-45.0, kw * (0.65 if kw < 0 else 1.0))
+                prev_speed = speed
+            else:
+                prev_speed = 0.0
+                if f["gear"] == "D" and ended:      # the trip is over: parked where it ended, locked once left
+                    p = ended["pts"][-1]
+                    r.update(gear="P", speed_kmh=0, is_locked=int((t - ended["arr"]).total_seconds() > 150),
+                             climate_on=0, latitude=p[1], longitude=p[2],
+                             soc=round(p[4], 1), odometer_km=round(p[5]), range_km=round(p[4] * 4.2))
+                kw = None
+                if f["charging"] and nxt is not None and nxt["charging"]:
+                    for col in ("soc", "charge_voltage_v", "charge_current_a", "remaining_charge_min"):
+                        r[col] = _lerp(f[col], nxt[col], f["dt"], nxt["dt"], t)
+                    r.update(soc=round(r["soc"], 1), charge_voltage_v=round(r["charge_voltage_v"], 1),
+                             charge_current_a=round(r["charge_current_a"], 3),
+                             remaining_charge_min=int(r["remaining_charge_min"]), range_km=round(r["soc"] * 4.2))
+            if not f["charging"]:
+                volts = 340 + 0.5 * r["soc"]
+                amps = 0.0 if kw is None else kw * 1000 / volts
+                r.update(charge_voltage_v=round(volts - 0.04 * amps, 1), charge_current_a=round(amps, 3))
+            r.update(dt=t, outside_temp=round(out, 1), battery_min_temp=float(round(batt)),
+                     inside_temp=round(cabin * 2) / 2,
+                     frame_ts=int((t - timedelta(seconds=rnd.uniform(1.5, 6))).timestamp() * 1000),
+                     ready=int(bool(trip) or near_trip or just_arrived))
+            for w, cold in TYRE_COLD_BAR.items():
+                r[f"tire_{w}_bar"] = round(cold * (273.15 + tyre) / (273.15 + 7), 2)
+                r[f"tire_{w}_alarm"] = 0
+            rows.append(r)
+        last = rows[-1]
+        step = DRIVING_POLL_S if trip or near_trip else PARKED_POLL_S + rnd.uniform(0, 1.5)
+        t += timedelta(seconds=step)
+
+    wallbox, ri = [], 0
+    for start, stop, _loc, _dc in home_ac:
+        t = start
+        while t <= stop:
+            while ri + 1 < len(rows) and rows[ri + 1]["dt"] <= t:
+                ri += 1
+            r = rows[ri]
+            if r["charging"]:
+                wallbox.append((iso(t), round(abs(r["charge_voltage_v"] * r["charge_current_a"]) / 1000 * 1.07, 2)))
+            t += timedelta(seconds=31)
+    return rows, wallbox
 
 
 def main():
@@ -139,7 +310,12 @@ def main():
     start = (now - timedelta(days=30)).replace(hour=6, minute=30, second=0, microsecond=0)
     state = {"odo": 11840.0, "soc": 78.0, "t": start}
 
-    def pos(dt, lat, lon, **kw):
+    frames = []       # every row, in the order the story generates them; written out at the end
+    drives = []       # each trip's whole track, for the last week's rows while driving
+    charges_at = []   # (start, end, location, dc)
+
+    def pos(dt, lat, lon, kind="event", **kw):
+        """A row; `kind` "wake" is a sleeping car's periodic sample, which keeps it awake only briefly."""
         d = {"speed_kmh": 0, "charging": 0, "is_locked": 1, "climate_on": 0,
              "gear": "P", "plug_connected": 0, "charge_voltage_v": None,
              "charge_current_a": None, "remaining_charge_min": None,
@@ -148,19 +324,9 @@ def main():
              "outside_temp": round(random.uniform(8, 24), 1),
              "inside_temp": round(random.uniform(16, 22), 1), "climate_target_temp": 21.0}
         d.update(kw)
-        c.execute(
-            "INSERT INTO positions (vehicle_id, recorded_at, latitude, longitude, speed_kmh, "
-            "odometer_km, soc, range_km, gear, charging, is_locked, climate_on, plug_connected, "
-            "charge_voltage_v, charge_current_a, remaining_charge_min, charge_completed, "
-            "windows_open, windows_open_count, trunk_open, security_active, battery_min_temp, "
-            "outside_temp, inside_temp, climate_target_temp) "
-            "VALUES (1,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (iso(dt), lat, lon, d["speed_kmh"], round(state["odo"], 0), round(state["soc"], 1),
-             round(state["soc"] * 4.2, 0), d["gear"], d["charging"], d["is_locked"], d["climate_on"],
-             d["plug_connected"], d["charge_voltage_v"], d["charge_current_a"],
-             d["remaining_charge_min"], d["charge_completed"], d["windows_open"],
-             d["windows_open_count"], d["trunk_open"], d["security_active"], d["battery_min_temp"],
-             d["outside_temp"], d["inside_temp"], d["climate_target_temp"]))
+        d.update(dt=dt, latitude=lat, longitude=lon, odometer_km=round(state["odo"], 0),
+                 soc=round(state["soc"], 1), range_km=round(state["soc"] * 4.2, 0), kind=kind)
+        frames.append(d)
 
     def precondition(dep, lat, lon):
         """The cabin heated from the app before leaving: two frames, so the Events page keeps it,
@@ -197,12 +363,14 @@ def main():
              round(s0, 1), round(s1, 1), round(o0, 0), round(o1, 0), round(e * 0.18, 2),
              round(dur, 0), round(eff, 1)))
         tid = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+        drives.append({"dep": dep, "arr": arr, "climate_target_temp": 20.0, "pts": []})
         for i, (lat, lon) in enumerate(track):
             tt = dep + timedelta(minutes=dur * i / max(1, n - 1))
             sp = 0 if i in (0, n - 1) else round(avg_kmh * random.uniform(0.6, 1.4))
             sc = s0 - dsoc * i / max(1, n - 1)
             c.execute("INSERT INTO trip_positions (trip_id, recorded_at, latitude, longitude, "
                       "speed_kmh, soc) VALUES (?,?,?,?,?,?)", (tid, iso(tt), lat, lon, sp, round(sc, 1)))
+            drives[-1]["pts"].append((tt, lat, lon, sp, sc, o0 + dist_km * i / max(1, n - 1)))
             if i % 3 == 0:  # mirror a sparser path into positions (map/history)
                 state["odo"] = o0 + dist_km * i / max(1, n - 1)
                 state["soc"] = sc
@@ -229,6 +397,7 @@ def main():
             "max_power_kw, cost, ac_energy_kwh, location_name) VALUES (1,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (iso(plug_t), iso(end_t), round(s0, 1), round(target_soc, 1), round(energy, 2),
              round(dur, 0), lat, lon, "DC" if dc else "AC", loc, round(kw, 0), cost, ac_energy, station))
+        charges_at.append((plug_t, end_t, loc, dc))
         steps = max(5, int(dur / 3))
         for i in range(steps + 1):
             tt = plug_t + timedelta(minutes=dur * i / steps)
@@ -254,7 +423,7 @@ def main():
         for i in range(1, steps + 1):
             tt = dt + timedelta(hours=3 * i)
             state["soc"] = max(2.0, state["soc"] - 0.04 * 3)   # ~0.3 %/day vampire
-            pos(tt, lat, lon)
+            pos(tt, lat, lon, kind="wake")
         state["t"] = dt + timedelta(hours=hours)
 
     # ── generate the month ───────────────────────────────────────────────────
@@ -319,9 +488,8 @@ def main():
                          "ORDER BY started_at DESC LIMIT 1", (iso(margin),)).fetchone()
 
     def soc_at(t):
-        """The battery as the story left it by `t`: in the last row it wrote recorded by then."""
-        return c.execute("SELECT soc FROM positions WHERE recorded_at <= ? ORDER BY id DESC LIMIT 1",
-                         (iso(t),)).fetchone()[0]
+        """The battery as the story left it by `t`: in the last frame it wrote recorded by then."""
+        return next(f for f in reversed(frames) if f["dt"] <= t)["soc"]
 
     if under_way() is None:
         last_end = datetime.fromisoformat(c.execute("SELECT MAX(ended_at) FROM charges").fetchone()[0])
@@ -330,13 +498,12 @@ def main():
         state["soc"] = soc_at(begin)
         charge(begin, "HOME", 100, 7.4, 0.25)
     cid, s0, end = under_way()
-    # From the last charge over, a row the story recorded later than one it went on to write is left out: a
-    # park written before a charge runs on into it and past it, and would put the battery back.
+    # From the last charge over, the frames in step with the story: a park written before a charge runs on
+    # into it and past it, and would put the battery back.
     since = c.execute("SELECT MAX(started_at) FROM charges WHERE ended_at <= ?", (iso(margin),)).fetchone()[0]
-    c.execute("DELETE FROM positions WHERE recorded_at >= ? AND EXISTS (SELECT 1 FROM positions later "
-              "WHERE later.id > positions.id AND later.recorded_at < positions.recorded_at)", (since,))
     # Nothing after now, nor after the charge's end if that was just now: it is still in progress.
-    c.execute("DELETE FROM positions WHERE recorded_at > ?", (iso(min(now, datetime.fromisoformat(end))),))
+    end = min(now, datetime.fromisoformat(end))
+    frames[:] = [f for f in _in_story_order(frames, datetime.fromisoformat(since)) if f["dt"] <= end]
     state["soc"] = soc_at(now)
     c.execute("UPDATE charges SET ended_at = NULL, end_soc = NULL, energy_added_kwh = NULL, duration_min = NULL, "
               "cost = NULL, ac_energy_kwh = ? WHERE id = ?", (round((state["soc"] - s0) / 100 * CAP / 0.9, 2), cid))
@@ -352,10 +519,27 @@ def main():
                   " 'it', ?, ?)", (geohash.encode(lat, lon, 8), lat, lon, number, road, town,
                                    ", ".join(p for p in (number, road, town, "Italia") if p), iso(now)))
 
+    lo = (now - timedelta(days=DENSE_DAYS)).replace(hour=2, minute=0, second=0, microsecond=0)
+    old = [f for f in frames if f["dt"] < lo]
+    for f in old:
+        _insert(c, f, BASE_COLS)
+    rows, wallbox = _dense_week([f for f in frames if f["dt"] >= lo], max(old, key=lambda f: f["dt"]),
+                                [d for d in drives if d["dep"] >= lo],
+                                [(a, min(b, now), loc, dc) for a, b, loc, dc in charges_at  # the open one: so far
+                                 if a >= lo and loc == "HOME" and not dc],
+                                lo, now, random.Random(11))
+    for r in rows:
+        _insert(c, r, BASE_COLS + DENSE_COLS)
+    # Mate's own log of each poll, so the stretch without rows reads as Mate not running.
+    c.executemany("INSERT INTO poll_log (at, vehicle_id, kind, outcome, frame_age_s) VALUES (?, 1, 'poll', 'answer', ?)",
+                  [(iso(r["dt"]), max(0, int(r["dt"].timestamp() - r["frame_ts"] / 1000))) for r in rows])
+    c.executemany("INSERT INTO ha_samples (vehicle_id, recorded_at, kind, value) VALUES (1, ?, 'wallbox_power_kw', ?)",
+                  wallbox)
+
     c.commit()
     db.derive_events(1, max_rows=None)        # the demo runs the web alone, so the poller's job is done here
     counts = {t: c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0]
-              for t in ("trips", "charges", "positions", "trip_positions", "events")}
+              for t in ("trips", "charges", "positions", "trip_positions", "events", "ha_samples", "poll_log")}
     print("demo.db seeded at", DB_PATH, counts,
           "| last soc", round(state["soc"], 1), "| odo", round(state["odo"]))
 

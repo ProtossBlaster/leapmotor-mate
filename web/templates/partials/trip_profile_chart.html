@@ -71,7 +71,7 @@
           var ia = nearest(a), ib = nearest(b);
           if (ia < 0 || ib < 0 || ia === ib) return;
           pauseAnns.push({
-            x: labels[ia], x2: labels[ib],
+            x: ia, x2: ib,
             fillColor: '#64748b', opacity: 0.14, borderColor: '#64748b',
             label: { text: '⏸ ' + p.minutes + ' min', borderColor: '#64748b',
                      style: { background: '#334155', color: '#e2e8f0', fontSize: '10px' } }

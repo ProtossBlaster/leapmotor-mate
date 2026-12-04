@@ -30,6 +30,9 @@ def test_temperature_uk_keeps_celsius(monkeypatch):
 def test_pressure(monkeypatch):
     _sys(monkeypatch, "metric");      assert U.pressure(2.31) == "2.31 bar"
     _sys(monkeypatch, "imperial_us"); assert U.pressure(2.0) == "29 psi"
+    assert U.pressure_val(2.0, 1) == 29.0 and U.pressure_val(None) is None
+    _sys(monkeypatch, "imperial_uk"); assert U.pressure_val(2.0, 0) == 29
+    _sys(monkeypatch, "metric");      assert U.pressure_val(2.314) == 2.31
 
 
 def test_elevation(monkeypatch):

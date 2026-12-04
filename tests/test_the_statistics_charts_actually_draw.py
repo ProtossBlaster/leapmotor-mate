@@ -172,7 +172,7 @@ def test_the_temperature_chart_puts_its_points_on_the_canvas(mate_url):
         page = browser.new_page(viewport={"width": 1100, "height": 900})
         page.on("pageerror", lambda e: errors.append(str(e)))
 
-        response = page.goto(f"{server.url}/statistics", wait_until="networkidle")
+        response = page.goto(f"{server.url}/statistics/consumption", wait_until="networkidle")
         page.wait_for_timeout(1200)
         status, html = (response.status if response else None), page.content()
 
@@ -211,7 +211,7 @@ def test_a_car_with_petrol_points_only_has_its_chart(petrol_only_url):
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": 1100, "height": 900})
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"{petrol_only_url.url}/statistics", wait_until="networkidle")
+        page.goto(f"{petrol_only_url.url}/statistics/consumption", wait_until="networkidle")
         page.wait_for_timeout(1200)
         drawn = page.evaluate(
             """() => {
@@ -232,7 +232,7 @@ def test_the_trend_is_drawn_as_the_cubic_over_the_trips_temperatures(mate_url):
     with sync_api.sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": 1100, "height": 900})
-        page.goto(f"{mate_url.url}/statistics", wait_until="networkidle")
+        page.goto(f"{mate_url.url}/statistics/consumption", wait_until="networkidle")
         page.wait_for_timeout(1200)
         line = page.evaluate(
             """() => {
@@ -252,7 +252,7 @@ def _hover(mate_url, temperature, on_dot):
     with sync_api.sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": 1100, "height": 900})
-        page.goto(f"{mate_url.url}/statistics", wait_until="networkidle")
+        page.goto(f"{mate_url.url}/statistics/consumption", wait_until="networkidle")
         page.wait_for_timeout(1200)
         x, y = page.evaluate(
             """([t, onDot]) => {
@@ -296,7 +296,7 @@ def test_the_band_hides_with_its_curve(mate_url):
     with sync_api.sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": 1100, "height": 900})
-        page.goto(f"{mate_url.url}/statistics", wait_until="networkidle")
+        page.goto(f"{mate_url.url}/statistics/consumption", wait_until="networkidle")
         page.wait_for_timeout(1200)
         shade = """() => {
             const c = Chart.getChart('chart-efftemp'), r = window.devicePixelRatio;
@@ -327,7 +327,7 @@ def test_the_axis_holds_the_whole_band(mate_url):
     with sync_api.sync_playwright() as pw:
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": 1100, "height": 900})
-        page.goto(f"{mate_url.url}/statistics", wait_until="networkidle")
+        page.goto(f"{mate_url.url}/statistics/consumption", wait_until="networkidle")
         page.wait_for_timeout(1200)
         fit = page.evaluate("""() => {
             const c = Chart.getChart('chart-efftemp'), d = c.data.datasets.find(d => d.isCurve).data;

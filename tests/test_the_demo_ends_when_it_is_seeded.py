@@ -67,3 +67,25 @@ def test_the_demos_record_ends_when_it_is_seeded_with_a_charge_in_progress(tmp_p
     since = con.execute("SELECT MAX(started_at) FROM charges WHERE ended_at IS NOT NULL").fetchone()[0]
     tail = [r for r in rows if r[0] >= since]
     assert all(b[1] > a[1] - 1 for a, b in zip(tail, tail[1:]) if a[2] == b[2] == "P")
+
+
+def test_the_demos_last_week_is_polled_as_a_real_cars(tmp_path):
+    """A row every 30 s and every 10 s in a trip, one 25-minute stretch without any, and the car asleep
+    repeating its last frame, own clock and all."""
+    at, path = "2026-11-29T06:00:00+00:00", str(tmp_path / "demo.db")
+    subprocess.run([sys.executable, "-c", SEED_AT, str(POLLER), at], env={**os.environ, "DB_PATH": path},
+                   check=True, capture_output=True)
+    con = sqlite3.connect(path)
+    week = "2026-11-22T06:00:00+00:00"
+    rows = con.execute("SELECT strftime('%s', recorded_at), frame_ts, recorded_at FROM positions WHERE recorded_at > ?"
+                       " ORDER BY recorded_at", (week,)).fetchall()
+    steps = [(int(b[0]) - int(a[0]), a[2]) for a, b in zip(rows, rows[1:])]
+    long = [s for s, _ in steps if s > 45]
+    assert len(long) == 1 and 24 * 60 <= long[0] <= 26 * 60
+    trips = con.execute("SELECT started_at, ended_at FROM trips WHERE started_at > ? AND ended_at < ?", (week, at)).fetchall()
+    assert trips and all(s <= 15 for s, t in steps for a, b in trips if a < t < b)
+    assert sum(a[1] == b[1] for a, b in zip(rows, rows[1:])) > len(rows) / 2        # asleep most of the week
+    over = con.execute("SELECT COUNT(*) FROM positions p WHERE recorded_at > ? AND charging AND NOT EXISTS (SELECT 1 FROM"
+                       " charges c WHERE c.started_at <= p.recorded_at AND COALESCE(c.ended_at, ?) >= p.recorded_at)",
+                       (week, at)).fetchone()[0]
+    assert over == 0                                                                # no row charges after its charge

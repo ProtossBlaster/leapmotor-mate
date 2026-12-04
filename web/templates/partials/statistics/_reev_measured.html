@@ -1,0 +1,35 @@
+{# REEV only — what the driving COST, over every trip. The efficiency tiles on Totals go blank on a
+   range-extender trip on purpose (a SoC drop stops measuring efficiency once the generator is
+   refilling the pack underneath), which leaves the cost question unanswered on exactly the long
+   trips that cost the most. From @michapr's proposal; see db_reader.reev_total_consumption. #}
+  {# Derived from the car's own gauges. Deliberately NOT called a consumption — the
+     efficiency tiles on Totals are consumptions, this is the socket's share of them plus the fuel,
+     and a smaller number sitting under the word "consumption" reads as a defect. #}
+  {% if totals.reev_total %}
+  <div class="card">
+    <div class="stat-label">{{ t('stats_reev_gauges_label') }}</div>
+    <div class="flex items-baseline gap-1 flex-wrap">
+      <span class="stat-value text-sky-400">{{ totals.reev_total.kwh_100km | nice }}</span>
+      <span class="text-slate-400 text-sm">kWh/100km</span>
+      <span class="text-slate-600 text-sm mx-0.5">+</span>
+      <span class="stat-value text-amber-400">{{ totals.reev_total.fuel_l_100km | nice }}</span>
+      <span class="text-slate-400 text-sm">L/100km</span>
+    </div>
+    <div class="text-slate-500 text-xs mt-1">
+      {{ t('stats_reev_gauges_note') }} · {{ totals.reev_total.total_km | dist(1) }}
+      · {{ totals.reev_total.total_kwh | nice }} kWh + {{ totals.reev_total.total_fuel_l | nice }} L
+    </div>
+    {# What the generator itself drinks while it runs (@michapr, beta #26). ⚠️ On his history this
+       is 15.2 L/100km against the 2.0 in the pair above — SEVEN TIMES apart, same unit, same card.
+       Two correct numbers under one word is the defect Silvio named, so it gets its own line, its
+       own muted weight, and a label that says *while running* beside the figure. It answers a
+       different question from everything else here: not what the car costs to drive, but how
+       thirsty the range-extender is when it is the thing doing the driving. #}
+    {% if totals.reev_fuel and totals.reev_fuel.engine_l_100km %}
+    <div class="text-slate-500 text-xs mt-1">
+      <span class="text-amber-400/80">{{ totals.reev_fuel.engine_l_100km | nice }} L/100km</span>
+      {{ t('stats_reev_gauges_engine') }} · {{ totals.reev_fuel.engine_km | dist(1) }}
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}

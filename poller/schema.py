@@ -286,6 +286,7 @@ CREATE TABLE IF NOT EXISTS events (
     outside_temp REAL
 );
 CREATE INDEX IF NOT EXISTS idx_events_vehicle_kind_id ON events(vehicle_id, kind, id);
+CREATE INDEX IF NOT EXISTS idx_events_vehicle_kind_at ON events(vehicle_id, kind, at);
 
 -- The address of a spot a trip started or ended at, one row per geohash-8 cell (19 m north to south, at
 -- most 38 m across) and shared by every car: web/place_lookup.py fills it, a trip finds its ends' rows

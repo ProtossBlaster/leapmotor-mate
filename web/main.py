@@ -2,6 +2,7 @@
 import mate_api  # explicit independent runtime; no sitecustomize hook
 from runtime_paths import prepare_installation
 prepare_installation()
+import asyncio
 import json
 import logging
 import os
@@ -429,7 +430,8 @@ templates.env.globals.update(
     dist_unit=units.dist_unit, speed_unit=units.speed_unit, temp_unit=units.temp_unit,
     pressure_unit=units.pressure_unit, eff_unit=units.eff_unit, elev_unit=units.elev_unit,
     dist_val=units.dist_val, speed_val=units.speed_val, temp_val=units.temp_val,
-    eff_val=units.eff_val, elev_val=units.elev_val, unit_system=units.get_unit_system,
+    pressure_val=units.pressure_val, eff_val=units.eff_val, elev_val=units.elev_val,
+    unit_system=units.get_unit_system,
     dist100_unit=units.dist100_unit, cost100_val=units.cost100_val,
     eff_cls=_eff_cls, display_tz_name=db_reader.display_tz_name, provider_names=geocode.NAMES,
     trip_kwh_used=db_reader.trip_kwh_used,   # trip_row.html, in every list that renders it
@@ -1836,25 +1838,14 @@ async def charges_search(request: Request, q: str = "", type: str = "",
     })
 
 
-@app.get("/statistics", response_class=HTMLResponse)
-async def statistics(request: Request):
-    vehicle, _ = db_reader.get_vehicle()
-    grouped  = db_reader.get_stats_grouped()
-    totals   = db_reader.get_stats_summary()
+def _stats_totals() -> dict:
+    """What Mate recorded, added up: the tiles, the cost per 100 km, the range-extender's spend and
+    break-even, and the kilometres covered out of contact."""
+    totals = db_reader.get_stats_summary()
     totals["v2l_total_kwh"] = db_reader.get_v2l_total_kwh()
-    # REEV only — what the driving cost, counting every trip including the ones where the
-    # efficiency figure above deliberately goes blank because the generator was running.
     _reev = db_reader.is_reev_car()
-    totals["reev_total"] = db_reader.reev_total_consumption() if _reev else None
-    # …and beside it what was actually bought, which Mate measures rather than derives.
+    # What was actually bought on a range-extender, which Mate measures rather than derives.
     totals["reev_spend"] = db_reader.reev_actual_spend() if _reev else None
-    # …and what the GENERATOR itself drinks while it runs (@michapr, beta #26). Gated on the DATA,
-    # not just on the markup: `wallbox_enabled` taught us that hiding a card while the figure is
-    # still computed is not a gate at all. Capability only since 4.7.0 — the litres were calibrated
-    # against a drive whose figure the owner can read in the official app (@ebagnoli, 29/09/2026:
-    # 77 km / 0.3 kWh / 4.9 L, and the cloud's own record says the same three), so the BetaTester
-    # build has no job left here. A plain electric car still reaches none of it.
-    totals["reev_fuel"] = db_reader.reev_fuel_summary() if _reev else None
     # …and the one number that answers "plug in here, or just burn petrol?" (@ebagnoli, beta #13).
     # Same gate as the card above — the car's capability — and gated on the DATA, not the markup:
     # computing it for a car that must not see it is not a gate.
@@ -1863,7 +1854,7 @@ async def statistics(request: Request):
     # Silvio's basis — a cost is the whole cost, not the driving's share of it). The litres burned
     # are passed only so a car with no tank never reads the fuel table.
     if _reev:
-        _rt = totals["reev_total"]
+        _rt = db_reader.reev_total_consumption()
         totals["cost100"] = db_reader.cost_per_100km(_rt["total_fuel_l"] if _rt else 0.0)
     else:
         totals["cost100"] = db_reader.cost_per_100km()
@@ -1871,15 +1862,327 @@ async def statistics(request: Request):
     # cloud had nothing new to say. They are kept out of every figure above — both the distance and
     # the charge that went with it — so this is the only place they are ever stated.
     totals["offline_gaps"] = db_reader.offline_gaps_summary()
+    return {"totals": totals}
+
+
+def _stats_consumption() -> dict:
+    """How much the car uses: the range-extender's measured pair and the temperature chart."""
+    totals = {}
+    _reev = db_reader.is_reev_car()
+    # REEV only — what the driving cost, counting every trip including the ones where the
+    # efficiency figure deliberately goes blank because the generator was running.
+    totals["reev_total"] = db_reader.reev_total_consumption() if _reev else None
+    # …and what the GENERATOR itself drinks while it runs (@michapr, beta #26). Gated on the DATA,
+    # not just on the markup: `wallbox_enabled` taught us that hiding a card while the figure is
+    # still computed is not a gate at all. Capability only since 4.7.0 — the litres were calibrated
+    # against a drive whose figure the owner can read in the official app (@ebagnoli, 29/09/2026:
+    # 77 km / 0.3 kWh / 4.9 L, and the cloud's own record says the same three), so the BetaTester
+    # build has no job left here. A plain electric car still reaches none of it.
+    totals["reev_fuel"] = db_reader.reev_fuel_summary() if _reev else None
     # Consumption vs outside temperature, one point per trip (the temperatures are already on the
     # trips from the elevation enrichment). The petrol half follows the same REEV+research gate as
     # every other fuel figure — computed for nobody else, not merely hidden.
-    efftemp = db_reader.get_efficiency_vs_temp(
-        include_fuel=_reev)
-    return templates.TemplateResponse(request, "statistics.html", _ctx(
-        page="statistics", vehicle=vehicle,
-        grouped=grouped, totals=totals, efftemp=efftemp,
-    ))
+    efftemp = db_reader.get_efficiency_vs_temp(include_fuel=_reev)
+    return {"totals": totals, "efftemp": efftemp}
+
+
+def _stats_months() -> dict:
+    """The year → month tree with its daily charts."""
+    return {"grouped": db_reader.get_stats_grouped()}
+
+
+def _stats_tab(request: Request, template: str, tab: str, figures: dict):
+    vehicle, _ = db_reader.get_vehicle()
+    return templates.TemplateResponse(request, template, _ctx(
+        page="statistics", tab=tab, vehicle=vehicle, **figures))
+
+
+@app.get("/statistics", response_class=HTMLResponse)
+async def statistics(request: Request):
+    return _stats_tab(request, "statistics.html", "totals", _stats_totals())
+
+
+@app.get("/statistics/consumption", response_class=HTMLResponse)
+async def statistics_consumption(request: Request):
+    return _stats_tab(request, "statistics_consumption.html", "consumption", _stats_consumption())
+
+
+@app.get("/statistics/energy", response_class=HTMLResponse)
+async def statistics_energy(request: Request):
+    if _IS_DEMO:   # every card on this tab asks the cloud, which the demo does not have
+        return RedirectResponse(request.headers.get("x-ingress-path", "") + "/statistics")
+    return _stats_tab(request, "statistics_energy.html", "energy", {})
+
+
+@app.get("/statistics/months", response_class=HTMLResponse)
+async def statistics_months(request: Request):
+    return _stats_tab(request, "statistics_months.html", "months", _stats_months())
+
+
+def _charts_local(text, tz):
+    """A period's end from the address, in Mate's zone: with its offset from UTC as Mate writes it, one instant
+    also in the hour that comes twice when the clock goes back, or without one as a datetime-local field gives
+    it. A time the clock skips when it goes forward never happened: ValueError, as for a malformed one."""
+    from datetime import datetime, timezone
+    naive = datetime.fromisoformat(text)
+    if naive.tzinfo is not None:
+        return naive.astimezone(tz)
+    t = naive.replace(tzinfo=tz)
+    if t.astimezone(timezone.utc).astimezone(tz).replace(tzinfo=None) != naive:
+        raise ValueError(f"{text} does not exist in {tz}")
+    return t
+
+
+def _charts_now(at, tz):
+    """Now for the Charts tab: the next minute, as its fields are on the minute and a `to` in the current
+    minute is now. Counted in UTC: on Mate's clock the minute after the second 02:15 is the first 02:16."""
+    from datetime import timedelta, timezone
+    return (at.astimezone(timezone.utc).replace(second=0, microsecond=0) + timedelta(minutes=1)).astimezone(tz)
+
+
+def _charts_earliest(first, now):
+    """Where the Charts tab's periods stop going back: since when Mate knows the car (`first`), an hour ago
+    at the latest; the last 7 days while it knows nothing of it."""
+    from datetime import timedelta
+    return min(first, now - timedelta(hours=1), key=lambda d: d.timestamp()) if first else now - timedelta(days=7)
+
+
+def _charts_window(q, now, tz) -> dict:
+    """The period of the Charts tab from its address: `range` (one of chart_params.RANGES or a length in minutes,
+    ending now) or `from` and `to` (_charts_local), `to` now when absent. A wrong or reversed one is the last
+    7 days, and `bad` says so. Never past now, and never longer than chart_params.MAX_PERIOD_S: a longer one
+    keeps its end. Lengths are counted in UTC: 24 hours are 24 across the clock change too."""
+    from datetime import timedelta, timezone
+    import chart_params as cp
+
+    def back(seconds, end=now):
+        return (end.astimezone(timezone.utc) - timedelta(seconds=seconds)).astimezone(tz)
+    rng = q.get("range")
+    if "from" in q and not rng:
+        try:
+            lo = _charts_local(q["from"], tz)
+            hi = _charts_local(q["to"], tz) if q.get("to") else now
+            hi = min(hi, now, key=lambda d: d.timestamp())
+            if lo.timestamp() < hi.timestamp():
+                lo = max(lo, back(cp.MAX_PERIOD_S, hi), key=lambda d: d.timestamp())
+                return {"lo": lo, "hi": hi, "range": None, "bad": False}
+        except (ValueError, OverflowError):       # OverflowError: a year 1 has no UTC instant to compare
+            pass
+        rng, bad = "7d", True
+    else:
+        bad = rng is not None and cp.range_seconds(rng) is None
+        rng = "7d" if rng is None or bad else rng
+    return {"lo": back(cp.range_seconds(rng)), "hi": now, "range": rng, "bad": bad}
+
+
+def _charts_nav(lo, hi, now, earliest) -> dict:
+    """Where the period's arrows go from [lo, hi): a (from, to) each, None where there is nowhere. Counted in
+    UTC, so a period keeps its length across the clock change. Nothing goes back past when Mate began to know
+    the car (`earliest`): the earlier period begins then. The longer one is twice as long, up to
+    chart_params.MAX_PERIOD_S and no further back than `earliest`; the shorter one half as long, an hour at least."""
+    from datetime import timedelta, timezone
+    import chart_params as cp
+    lo, hi, now, earliest = (x.astimezone(timezone.utc) for x in (lo, hi, now, earliest))
+    span = hi - lo
+    ends_now = hi >= now - timedelta(minutes=1)
+    half = max(span / 2, timedelta(hours=1))
+    earlier = lo - span if lo - earliest > span else earliest   # subtracted only within the history: no year before 1
+    more = (min(2 * span, timedelta(seconds=cp.MAX_PERIOD_S)) - span) / 2
+    a, b = (now - span - 2 * more, now) if ends_now or hi + more > now else (lo - more, hi + more)
+    a = max(a, min(earliest, lo))
+    return {
+        "prev": None if lo <= earliest else (earlier, earlier + span),
+        "next": None if ends_now else (min(hi + span, now) - span, min(hi + span, now)),
+        "out": (a, b) if b - a >= span + timedelta(minutes=1) else None,      # addresses are to the minute
+        "in": None if span <= timedelta(hours=1) else ((now - half, now) if ends_now else (lo + (span - half) / 2, hi - (span - half) / 2)),
+        "now": None if ends_now else (now - span, now),
+    }
+
+
+def _charts_preset(preset, available: set) -> tuple[list, list]:
+    """A ready-made view's parameters the car has readings of, and its strips: what its button opens, and the
+    tab when the address names neither."""
+    _key, _rng, params, strips = preset
+    return [k for k in params if k in available], list(strips)
+
+
+def _charts_query(q, available: set) -> tuple[list, list]:
+    """The parameters and strips the address names (`p`, `e`, comma-separated), or, when it names
+    neither, the first ready-made view's."""
+    import chart_params as cp
+    if "p" not in q and "e" not in q:
+        return _charts_preset(cp.PRESETS[0], available)
+    def split(s):
+        return [x for x in (s or "").split(",") if x]
+    return split(q.get("p")), split(q.get("e"))
+
+
+def _charts_view(request: Request) -> dict:
+    """Everything both Charts addresses work out from the query: the period, what is drawn, and the
+    links that change one of them (each a new address, so Back goes back)."""
+    from datetime import datetime, timezone
+    import chart_params as cp
+    q = dict(request.query_params)
+    vid = db_reader._current_vehicle_id()
+    tz = db_reader._local_tz()
+    fmt = "%Y-%m-%dT%H:%M"     # a datetime-local field's
+    now = _charts_now(datetime.now(timezone.utc), tz)
+    first = db_reader.chart_known_since(vid)[0] if vid else None
+    first = first.astimezone(tz) if first else None
+    # Nothing in the address: the first ready-made view, its period too.
+    named = bool(q.keys() & {"range", "from", "p", "e", "fold"})
+    win = _charts_window(q if named else {"range": cp.PRESETS[0][1]}, now, tz)
+    available = db_reader.chart_available(vid) if vid else set()
+    want_p, want_e = _charts_query(q, available)
+    params, strips, cut = cp.picked(want_p, want_e, available)
+    # A choice the car has no readings of now (retention took them) stays chosen, drawn again once it has.
+    held = [cp.BY_KEY[k] for k in dict.fromkeys(want_p) if k in cp.BY_KEY and k not in available]
+    keys, strip_keys = [p.key for p in params + held], [s.key for s in strips]
+    fold = q.get("fold") == "1"
+    # How many periods before one ending now this one is, when ◀ led here from it.
+    steps = int(q["back"]) if win["range"] is None and not win["bad"] and re.fullmatch(r"[1-9]\d{0,3}", q.get("back", "")) else 0
+
+    def stamp(d):
+        """A period's end in an address: Mate's zone with its offset, one instant also when the clock goes back."""
+        return d.astimezone(tz).isoformat(timespec="minutes")
+
+    since = None      # the start to come back to, when ◀ led here from a period with its end left open
+    if steps and q.get("since"):
+        try:
+            since = stamp(_charts_local(q["since"], tz))
+        except (ValueError, OverflowError):
+            pass
+
+    def href(p=None, e=None, fold_=None, **period):
+        """This tab's address with one thing changed: the period (range=…, or from/to), p, e or the fold."""
+        out = {}
+        if period:
+            out.update({k: v for k, v in period.items() if v})
+        elif win["range"]:
+            out["range"] = win["range"]
+        else:
+            out["from"] = stamp(win["lo"])
+            if win["hi"].timestamp() < now.timestamp():
+                out["to"] = stamp(win["hi"])
+            if steps:
+                out["back"] = steps
+                if since:
+                    out["since"] = since
+        out["p"] = ",".join(keys if p is None else p)
+        out["e"] = ",".join(strip_keys if e is None else e)
+        if (fold if fold_ is None else fold_):
+            out["fold"] = "1"
+        return "statistics/charts?" + urlencode(out, safe=",")
+
+    lo, hi = win["lo"], win["hi"]
+
+    def period(a, b):
+        """A period ending now is named by its length, so the address and the view remembered do not grow."""
+        if b.timestamp() >= now.timestamp():
+            return {"range": cp.range_of(b.timestamp() - a.timestamp())}
+        return {"from": stamp(a), "to": stamp(b)}
+
+    earliest = _charts_earliest(first, now)
+    nav = {key: to and href(**period(*to)) for key, to in _charts_nav(lo, hi, now, earliest).items()}
+    # ◀ from a period ending now counts its steps in the address (`back`), and ▶ the same number of times ends
+    # now again, however long the pages between were open: without it the way back ends when ◀ was pressed. A
+    # period from a set start to now goes back to that start (`since`), one of a set length to its length.
+    steps_nav = _charts_nav(lo, hi, now, earliest)
+    open_end = win["range"] is None and not q.get("to") and not win["bad"]       # as _charts_window: an empty `to` is now
+    moving = win["range"] is not None or open_end
+    home = {"since": stamp(lo)} if open_end else {"since": since} if steps and since else {}
+    if steps_nav["prev"] and (moving or steps):
+        nav["prev"] = href(**period(*steps_nav["prev"]), back=steps + 1, **home)
+    if steps:
+        length = cp.range_of(hi.timestamp() - lo.timestamp())
+        if steps > 1 and steps_nav["next"]:
+            nav["next"] = href(**period(*steps_nav["next"]), back=steps - 1, **home)
+        elif since:
+            nav["next"] = href(**{"from": since})
+        elif cp.range_seconds(length):
+            nav["next"] = href(range=length)
+    lang = db_reader.get_language()
+
+    def when(d):
+        return f"{i18n.fmt_day_month_year(lang, d)} {d:%H:%M}"
+
+    return {
+        "q": q, "vid": vid, "win": win, "available": available,
+        "params": params, "held": held, "strips": strips, "cut": cut, "pkeys": keys, "ekeys": strip_keys,
+        "href": href, "nav": nav, "fmt": fmt, "stamp": stamp, "period_text": f"{when(lo)} – {when(hi)}", "fold": fold, "named": named,
+        "has_any": first is not None,          # any record of the car: the states and strips are drawn
+        # The address asks for something: drawn, the state with it, also when its readings are gone (retention).
+        "asked": bool(keys or strip_keys),
+    }
+
+
+@app.get("/statistics/charts", response_class=HTMLResponse)
+async def statistics_charts(request: Request):
+    import chart_params as cp
+    v = await run_in_threadpool(_charts_view, request)      # it reads the database: not on the event loop
+    bands = {p.band for p in v["params"]}
+    return _stats_tab(request, "statistics_charts.html", "charts", {
+        "cv": v, "cp": cp,
+        # A parameter can be added while its band is drawn already or there is room for one more.
+        "addable": [p for p in cp.PARAMS if p.key in v["available"] and p.key not in v["pkeys"]
+                    and (p.band in bands or len(bands) < cp.MAX_BANDS)],
+        "addable_strips": [s for s in cp.STRIPS if s.key not in v["ekeys"]] if len(v["strips"]) < cp.MAX_STRIPS else [],
+        # A view is offered when the car has any of its quantities; one of events alone, when Mate has any record.
+        "presets": [(pr[0], pr[1], *_charts_preset(pr, v["available"])) for pr in cp.PRESETS
+                    if (v["available"] & set(pr[2]) if pr[2] else v["has_any"])],
+    })
+
+
+_CHART_READ = asyncio.Semaphore(1)
+
+
+@app.get("/api/stats-chart", response_class=HTMLResponse)
+async def stats_chart_api(request: Request, w: int = 800):
+    """The Charts tab's chart for the address's period and parameters, two places of the axis per two
+    pixels of `w` (the chart's width). The read walks the period's rows (at most chart_params.MAX_PERIOD_S
+    of them), so it runs off the event loop, and one at a time: the next chart waits for it."""
+    import chart_params as cp
+    v = await run_in_threadpool(_charts_view, request)
+    chart = None
+    if v["has_any"] and v["asked"]:
+        system = units.get_unit_system()
+        async with _CHART_READ:
+            d = await run_in_threadpool(db_reader.stats_chart, v["vid"], v["win"]["lo"], v["win"]["hi"],
+                                        [p.key for p in v["params"]], v["ekeys"], max(150, min(1000, w // 2)), system,
+                                        fold=v["fold"])
+        chart = _charts_payload(v, d, system, i18n.get_t(db_reader.get_language()))
+    return templates.TemplateResponse(request, "partials/statistics/_chart.html", _ctx(
+        cv=v, cp=cp, chart=chart, fmt_dur=_fmt_dur))
+
+
+def _charts_payload(v: dict, d: dict, system: str, t) -> dict:
+    """What the chart script draws, named and coloured, and the totals under it."""
+    import chart_params as cp
+    states = d["states"]
+    # Why nothing was recorded, the longest first: " (Mate was not running 1h 05m, reason unknown 12 min)".
+    why = ", ".join(f"{t('charts_why_' + r)} {_fmt_dur(secs / 60)}"
+                    for r, secs in sorted(d["reasons"].items(), key=lambda x: -x[1]) if secs >= 60)
+    return {
+        "times": d["times"], "span": d["hi"] - d["lo"],
+        "lines": [{"key": p.key, "name": t(p.label), "color": p.color, "band": p.band, "unit": cp.unit(p.band, system),
+                   "dec": cp.decimals(p, system), **d["lines"][p.key]} for p in v["params"]],
+        "bands": [{"band": b, "minSpan": cp.min_span(b, system), "axisDec": cp.axis_decimals(b, system),
+                   "zero": b in cp.SIGNED, "bounds": cp.bounds(b)} for b in cp.BANDS if any(p.band == b for p in v["params"])],
+        "states": [{"code": c, "name": t(cp.STATE_LABELS[c]), "color": cp.STATE_COLORS[c],
+                    "data": [1 if s == c else None for s in states]} for c in cp.STATES if c in states],
+        "strips": [{"key": s.key, "name": t(s.label), "color": s.color, "data": d["strips"][s.key]}
+                   for s in v["strips"]],
+        # Under a minute is a sliver where two records meet, as the sentence below leaves it out too.
+        "totals": [(c, d["totals"][c] / 60) for c in cp.STATES if d["totals"].get(c, 0) >= 60],
+        "why": f" ({why})" if why else "",
+        # A folded stop's place: its start, end and length for the hover box.
+        "folds": [{"from": int(a * 1000), "to": int(b * 1000), "d": _fmt_dur((b - a) / 60)} for a, b in d["folds"]],
+        "fold_of": d["fold_of"], "folded_min": sum(b - a for a, b in d["folds"]) / 60,
+        "coverage": d["coverage"], "no_clock": d["no_clock"],
+        "asleep_min": d["totals"].get("asleep", 0) / 60,
+        "silent_min": d["totals"].get("silent", 0) / 60,
+        "none_min": d["totals"].get("no_readings", 0) / 60,
+    }
 
 
 @app.get("/report", response_class=HTMLResponse)
@@ -3158,8 +3461,7 @@ async def vehicle_status_api(request: Request):
 async def tyre_history_api(request: Request, days: str = "30"):
     """Each tyre's lowest and highest pressure per day, and the outside temperature's, for the chart
     under the tyres on the Vehicle page (D#483). 30 or 90 days, anything else is 30. The axis runs
-    from the first day with a reading to today, a day without one a hole (None), never a 0. Demo
-    mode shows no history: there is none to show, and none is invented."""
+    from the first day with a reading to today, a day without one a hole (None), never a 0."""
     from datetime import date, datetime, timedelta, timezone
     period = 90 if days == "90" else 30
     # Past the positions retention only charging rows are kept (prune_positions): a day built from
@@ -3169,7 +3471,7 @@ async def tyre_history_api(request: Request, days: str = "30"):
     except ValueError:
         retention = 0
     shown_days = min(period, retention) if retention > 0 else period
-    found = [] if _IS_DEMO else db_reader.get_tyre_pressure_days(shown_days)
+    found = db_reader.get_tyre_pressure_days(shown_days)
     chart = None
     if found:
         by_day = {d["day"]: d for d in found}

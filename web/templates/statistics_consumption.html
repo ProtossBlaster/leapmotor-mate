@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{# 0 = no idle reload, as on every Statistics tab (see statistics.html). #}
+{% block autorefresh %}0{% endblock %}
+{% block title %}{{ t('stats_tab_consumption') }} · {{ t('nav_statistics') }} — LeapMotor Mate{% endblock %}
+
+{% block content %}
+{% include 'partials/statistics/_tabs.html' %}
+
+{% include 'partials/statistics/_car_consumption.html' %}
+
+{% if totals.reev_total %}
+<div class="mb-6">
+{% include 'partials/statistics/_reev_measured.html' %}
+</div>
+{% endif %}
+
+{% include 'partials/statistics/_chartjs.html' %}
+
+{% include 'partials/statistics/_efftemp.html' %}
+
+{% include 'partials/statistics/_cloud_trend.html' %}
+{% endblock %}

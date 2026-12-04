@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# 0 = no idle reload, as on every Statistics tab (see statistics.html). #}
+{% block autorefresh %}0{% endblock %}
+{% block title %}{{ t('stats_tab_months') }} · {{ t('nav_statistics') }} — LeapMotor Mate{% endblock %}
+
+{% block content %}
+{% include 'partials/statistics/_tabs.html' %}
+
+{% include 'partials/statistics/_chartjs.html' %}
+
+{% include 'partials/statistics/_months.html' %}
+{% endblock %}

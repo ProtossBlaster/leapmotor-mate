@@ -1,4 +1,5 @@
 """Read-only DB queries for the web layer."""
+import bisect
 import json
 import logging
 import math
@@ -9106,6 +9107,574 @@ def get_tyre_pressure_days(days: int, now: Optional[datetime] = None) -> list:
     return out
 
 
+# ── Statistics → Charts: any of the car's readings over any period ──────────────────────────────────────────
+# The axis is a grid of slots, two places each: the slot's lowest and highest reading in the order they
+# came, so a single 100 % in a year of 60 % stays on the chart and nothing is averaged (#417). A reading
+# is a fresh frame: a row repeating the car's last frame says nothing new (the cloud re-serves it while
+# the car sleeps).
+CHART_SILENT_S = 30 * 60          # no fresh frame this long: the car sent nothing (Mate's own end-of-trip wait)
+CHART_MIN_SLOT_S = 30
+_CHART_AVAILABLE_ROWS = 20000     # about a week of rows: what the car sends now, not what it once sent
+_CHART_IDENTITY = ("soc", "odometer_km", "speed_kmh", "gear", "charging")   # a frame without a clock
+CHART_FOLD_MIN_S = 30 * 60        # a stop folds from this long, as long as the car takes to be asleep
+CHART_FOLD_MARGIN_S = 10 * 60     # kept either side of a trip or charge: the cable going in, the cabin warming
+CHART_FOLD_SLOTS = 4              # a folded stop's slots: about 8 px, at two pixels a slot
+
+
+def chart_available(vehicle_id: int) -> set:
+    """The Charts parameters this car has a reading of (or any wallbox sample): the list to add from offers
+    only those. Looked for among its latest rows and, for what those lack, the rows of its last charge and its
+    last trip, as some come only while charging or awake. Bounded, so a column the car never sends (fuel on a
+    BEV) does not cost a walk of the whole table."""
+    import chart_params as cp
+    db = _get()
+    out = set()
+
+    def look(where, args):
+        cols = [p for p in cp.PARAMS if not p.column.startswith("ha:") and p.key not in out]
+        if cols:
+            row = db.execute(f"SELECT {', '.join(f'MAX(({p.column}) IS NOT NULL)' for p in cols)} FROM {where}", args).fetchone()
+            out.update(p.key for i, p in enumerate(cols) if row[i])
+
+    look("(SELECT * FROM positions WHERE vehicle_id = ? ORDER BY id DESC LIMIT ?)", (vehicle_id, _CHART_AVAILABLE_ROWS))
+    for table in ("charges", "trips"):
+        last = db.execute(f"SELECT started_at, ended_at FROM {table} WHERE vehicle_id = ? ORDER BY started_at DESC LIMIT 1",
+                          (vehicle_id,)).fetchone()
+        start = _utc(last[0]) if last else None
+        if start:
+            end = _utc(last[1]) or start + timedelta(days=1)       # one still open: its first day
+            look("positions WHERE vehicle_id = ? AND recorded_at BETWEEN ? AND ?", (vehicle_id, start.isoformat(), end.isoformat()))
+    for p in cp.PARAMS:
+        if p.column.startswith("ha:") and db.execute(
+                "SELECT 1 FROM ha_samples WHERE vehicle_id = ? AND kind = ? LIMIT 1",
+                (vehicle_id, p.column[3:])).fetchone():
+            out.add(p.key)
+    return out
+
+
+def chart_known_since(vehicle_id: int) -> tuple[Optional[datetime], Optional[datetime]]:
+    """Since when Mate knows this car and since when it watches it. It knows it from its first record of any
+    kind the chart draws (a row, trip, charge, drive out of contact, wallbox sample, or event where the strip
+    puts it: by the car's clock, never after Mate wrote it), or from when it was added if earlier: where "All"
+    begins and the state strip starts; (None, None) while it has no record, nothing to draw yet. It watches the
+    car from when it was added, or its first row or trip if earlier: what the car did before then, around a
+    charge entered by hand, is not known, so no stop folds there. Retention removes old rows and their events,
+    never the car, its trips, charges or samples."""
+    import chart_params as cp
+    kinds = [p.column[3:] for p in cp.PARAMS if p.column.startswith("ha:")]
+    event_ms, *row = _get().execute(
+        "SELECT (SELECT MIN(frame_ts) FROM events WHERE vehicle_id = ? AND frame_ts > 0), "
+        "(SELECT MIN(recorded_at) FROM positions WHERE vehicle_id = ?), (SELECT MIN(started_at) FROM trips "
+        "WHERE vehicle_id = ?), (SELECT created_at FROM vehicles WHERE id = ?), (SELECT MIN(started_at) FROM charges "
+        "WHERE vehicle_id = ?), (SELECT MIN(started_at) FROM offline_gaps WHERE vehicle_id = ?), "
+        "(SELECT MIN(at) FROM events WHERE vehicle_id = ?)"
+        + "".join(", (SELECT MIN(recorded_at) FROM ha_samples WHERE vehicle_id = ? AND kind = ?)" for _ in kinds),
+        (vehicle_id,) * 7 + tuple(x for k in kinds for x in (vehicle_id, k))).fetchone()
+    first_row, first_trip, added, *rest = map(_utc, row)
+    records = [t for t in (first_row, first_trip, *rest) if t]
+    if not records:
+        return None, None
+    if event_ms and event_ms / 1000 < min(records).timestamp():     # a clock after the event was written places none
+        records.append(datetime.fromtimestamp(event_ms / 1000, timezone.utc))
+    watched = [t for t in (added, first_row, first_trip) if t]
+    return min(records + watched), min(watched or records)
+
+
+class _ChartAxis:
+    """The chart's slots, two places each: `edges`, their n + 1 bounds in time order. Place 2k stands for
+    slot k's start and 2k + 1 for its middle. `fold_of` is each slot's folded stop, by its index in `folds`."""
+
+    def __init__(self, edges, folds=()):
+        self.edges, self.n = edges, len(edges) - 1
+        self.fold_of = [None] * self.n
+        for j, (a, _b) in enumerate(folds):
+            k = bisect.bisect_left(edges, a)
+            self.fold_of[k:k + CHART_FOLD_SLOTS] = [j] * CHART_FOLD_SLOTS
+
+    def slot(self, t):
+        """The slot `t` falls in, the first or last for a time before or after the axis."""
+        return min(self.n - 1, max(0, bisect.bisect_right(self.edges, t) - 1))
+
+    def at(self, i):
+        k = i // 2
+        return self.edges[k] + ((self.edges[k + 1] - self.edges[k]) / 2 if i % 2 else 0)
+
+
+class _ChartLine:
+    """One parameter's places on the axis, laid as its readings [(t, value or None)] come in time order: data,
+    the hover box's values and, for a slow one, the dashed line across each gap. It keeps what the axis
+    holds, not the readings: each slot's lowest and highest, the reading before, and the gaps to join
+    once the slots around them are known. Slot -1 stands for a reading before the period and n for one
+    after it: they carry the line to its edges as across a gap inside it."""
+
+    def __init__(self, axis, gap_s, slow, dec):
+        self.at, self.n, self.gap_s, self.slow, self.dec = axis.at, axis.n, gap_s, slow, dec
+        self.fold_of = axis.fold_of
+        self.data, self.tip = [None] * (2 * self.n), [None] * (2 * self.n)
+        self.slots, self.gaps, self.prev = {}, [], None
+
+    def add(self, t, v, k):
+        if 0 <= k < self.n and self.fold_of[k] is not None:
+            return                            # a folded stop is a mark: no reading in it, and a gap across it
+        if v is not None and 0 <= k < self.n:
+            s = self.slots.get(k)
+            if s is None:
+                self.slots[k] = [t, v, t, v]
+            else:
+                if v < s[1]:
+                    s[0], s[1] = t, v
+                if v > s[3]:
+                    s[2], s[3] = t, v
+        prev, self.prev = self.prev, (t, v, k)
+        if prev is None or prev[1] is None or v is None:
+            return                            # a frame without the value: nothing is known across it
+        t1, v1, k1 = prev
+        if k - k1 < 2:
+            return                            # neighbouring slots: never a gap, as gap_s is two of the widest
+        across = any(f is not None for f in self.fold_of[max(0, k1 + 1):k])
+        if t - t1 <= self.gap_s and not across:   # an empty slot between two readings: the line goes on
+            for i in range(max(0, 2 * k1 + 2), min(2 * self.n, 2 * k)):
+                self.data[i] = round(v1 + (v - v1) * (self.at(i) - t1) / (t - t1), self.dec)
+                self.tip[i] = v1
+        elif self.slow:
+            self.gaps.append((t1, v1, k1, t, v, k))
+
+    def done(self) -> dict:
+        data, tip, n, at = self.data, self.tip, self.n, self.at
+        for k, (tmin, vmin, tmax, vmax) in self.slots.items():
+            data[2 * k], data[2 * k + 1] = (vmin, vmax) if tmin <= tmax else (vmax, vmin)
+            tip[2 * k], tip[2 * k + 1] = data[2 * k], data[2 * k + 1]
+        dashed = [None] * (2 * n) if self.slow else None
+        for t1, v1, k1, t2, v2, k2 in self.gaps:      # a gap: the two real readings joined, faintly
+            a, b = 2 * k1 + 1, 2 * k2
+            # Each end where it is drawn: its place in the period, or the reading itself beyond an edge.
+            ta, va = (at(a), data[a]) if k1 >= 0 else (t1, v1)
+            tb, vb = (at(b), data[b]) if k2 < n else (t2, v2)
+            for i in range(max(0, a), min(2 * n - 1, b) + 1):
+                dashed[i] = round(va + (vb - va) * (at(i) - ta) / (tb - ta), self.dec)
+        return {"data": data, "tip": tip, "dashed": dashed}
+
+
+def _chart_fold(lo, hi, busy, n, since=None):
+    """The axis of n slots over [lo, hi) with the car's long stops folded: the time more than
+    CHART_FOLD_MARGIN_S from every trip, charge and drive out of contact (`busy`, [(start, end)]) is stopped,
+    and each stop longer than CHART_FOLD_MIN_S takes CHART_FOLD_SLOTS slots, the longest first while they take
+    at most half the axis as drawn. Before `since`, when Mate began to watch the car, nothing is known: no stop
+    either. The rest shares the other slots evenly in time, each stretch of it a whole number of them.
+    Returns the slots' bounds and the folded stops [(start, end)], or None when nothing folds."""
+    near = [(max(lo, a - CHART_FOLD_MARGIN_S), min(hi, b + CHART_FOLD_MARGIN_S)) for a, b in busy]
+    if not any(b > a for a, b in near):
+        return None                       # nothing but stops: folding would leave nothing to draw
+    if since is not None and since > lo:
+        near.append((lo, min(hi, since)))
+    kept = []
+    for a, b in sorted(near):
+        if b <= a:
+            continue
+        if kept and a <= kept[-1][1]:
+            kept[-1][1] = max(kept[-1][1], b)
+        else:
+            kept.append([a, b])
+    stops, x = [], lo
+    for a, b in kept:
+        if a > x:
+            stops.append((x, a))
+        x = b
+    if hi > x:
+        stops.append((x, hi))
+    long_ = sorted((s for s in stops if s[1] - s[0] > CHART_FOLD_MIN_S), key=lambda s: s[0] - s[1])
+    # The shortest fold goes while the folds would be more than half the axis: its slots are fewer when the
+    # rest is short, as a slot is CHART_MIN_SLOT_S at least.
+    for m in range(min(len(long_), (n // 2) // CHART_FOLD_SLOTS), 0, -1):
+        folds = sorted(long_[:m])
+        pieces, x = [], lo                # (start, end, folded) in time order
+        for a, b in folds:
+            if a > x:
+                pieces.append((x, a, False))
+            pieces.append((a, b, True))
+            x = b
+        if hi > x:
+            pieces.append((x, hi, False))
+        open_ = [(a, b) for a, b, f in pieces if not f]
+        rest = sum(b - a for a, b in open_)
+        room = max(len(open_), min(n - m * CHART_FOLD_SLOTS, math.ceil(rest / CHART_MIN_SLOT_S)))
+        if m * CHART_FOLD_SLOTS <= room:
+            break
+    else:
+        return None
+    # Each open stretch its share of the room, one slot at least, the leftover by the largest remainders.
+    share = [room * (b - a) / rest for a, b in open_]
+    count = [max(1, int(x)) for x in share]
+    while sum(count) > room:              # a slot given to a stretch short of one comes from the one then most over
+        count[min((i for i in range(len(open_)) if count[i] > 1), key=lambda i: share[i] - count[i])] -= 1
+    for i in sorted(range(len(open_)), key=lambda i: count[i] - share[i])[:room - sum(count)]:
+        count[i] += 1
+    edges, i = [], 0
+    for a, b, folded in pieces:
+        k = CHART_FOLD_SLOTS if folded else count[i]
+        i += not folded
+        edges += [a + (b - a) * j / k for j in range(k)]
+    return edges + [hi], folds
+
+
+def _chart_spans_in_slots(spans, axis):
+    """[(start, end, code)] laid flat on the slots: each slot gets the code covering most of it (on a tie the
+    one later in chart_params.STATES, as in an overlap), and None only where no span touches it."""
+    import chart_params as cp
+    rank = {s: i for i, s in enumerate(cp.STATES)}
+    n, edges = axis.n, axis.edges
+    cover = [dict() for _ in range(n)]
+    for a, b, code in spans:
+        k = max(0, bisect.bisect_right(edges, a) - 1)
+        while k < n:
+            s0 = edges[k]
+            if s0 >= b:
+                break
+            part = min(b, edges[k + 1]) - max(a, s0)
+            if part > 0:
+                cover[k][code] = cover[k].get(code, 0) + part
+            k += 1
+    return [max(c, key=lambda s: (c[s], rank.get(s, -1))) if c else None for c in cover]
+
+
+def _chart_runs(spans):
+    """(start, end) pairs as runs in time order, those that overlap or touch joined, and the runs' ends: the
+    first run to end after a time is a bisection away."""
+    runs = []
+    for a, b in sorted(spans):
+        if runs and a <= runs[-1][1]:
+            runs[-1][1] = max(runs[-1][1], b)
+        else:
+            runs.append([a, b])
+    return runs, [b for _, b in runs]
+
+
+def _chart_outside(a, b, runs, ends):
+    """The stretches of [a, b) outside `runs`, with their `ends` (_chart_runs), as (start, end) pairs in time
+    order. It starts from the first run to end after `a`: a gap costs the runs it crosses, not those before it."""
+    out, x, i = [], a, bisect.bisect_right(ends, a)
+    while i < len(runs) and runs[i][0] < b:
+        if runs[i][0] > x:
+            out.append((x, runs[i][0]))
+        x, i = runs[i][1], i + 1
+    if x < b:
+        out.append((x, b))
+    return out
+
+
+def _chart_flat(spans, start, end):
+    """Overlapping (start, end, state) laid flat between `start` and `end`: where two overlap, the one
+    later in chart_params.STATES wins; time no span covers is parked. One pass over the spans' ends, with
+    a count of the spans of each state open."""
+    import chart_params as cp
+    marks = sorted((x, d, cp.STATES.index(s)) for a, b, s in spans if a < end and b > start and a < b
+                   for x, d in ((max(a, start), 1), (min(b, end), -1)))
+    open_ = [0] * len(cp.STATES)
+    out, x = [], start
+
+    def lay(a, b):
+        state = cp.STATES[max((i for i, c in enumerate(open_) if c), default=0)]   # STATES[0] is parked
+        if out and out[-1][2] == state:
+            out[-1] = (out[-1][0], b, state)
+        else:
+            out.append((a, b, state))
+    for t, d, i in marks:
+        if t > x:
+            lay(x, t)
+            x = t
+        open_[i] += d
+    if end > x:
+        lay(x, end)
+    return out
+
+
+def stats_chart(vehicle_id: int, lo: datetime, hi: datetime, keys: list, strip_keys: list, buckets: int,
+                system: str, now: Optional[datetime] = None, fold: bool = False) -> dict:
+    """Everything the Charts tab draws for one car over [lo, hi): a line per parameter, the car's state
+    and the event strips on one axis of `buckets` slots (two places each), the time in each state, and
+    how much of the period fresh readings cover. With `fold`, the car's long stops take a few slots each, a
+    mark with no readings drawn in it, and its trips and charges the rest (_chart_fold); the totals and the
+    cover are in time all the same.
+
+    One walk over the period's rows on the (vehicle_id, recorded_at) index — never COALESCE(?, vehicle_id),
+    which without SQLite's statistics walks the whole table — and on either side of it to the readings
+    around it. It finds the readings (fresh frames: a car's clock newer than any before, or without one to
+    order frames by a row that differs from the one before), the stretches with no rows at all and those
+    where the car's clock stood still, each as long as it was, then cut to the period. A gap in a line is
+    readings further apart than 30 min or two slots, whichever is longer, so 90 days do not fall apart into
+    single strokes; a slow quantity is carried across it by a dashed line between the two real readings
+    around it."""
+    import chart_params as cp
+    now = now or datetime.now(timezone.utc)
+    lo, hi = lo.astimezone(timezone.utc), min(hi, now).astimezone(timezone.utc)   # as stored: compared as text
+    iso_lo, iso_hi = lo.isoformat(), hi.isoformat()
+    t_lo, t_hi = lo.timestamp(), hi.timestamp()
+    width = max(CHART_MIN_SLOT_S, (t_hi - t_lo) / max(1, buckets))
+    # `buckets` slots, fewer only of the least width: D / (D / buckets) can round to just above `buckets`.
+    n = max(1, min(buckets, math.ceil((t_hi - t_lo) / CHART_MIN_SLOT_S)))
+    params = [cp.BY_KEY[k] for k in keys]
+    pos = [p for p in params if not p.column.startswith("ha:")]
+    db = _get()
+    grace = _heartbeat_grace_s()
+
+    known, watched = chart_known_since(vehicle_id)
+    start = max(t_lo, known.timestamp()) if known else t_hi      # nothing to say before Mate knew the car
+    since = max(start, watched.timestamp()) if watched else start   # nor of a stop before it watched the car
+
+    # The car's state: what Mate recorded, the rest parked. Sessions as far as the fold's margin around the
+    # period: one ending just before it keeps its margin inside. No session began before Mate knew the car, so
+    # the margin is counted back from then, never from a period's start in year 1.
+    near_lo = datetime.fromtimestamp(start - CHART_FOLD_MARGIN_S, timezone.utc).isoformat() if known else iso_hi
+    near_hi = (hi + timedelta(seconds=CHART_FOLD_MARGIN_S)).isoformat()
+    spans, trips, charges_at, offline = [], [], [], []
+    for a, b, rec in db.execute(
+            "SELECT started_at, ended_at, reconstructed FROM trips WHERE vehicle_id = ? AND started_at < ? "
+            "AND COALESCE(ended_at, '9999') > ?", (vehicle_id, near_hi, near_lo)):
+        ta, tb = _utc(a), _utc(b) or now
+        if ta:
+            trips.append((ta.timestamp(), tb.timestamp()))
+            spans.append((ta.timestamp(), tb.timestamp(), "out_of_contact" if rec else "driving"))
+    for a, b, kind in db.execute(
+            "SELECT started_at, COALESCE(ended_at, closed_at), charge_type FROM charges WHERE vehicle_id = ? "
+            "AND started_at < ? AND COALESCE(ended_at, closed_at, '9999') > ?", (vehicle_id, near_hi, near_lo)):
+        ta, tb = _utc(a), _utc(b) or now
+        if ta:
+            charges_at.append((ta.timestamp(), tb.timestamp()))
+            spans.append((ta.timestamp(), tb.timestamp(),
+                          {"AC": "charging_ac", "DC": "charging_dc"}.get(kind, "charging")))
+    for a, b in db.execute("SELECT started_at, ended_at FROM offline_gaps WHERE vehicle_id = ? AND started_at < ? "
+                           "AND ended_at > ?", (vehicle_id, near_hi, near_lo)):
+        if _utc(a) and _utc(b):
+            offline.append((_utc(a).timestamp(), _utc(b).timestamp()))
+            spans.append((*offline[-1], "out_of_contact"))
+    charging, charge_ends = _chart_runs(charges_at)
+
+    folded = _chart_fold(t_lo, t_hi, trips + charges_at + offline, n, since) if fold else None
+    folds = folded[1] if folded else []
+    axis = _ChartAxis(folded[0] if folded else [t_lo + k * width for k in range(n + 1)], folds)
+    n = axis.n                                            # a fold of little time to share gives fewer slots
+    # A gap is readings further apart than two of the widest slots outside the folds, so that readings in
+    # neighbouring slots are never one.
+    gap_s = max(CHART_SILENT_S, 2 * max(b - a for k, (a, b) in enumerate(pairwise(axis.edges)) if axis.fold_of[k] is None))
+
+    cols = "".join(f", ({p.column}) AS c{i}" for i, p in enumerate(pos))
+    sql = (f"SELECT recorded_at, frame_ts, {', '.join(_CHART_IDENTITY)}{cols} FROM positions "
+           "WHERE vehicle_id = ? AND recorded_at {} ORDER BY recorded_at {}")
+
+    future_ms = gps_position.FUTURE_CLOCK_MS
+
+    def clock(frame, t):
+        """The car's clock (ms) of a row written at `t`, or None when it has none to order frames by: as for the
+        car's position (gps_position), none, not positive, or further ahead of Mate's than FUTURE_CLOCK_MS."""
+        return frame if frame is not None and 0 < frame <= t * 1000 + future_ms else None
+
+    def before_clock(frame):
+        """FUTURE_CLOCK_MS before the car's clock `frame`, as rows are stamped: no row written earlier has a newer one."""
+        return (datetime(1970, 1, 1, tzinfo=timezone.utc) + timedelta(milliseconds=frame - future_ms)).isoformat()
+
+    lines = {p.key: _ChartLine(axis, gap_s, p.slow, cp.decimals(p, system)) for p in params}
+
+    def read(r, t, k):
+        for i, p in enumerate(pos):
+            v = r[f"c{i}"]
+            lines[p.key].add(t, None if v is None else cp.convert(p, v, system), k)
+
+    def newest_before(iso, frame):
+        """The newest of the car's clocks in the rows before `iso` that the clock `frame` may be no newer than, or
+        None: a row written earlier than FUTURE_CLOCK_MS before `frame` has an older clock."""
+        rows = db.execute("SELECT recorded_at, frame_ts FROM positions WHERE vehicle_id = ? AND recorded_at >= ? "
+                          "AND recorded_at < ? AND frame_ts > 0", (vehicle_id, before_clock(frame), iso))
+        return max((f for a, f in rows if (rt := _utc(a)) and clock(f, rt.timestamp())), default=None)
+
+    # One walk over the rows, each fresh one straight onto the lines (a long period's are not held), to the first
+    # fresh row after the period whose car's clock is after it too. It begins at the last reading before the
+    # period. Going back from the period, that is a row without the car's clock that differs from the row before
+    # it: the newest clock before it is looked up only when a row with one comes (`seek`). Or, at a row with the
+    # car's clock, the walk begins FUTURE_CLOCK_MS before that clock: no row written earlier can be newer, and
+    # the newest frame comes after. What it finds without rows or a fresh frame is the car's history, cut to the
+    # period only after: a short period says of its time what a longer one does.
+    before = db.execute(sql.format("< ?", "DESC LIMIT 1"), (vehicle_id, iso_lo)).fetchone()
+    begin, seek, later = iso_lo, False, None
+    for p in db.execute(sql.format("< ?", "DESC"), (vehicle_id, iso_lo)):
+        pt = _utc(p["recorded_at"])
+        if pt is None:
+            continue
+        if later is not None and p[2:] != later[2:]:
+            break
+        if clock(p["frame_ts"], pt.timestamp()) is not None:
+            begin, later = before_clock(p["frame_ts"]), None
+            break
+        later = p
+    if later is not None:
+        begin, seek = later["recorded_at"], True
+    no_rows, silent = [], []
+    prev_t = known.timestamp() if known and not before else None     # from when Mate knew the car to its first row
+    prev_ident = fresh_at = newest = None
+    past = False
+    no_clock = None                    # a row of the period without the car's clock; the row before tells if none
+    for r in db.execute(sql.format(">= ?", ""), (vehicle_id, begin)):
+        rt = _utc(r["recorded_at"])
+        if rt is None:
+            continue
+        t = rt.timestamp()
+        if prev_t is not None and t - prev_t > grace:
+            no_rows.append((prev_t, t))
+        frame, ident = r["frame_ts"], r[2:]
+        if frame is not None and not 0 < frame <= t * 1000 + future_ms:
+            frame = None                                          # clock(), written out: a call a row slows a long period
+        at = t if frame is None else min(frame / 1000, t)        # on the car's own clock, never ahead of the row
+        # A frame is a reading when newer than every one before: not one served again, nor one Mate wrote again with
+        # a field changed after a command. Without the car's clock a row is one when it differs from the row before.
+        if frame is None:
+            new = ident != prev_ident
+        else:
+            if seek:
+                newest, seek = newest_before(begin, frame), False
+            new = newest is None or frame > newest
+            if new:
+                newest = frame
+        if t_lo <= t < t_hi:
+            no_clock = no_clock or frame is None
+        # Without the car's clock a repeat cannot be told from a reading the same as the last: the cover counts it.
+        if (new or frame is None) and (fresh_at is None or at > fresh_at):   # a late frame takes back no cover
+            if fresh_at is not None and at - fresh_at > CHART_SILENT_S:
+                silent.append((fresh_at, at))
+            fresh_at = at
+        prev_t, prev_ident = t, ident
+        if new and not past:
+            read(r, t, -1 if t < t_lo else axis.slot(t) if t < t_hi else n)
+            past = t >= t_hi           # the line's first reading after the period: its last
+        if past and fresh_at >= t_hi:  # and the car's clock past it too: a frame can come long after its time
+            break
+    else:                              # no fresh row after the period: the rows end, and nothing came since
+        now_t = now.timestamp()
+        if prev_t is not None and now_t - prev_t > grace:
+            no_rows.append((prev_t, now_t))
+        if fresh_at is not None and min(now_t, prev_t) - fresh_at > CHART_SILENT_S:
+            silent.append((fresh_at, min(now_t, prev_t + grace)))
+    if no_clock is None:
+        bt = _utc(before["recorded_at"]) if before is not None else None
+        no_clock = bt is not None and clock(before["frame_ts"], bt.timestamp()) is None
+    for p in params:
+        if p.column.startswith("ha:"):
+            q = "SELECT recorded_at, value FROM ha_samples WHERE vehicle_id = ? AND kind = ? AND recorded_at "
+            line, kind = lines[p.key], p.column[3:]
+            for sql_end, args, k in (("< ? ORDER BY recorded_at DESC LIMIT 1", (iso_lo,), -1),
+                                     (">= ? AND recorded_at < ? ORDER BY recorded_at", (iso_lo, iso_hi), None),
+                                     (">= ? ORDER BY recorded_at LIMIT 1", (iso_hi,), n)):
+                for a, v in db.execute(q + sql_end, (vehicle_id, kind, *args)):
+                    t = _utc(a).timestamp()
+                    line.add(t, cp.convert(p, v, system), axis.slot(t) if k is None else k)
+    lines = {key: line.done() for key, line in lines.items()}
+
+    in_trip, trip_ends = _chart_runs(trips)
+
+    def by_trips(a, b, outside):
+        x, i = a, bisect.bisect_right(trip_ends, a)
+        while x < b and i < len(in_trip) and in_trip[i][0] < b:
+            ta, tb = in_trip[i]
+            if ta > x:
+                spans.append((x, ta, outside))
+            spans.append((max(x, ta), min(tb, b), "silent"))
+            x, i = min(tb, b), i + 1
+        if x < b:
+            spans.append((x, b, outside))
+    try:
+        keep = int(get_setting("positions_retention_days", "0") or 0)
+    except ValueError:
+        keep = 0
+    edge = None
+    if keep > 0:
+        edge = now.timestamp() - keep * 86400
+        # As prune_positions: the car's open trip keeps its rows from its start.
+        open_since = _utc(db.execute("SELECT MIN(started_at) FROM trips WHERE vehicle_id = ? AND ended_at IS NULL",
+                                     (vehicle_id,)).fetchone()[0])
+        if open_since:
+            edge = min(edge, open_since.timestamp())
+    # No rows older than the retention keeps them were removed: nothing is said of the car then, asleep or
+    # silent, but what Mate keeps of it, the trips and charges that show through.
+    gone = [(a, min(b, edge)) for a, b in no_rows if edge is not None and a < edge]
+    gone_ends = [b for _a, b in gone]
+    # Silence is the car's in a trip; out of one it sleeps.
+    for a, b in silent:
+        for x, y in _chart_outside(a, b, gone, gone_ends):
+            by_trips(x, y, "asleep")
+    # No rows while driving is the car's silence too: the poller writes no row for a repeated frame then. A
+    # charge Mate knows of shows through them as through its sleep: that nothing came is the cover's to say.
+    for a, b in no_rows:
+        for x, y in _chart_outside(a, b, charging, charge_ends):
+            if edge is not None and x < edge:
+                spans.append((x, min(y, edge), "removed"))
+                x = edge
+            if x < y:
+                by_trips(x, y, "no_readings")
+    flat = _chart_flat(spans, start, t_hi) if start < t_hi else []
+    totals = {}
+    for a, b, s in flat:
+        totals[s] = totals.get(s, 0) + (b - a)
+    states = _chart_spans_in_slots(flat, axis)
+
+    # Why there were no readings, while poll_log still knows (it keeps a week).
+    reasons = {}
+    gaps = [(a, b) for a, b, s in flat if s == "no_readings"]
+    if gaps:
+        oldest = db.execute("SELECT MIN(at) FROM poll_log").fetchone()[0]
+        oldest = _utc(oldest).timestamp() if oldest else None
+        polls = sorted((_utc(a).timestamp(), o) for a, o in db.execute(
+            "SELECT at, outcome FROM poll_log WHERE kind = 'poll' AND vehicle_id = ? AND at >= ? AND at < ?",
+            (vehicle_id, datetime.fromtimestamp(gaps[0][0], timezone.utc).isoformat(),
+             datetime.fromtimestamp(gaps[-1][1], timezone.utc).isoformat())))
+        poll_at = [t for t, _ in polls]
+        for a, b in gaps:                   # each gap the polls inside it, not all of them
+            seen = {o for _, o in polls[bisect.bisect_right(poll_at, a):bisect.bisect_left(poll_at, b)]}
+            why = ("unknown" if oldest is None or a < oldest else "refused" if "refused" in seen
+                   else "failed" if "failed" in seen else "not_running" if not seen else "unknown")
+            reasons[why] = reasons.get(why, 0) + (b - a)
+
+    # An event's start and end are the rows of its kind next to each other in the order they were written, as
+    # on the Events page (a stepped host clock can put an end before its start); each is then where the car's
+    # clock puts it, never after Mate wrote it (a reading too is never ahead of its row), Mate's time when the
+    # frame had no clock, and the pair is in the period when it overlaps it.
+    strips = {}
+    for s in (cp.STRIP_BY_KEY[k] for k in strip_keys):
+        on = []
+        for kind in s.kinds:
+            began = None
+            for r in _event_rows(db, vehicle_id, (kind,), lo, hi):      # the period's, not the kind's history
+                state, wrote, frame = r["state"], _utc(r["at"]), r["frame_ts"]
+                ts = wrote.timestamp() if wrote else None
+                if (frame or 0) > 0:
+                    ts = frame / 1000 if ts is None else min(frame / 1000, ts)
+                if ts is None:
+                    continue
+                if state:
+                    began = ts
+                elif began is not None:
+                    if began < t_hi and ts > t_lo:
+                        on.append((began, ts, 1))
+                    began = None
+            if began is not None and began < t_hi:
+                on.append((began, t_hi, 1))
+        slots = _chart_spans_in_slots(on, axis)          # one code: any touch, so a minute shows in 90 days
+        strips[s.key] = [1 if x else None for k in range(n) for x in (slots[k], slots[k])]
+
+    # What fresh readings cover is the time between them, whatever the car was doing: a charge the car
+    # said nothing through is on the strip as Mate recorded it, and not covered.
+    period, lost, x = t_hi - start, 0.0, start
+    for a, b in sorted([*silent, *no_rows, *((a, b) for a, b, s in spans if s in ("out_of_contact", "removed"))]):
+        a, b = max(a, x), min(b, t_hi)
+        if b > a:
+            lost, x = lost + (b - a), b
+    return {
+        "times": [int(axis.at(i) * 1000) for i in range(2 * n)], "lines": lines, "folds": folds,
+        "fold_of": [x for x in axis.fold_of for _ in (0, 1)],
+        "states": [x for k in range(n) for x in (states[k], states[k])],
+        "strips": strips, "totals": totals, "reasons": reasons, "no_clock": no_clock,
+        "coverage": (period - lost) / period if period > 0 else 0.0,
+        "lo": t_lo, "hi": t_hi, "start": start,
+    }
+
+
 def get_charge_power_curve(charge_id: int) -> dict:
     """Per-sample readings of one session, for the chart under the charge: the charging power and
     the SoC, and beside them what the car said at each poll — the coldest cell's temperature, the
@@ -12440,10 +13009,43 @@ def _event_row(source, item_id, kind, on, at, lat=None, lon=None, start=None, op
             "lat": lat, "lon": lon, "start": start, "end": None, "open": open, **more}
 
 
+_EVENT_COLUMNS = ("id, vehicle_id, kind, at, frame_ts, state, latitude, longitude, soc, odometer_km, inside_temp,"
+                  " climate_target_temp, outside_temp")
+_EVENT_MARGIN = timedelta(days=1)      # how far a row's car clock is looked for from when Mate wrote it
+
+
+def _event_rows(db, vehicle_id, kinds, start: datetime | None, end: datetime) -> list:
+    """The `events` rows of these kinds that a view of [start, end) needs, in the order they were written
+    (by id), without reading a kind's whole history. Per car and kind: from the first to the last written
+    (a stepped host clock puts a row out of time order) among the rows of _EVENT_MARGIN before `start` to
+    _EVENT_MARGIN after `end` and the last one before them, which says what held as the period began; with
+    the row written before those and the end written after them, their pairs. With no `start`, the whole
+    history."""
+    if start is None:
+        return [r for r in db.execute(f"SELECT {_EVENT_COLUMNS} FROM events WHERE vehicle_id = COALESCE(?, vehicle_id) "
+                                      "ORDER BY id", (vehicle_id,)) if r["kind"] in kinds]
+    cars = [vehicle_id] if vehicle_id is not None else [r[0] for r in db.execute("SELECT id FROM vehicles")]
+    lo, hi = (start - _EVENT_MARGIN).astimezone(timezone.utc).isoformat(), (end + _EVENT_MARGIN).astimezone(timezone.utc).isoformat()
+    of = f"SELECT {_EVENT_COLUMNS} FROM events WHERE vehicle_id = ? AND kind = ? AND "
+    out = []
+    for key in ((car, kind) for car in cars for kind in kinds):
+        ids = [i for i in db.execute(
+            "SELECT MIN(id), MAX(id), (SELECT id FROM events WHERE vehicle_id = ?1 AND kind = ?2 AND at < ?3 "
+            "ORDER BY at DESC LIMIT 1) FROM events WHERE vehicle_id = ?1 AND kind = ?2 AND at >= ?3 AND at <= ?4",
+            (*key, lo, hi)).fetchone() if i is not None]
+        if not ids:
+            continue
+        first, last = min(ids), max(ids)
+        out += db.execute(of + "id < ? ORDER BY id DESC LIMIT 1", (*key, first)).fetchall()
+        out += db.execute(of + "id BETWEEN ? AND ? ORDER BY id", (*key, first, last)).fetchall()
+        out += [r for r in db.execute(of + "id > ? ORDER BY id LIMIT 1", (*key, last)) if not r["state"]]
+    return sorted(out, key=lambda r: r["id"])
+
+
 def _signal_moments(db, vehicle_id, kinds: set, start: datetime | None, end: datetime) -> list[dict]:
     """The transitions of the selected signal kinds in [start, end) by the car's clock, each end
     with its start and each start with its end: the neighbouring row of its car and kind IN ID
-    ORDER, the order they were written, read from the whole history — a stepped host clock can put
+    ORDER, the order they were written (_event_rows) — a stepped host clock can put
     the end before the start in time, and they are still a pair. The poller writes a kind's rows
     alternating 1, 0, 1…, so a start left without an end is the state the car is in. A level kind
     is a moment on its own, with the level it reached and no pair."""
@@ -12456,12 +13058,7 @@ def _signal_moments(db, vehicle_id, kinds: set, start: datetime | None, end: dat
                           target_temp=r["climate_target_temp"], outside_temp=r["outside_temp"])
     began: dict = {}                     # (car, kind) → (its open start's row, its time, its row on the list or None)
     out = []
-    for r in db.execute(
-            "SELECT id, vehicle_id, kind, at, frame_ts, state, latitude, longitude, soc, odometer_km, inside_temp,"
-            " climate_target_temp, outside_temp FROM events WHERE vehicle_id = COALESCE(?, vehicle_id)"
-            " ORDER BY id", (vehicle_id,)):
-        if r["kind"] not in kinds:
-            continue
+    for r in _event_rows(db, vehicle_id, kinds, start, end):
         ms = r["frame_ts"] or _utc(r["at"]).timestamp() * 1000
         key, shown = (r["vehicle_id"], r["kind"]), lo <= ms < hi
         if r["kind"] in EVENT_LEVEL_KINDS:

@@ -14,7 +14,7 @@ import re
 import pytest
 
 PAGES = ("web/templates/trip_detail.html", "web/templates/reev.html",
-         "web/templates/statistics.html")
+         "web/templates/partials/statistics/_reev_measured.html")
 
 
 @pytest.mark.parametrize("page", PAGES)

@@ -1,0 +1,6 @@
+{% if not demo %}
+<!-- The car's 6-week consumption trend and rank (live cloud data; hidden in demo) -->
+<div class="card mb-6" hx-get="api/consumption-rank" hx-trigger="load" hx-swap="innerHTML">
+  <div class="text-center py-4 text-slate-500 text-sm">{{ t('loading') }}…</div>
+</div>
+{% endif %}
