@@ -9582,6 +9582,34 @@ def open_charge() -> dict | None:
     return d
 
 
+_PACE_WINDOW_S = 1800     # the last stretch of a charge its pace is measured over
+_PACE_MIN_RISE = 0.5      # % of the battery: a smaller rise is too little to measure a pace on
+
+
+def charge_pace() -> Optional[dict]:
+    """How fast the charge in progress fills the battery, measured between the first and the last reading of
+    its last _PACE_WINDOW_S: {"pct_h": % per hour, "km_h": km of range per hour, None unless the range rose}.
+    None while the level has risen by less than _PACE_MIN_RISE over them."""
+    db = _get()
+    ch = db.execute(
+        "SELECT vehicle_id, started_at FROM charges WHERE ended_at IS NULL "
+        "AND vehicle_id = COALESCE(?, vehicle_id) ORDER BY id DESC LIMIT 1", (_current_vehicle_id(),)).fetchone()
+    if not ch:
+        return None
+    since = (datetime.now(timezone.utc) - timedelta(seconds=_PACE_WINDOW_S)).isoformat()
+    rows = db.execute(
+        "SELECT recorded_at, soc, range_km FROM positions WHERE vehicle_id = ? AND recorded_at >= ? "
+        "AND soc IS NOT NULL ORDER BY recorded_at", (ch["vehicle_id"], max(since, ch["started_at"]))).fetchall()
+    if len(rows) < 2:
+        return None
+    first, last = rows[0], rows[-1]
+    hours = ((_iso_epoch(last["recorded_at"]) or 0) - (_iso_epoch(first["recorded_at"]) or 0)) / 3600
+    if hours <= 0 or last["soc"] - first["soc"] < _PACE_MIN_RISE:
+        return None
+    km = last["range_km"] - first["range_km"] if None not in (first["range_km"], last["range_km"]) else 0
+    return {"pct_h": (last["soc"] - first["soc"]) / hours, "km_h": km / hours if km > 0 else None}
+
+
 def open_trip() -> dict | None:
     """The trip in progress (ended_at IS NULL): its id, local start, start SoC and odometer, and the readings
     so far as its trip page draws them (_trip_points), or None."""
