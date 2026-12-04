@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.7.1:** the Overview's Last charge card says when the charge was ([#521](https://github.com/ProtossBlaster/leapmotor-mate/pull/521), @arekm).
-See [release notes and upgrade impact](docs/releases/v5.7.1.md).
+**v5.8.0:** Statistics in tabs, and a Charts tab: any of the car's readings over any period ([#519](https://github.com/ProtossBlaster/leapmotor-mate/pull/519), @arekm).
+See [release notes and upgrade impact](docs/releases/v5.8.0.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.7.1:** la card Ultima ricarica della Panoramica dice quando è stata la ricarica ([#521](https://github.com/ProtossBlaster/leapmotor-mate/pull/521), @arekm).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.7.1.md#italiano).
+**v5.8.0:** Statistiche a schede, e una scheda Grafici: qualsiasi lettura dell'auto su qualsiasi periodo ([#519](https://github.com/ProtossBlaster/leapmotor-mate/pull/519), @arekm).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.8.0.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

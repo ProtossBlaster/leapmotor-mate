@@ -1,8 +1,13 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.7.1 · **Sprache:** Deutsch
+> **Mate-Version:** v5.8.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.7.1
+## Neu in Version 5.8.0
+
+- **Statistik** (#519, @arekm): Die Seite ist in Reiter geteilt, jeder unter seiner eigenen Adresse: *Summen*, *Verbrauch*, *Energie*, *Monate*, *Diagramme*. *Diagramme* zeichnet beliebige Messwerte des Autos über bis zu 90 Tage, mit einem Streifen, was das Auto tat, Streifen gewählter Ereignisse und sechs fertigen Ansichten (*Verlust im Stand*, *Laden*, *Reifendruck*, *Innenraum*, *Fahren*, *Sicherheit*). *Monate* öffnet den neuesten Monat, wenn er zum ersten Mal gezeigt wird.
+- **Ereignisse** (#519): Die Seite liest nur die Ereignisse um ihren Zeitraum: dieselben Zeilen, schneller gelesen.
+
+### Neu in Version 5.7.1
 
 - **Übersicht** (#521, @arekm): Die Karte *Letzter Ladevorgang* beginnt mit dem Tag und den Uhrzeiten der Ladung, „03 Dez 2026“ und „21:10 → 04 Dez 05:40“, wie ihre Zeile unter *Ladevorgänge* sie zeigt.
 
@@ -1895,6 +1900,8 @@ auf dem „durchschnittlichen" Energiepreis in der Batterie zum Zeitpunkt der Fa
 > Nachkommastellen**, damit auf dem Bildschirm nichts gerundet wird.
 
 ### Statistik
+**Reiter und Diagramme 🆕** (5.8.0) — Die Statistik ist in Reiter geteilt: *Summen* (die Werte unten), *Verbrauch* (die Sechs-Wochen-Werte des Autos, das Diagramm gegen die Außentemperatur, der Trend aus der Cloud), *Energie* (die Summen des Autos aus der Cloud; nicht in der Demo), *Monate* und *Diagramme*. *Diagramme* zeichnet beliebige Messwerte des Autos über einen gewählten Zeitraum (*24 Stunden* bis *90 Tage*, ◀ ▶ zum Verschieben, − + für die Länge, oder von–bis; höchstens 90 Tage). Jede Größe hat ihr Band; darüber zeigt ein Streifen, was das Auto tat (geparkt, schlafend, fahrend, ladend, keine Messungen…); darunter Streifen der gewählten Ereignisse. Gezeichnet werden nur frische Messungen, jede Spalte behält ihren niedrigsten und höchsten Wert, nichts wird gemittelt; Messungen mehr als 30 Minuten auseinander lassen eine Lücke, die bei langsamen Größen eine blasse gestrichelte Linie überbrückt. *Standzeiten einklappen* verkürzt lange Standzeiten auf eine gestrichelte Linie: die Zeitachse ist dann nicht mehr gleichmäßig. Unter dem Diagramm: die Zeit in jedem Zustand und wie viel des Zeitraums frische Messungen abdecken.
+
 **(Menü: Statistik)** — Ihre Durchschnitte und Summen über die Zeit: **Strecke der erfassten
 Fahrten** 🆕 (früher *Gesamtstrecke*, war aber immer schon die Summe der abgeschlossenen Fahrten —
 nicht der Kilometerzähler des Autos) und Anzahl der Fahrten,

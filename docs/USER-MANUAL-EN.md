@@ -1,8 +1,13 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.7.1 · **Language:** English
+> **Mate version:** v5.8.0 · **Language:** English
 
-## New in 5.7.1
+## New in 5.8.0
+
+- **Statistics** (#519, @arekm): the page is split into tabs, each at its own address: *Totals*, *Consumption*, *Energy*, *Months*, *Charts*. *Charts* draws any of the car's readings over up to 90 days, with a strip of what the car was doing and strips of chosen events, and six ready-made views (*Parked drain*, *Charging*, *Tyre pressure*, *Cabin*, *Driving*, *Security*). *Months* opens the newest month the first time it is shown.
+- **Events** (#519): the page reads only the events around its period: same rows, read faster.
+
+### New in 5.7.1
 
 - **Overview** (#521, @arekm): the *Last charge* card starts with the charge's day and times, "03 Dec 2026" and "21:10 → 04 Dec 05:40", as its row on *Charges* says them.
 
@@ -1770,6 +1775,8 @@ The **Home** price is the one that feeds the cost of home charges and, in turn, 
 > rounded on screen.
 
 ### Statistics
+**Tabs and Charts 🆕** (5.8.0) — Statistics is split into tabs: *Totals* (the figures below), *Consumption* (the car's six-week figures, the chart against outside temperature, the cloud trend), *Energy* (the car's totals from the cloud; not in the demo), *Months* and *Charts*. *Charts* draws any of the car's readings over a period you pick (*24 hours* to *90 days*, ◀ ▶ to move, − + to change the length, or from–to; 90 days at most). Each quantity has its band; above, a strip says what the car was doing (parked, asleep, driving, charging, no readings…); below, strips of the events you choose. Only fresh readings are drawn, each column keeps its lowest and highest, nothing is averaged; readings more than 30 minutes apart leave a gap, crossed by a faint dashed line for slow quantities. *Fold stops* shrinks the long stops to a dashed rule: the time axis is then no longer even. Under the chart: the time in each state and how much of the period fresh readings cover.
+
 **(menu: Statistics)** — Your averages and totals over time: **distance of recorded trips** 🆕 (it
 used to read *total distance*, but it has always been the sum of the finished trips — not the car's
 odometer) and number of trips,

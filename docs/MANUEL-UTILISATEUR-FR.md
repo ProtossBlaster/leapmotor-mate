@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.7.1 · **Langue :** Français
+> **Version de Mate :** v5.8.0 · **Langue :** Français
 
-## Nouveautés de la version 5.7.1
+## Nouveautés de la version 5.8.0
+
+- **Statistiques** (#519, @arekm) : la page est divisée en onglets, chacun à sa propre adresse : *Totaux*, *Consommation*, *Énergie*, *Mois*, *Graphiques*. *Graphiques* trace n'importe quel relevé de la voiture sur jusqu'à 90 jours, avec une bande de ce que faisait la voiture, des bandes d'événements choisis et six vues prêtes (*Perte à l'arrêt*, *Recharge*, *Pression des pneus*, *Habitacle*, *Conduite*, *Sécurité*). *Mois* ouvre le mois le plus récent la première fois qu'il est affiché.
+- **Événements** (#519) : la page ne lit que les événements autour de sa période : mêmes lignes, lues plus vite.
+
+### Nouveautés de la version 5.7.1
 
 - **Aperçu** (#521, @arekm) : la carte *Dernière recharge* commence par le jour et les heures de la recharge, « 03 déc 2026 » et « 21:10 → 04 déc 05:40 », comme sa ligne dans *Recharges* les indique.
 
@@ -1918,6 +1923,8 @@ trajets (calculé sur le prix « moyen » de l'énergie en batterie au moment du
 > affiche désormais **au moins deux décimales**, pour que rien ne soit arrondi à l'écran.
 
 ### Statistiques
+**Onglets et Graphiques 🆕** (5.8.0) — Les Statistiques sont divisées en onglets : *Totaux* (les chiffres ci-dessous), *Consommation* (les chiffres de six semaines de la voiture, le graphique selon la température extérieure, la tendance du cloud), *Énergie* (les totaux de la voiture depuis le cloud ; absent de la démo), *Mois* et *Graphiques*. *Graphiques* trace n'importe quel relevé de la voiture sur la période choisie (de *24 heures* à *90 jours*, ◀ ▶ pour se déplacer, − + pour changer la durée, ou du–au ; 90 jours au plus). Chaque grandeur a sa bande ; au-dessus, une bande dit ce que faisait la voiture (garée, endormie, en conduite, en recharge, sans relevés…) ; au-dessous, les bandes des événements choisis. Seuls les relevés frais sont tracés, chaque colonne garde le plus bas et le plus haut, rien n'est moyenné ; des relevés espacés de plus de 30 minutes laissent un vide, traversé par une ligne pointillée pâle pour les grandeurs lentes. *Replier les arrêts* réduit les longs arrêts à un trait pointillé : l'axe du temps n'est alors plus régulier. Sous le graphique : le temps dans chaque état et la part de la période couverte par des relevés frais.
+
 **(menu : Statistiques)** — Vos moyennes et totaux dans le temps : **distance des trajets
 enregistrés** 🆕 (elle s'appelait *distance totale*, mais c'était toujours la somme des trajets
 terminés — pas le compteur de la voiture) et nombre de trajets,

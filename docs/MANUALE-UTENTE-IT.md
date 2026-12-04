@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.7.1 · **Lingua:** Italiano
+> **Versione di Mate:** v5.8.0 · **Lingua:** Italiano
 
-## Novità della 5.7.1
+## Novità della 5.8.0
+
+- **Statistiche** (#519, @arekm): la pagina è divisa in schede, ognuna al suo indirizzo: *Totali*, *Consumi*, *Energia*, *Mesi*, *Grafici*. *Grafici* disegna qualsiasi lettura dell'auto su un periodo fino a 90 giorni, con una striscia di cosa faceva l'auto e le strisce degli eventi scelti, e sei viste pronte (*Consumo da fermo*, *Ricarica*, *Pressione gomme*, *Abitacolo*, *Guida*, *Sicurezza*). *Mesi* apre il mese più recente la prima volta che lo mostra.
+- **Eventi** (#519): la pagina legge solo gli eventi intorno al suo periodo: stesse righe, lette più in fretta.
+
+### Novità della 5.7.1
 
 - **Panoramica** (#521, @arekm): la card *Ultima ricarica* comincia con il giorno e gli orari della ricarica, «03 dic 2026» e «21:10 → 04 dic 05:40», come li dice la sua riga in *Ricariche*.
 
@@ -1853,6 +1858,8 @@ costo dei viaggi (calcolato sul prezzo "medio" dell'energia in batteria al momen
 > arrotondato a schermo.
 
 ### Statistiche
+**Schede e Grafici 🆕** (5.8.0) — Le Statistiche sono divise in schede: *Totali* (i dati qui sotto), *Consumi* (i dati delle sei settimane dell'auto, il grafico contro la temperatura esterna, l'andamento dal cloud), *Energia* (i totali dell'auto dal cloud; non c'è nella demo), *Mesi* e *Grafici*. *Grafici* disegna qualsiasi lettura dell'auto sul periodo che scegli (da *24 ore* a *90 giorni*, ◀ ▶ per spostarsi, − + per cambiare la durata, oppure da–a; al massimo 90 giorni). Ogni grandezza ha la sua fascia; sopra, una striscia dice cosa faceva l'auto (ferma, addormentata, in guida, in ricarica, senza letture…); sotto, le strisce degli eventi che scegli. Si disegnano solo letture fresche, ogni colonna tiene la più bassa e la più alta, niente medie; letture a più di 30 minuti l'una dall'altra lasciano un vuoto, attraversato da una linea tratteggiata tenue per le grandezze lente. *Comprimi le soste* riduce le soste lunghe a una riga tratteggiata: l'asse del tempo allora non è più regolare. Sotto il grafico: il tempo in ogni stato e quanto del periodo coprono le letture fresche.
+
 **(menu: Statistiche)** — Le tue medie e i totali nel tempo: **distanza dei viaggi registrati** 🆕
 (si chiamava *distanza totale*, ma è sempre stata la somma dei viaggi conclusi — non il
 contachilometri dell'auto) e numero di viaggi,

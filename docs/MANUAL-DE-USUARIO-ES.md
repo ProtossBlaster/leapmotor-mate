@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.7.1 · **Idioma:** Español
+> **Versión de Mate:** v5.8.0 · **Idioma:** Español
 
-## Novedades de la versión 5.7.1
+## Novedades de la versión 5.8.0
+
+- **Estadísticas** (#519, @arekm): la página se divide en pestañas, cada una en su propia dirección: *Totales*, *Consumo*, *Energía*, *Meses*, *Gráficos*. *Gráficos* dibuja cualquier lectura del coche en hasta 90 días, con una franja de lo que hacía el coche, franjas de eventos elegidos y seis vistas listas (*Consumo aparcado*, *Carga*, *Presión de los neumáticos*, *Habitáculo*, *Conducción*, *Seguridad*). *Meses* abre el mes más reciente la primera vez que se muestra.
+- **Eventos** (#519): la página lee solo los eventos alrededor de su periodo: las mismas filas, leídas más rápido.
+
+### Novedades de la versión 5.7.1
 
 - **Resumen** (#521, @arekm): la tarjeta *Última carga* empieza con el día y las horas de la carga, «03 dic 2026» y «21:10 → 04 dic 05:40», como los dice su fila en *Cargas*.
 
@@ -1870,6 +1875,8 @@ del trayecto).
 > decimales**, de modo que nada se redondea en pantalla.
 
 ### Estadísticas
+**Pestañas y Gráficos 🆕** (5.8.0) — Las Estadísticas se dividen en pestañas: *Totales* (las cifras de abajo), *Consumo* (las cifras de seis semanas del coche, el gráfico frente a la temperatura exterior, la tendencia de la nube), *Energía* (los totales del coche desde la nube; no está en la demo), *Meses* y *Gráficos*. *Gráficos* dibuja cualquier lectura del coche en el periodo que elijas (de *24 horas* a *90 días*, ◀ ▶ para moverse, − + para cambiar la duración, o desde–hasta; 90 días como máximo). Cada magnitud tiene su banda; encima, una franja dice qué hacía el coche (aparcado, dormido, conduciendo, cargando, sin lecturas…); debajo, las franjas de los eventos que elijas. Solo se dibujan lecturas recientes, cada columna guarda la más baja y la más alta, nada se promedia; lecturas separadas más de 30 minutos dejan un hueco, cruzado por una línea discontinua tenue en las magnitudes lentas. *Plegar paradas* reduce las paradas largas a una raya discontinua: el eje del tiempo deja entonces de ser regular. Bajo el gráfico: el tiempo en cada estado y cuánto del periodo cubren las lecturas recientes.
+
 **(menú: Estadísticas)** — Tus medias y tus totales a lo largo del tiempo: **distancia de los
 trayectos registrados** 🆕 (antes ponía *distancia total*, pero siempre ha sido la suma de los
 trayectos terminados — no el cuentakilómetros del coche) y número de trayectos, **distancia media por

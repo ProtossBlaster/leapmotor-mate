@@ -56,6 +56,9 @@ def _install(tmp_path, monkeypatch):
     monkeypatch.setattr(main.db_reader, "DB_PATH", path)
     main._car_image_memo.clear()
     main._car_pic_boot_refresh = False
+    # A download that failed in an earlier test of this process (a browser test opening the Overview
+    # offline) leaves its back-off running: no download would be tried here, and the picture is empty.
+    monkeypatch.setattr(main, "_car_pic_retry_after", 0.0)
 
     def _pkg_for_the_selected_car():
         v, _ = db_reader.get_vehicle()
