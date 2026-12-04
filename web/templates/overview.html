@@ -76,6 +76,13 @@
     </div>
     {% if last_charge %}
     <div class="space-y-3">
+      {# When it was, as its row on Charges says it; a charge with no end Mate can read has only its start. #}
+      {% if last_charge.date_label %}
+      <div class="flex flex-wrap justify-between gap-x-3 text-sm">
+        <span class="text-slate-400 whitespace-nowrap">{{ last_charge.date_label }}</span>
+        <span class="text-white whitespace-nowrap ml-auto">{{ last_charge.started_at[11:16] }}{% if last_charge.end_reads and last_charge.ended_at != last_charge.started_at %} → {{ last_charge.ended_at|end_time(last_charge.started_at) }}{% endif %}</span>
+      </div>
+      {% endif %}
       {# The same figure the charge card leads with, and the same second line under it — decided
          in db_reader.charge_energy_view for both. It used to say the battery figure alone, beside
          a cost computed on the wallbox counter: a €/kWh that exists on no other screen. #}

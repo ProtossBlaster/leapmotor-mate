@@ -839,6 +839,10 @@ async def overview(request: Request):
         dt = db_reader._local_dt(tr.get("started_at"))
         tr["date_label"] = i18n.fmt_day_month_year(lang, dt) if dt else None
     charges = db_reader.get_charges(limit=1)
+    for ch in charges:          # its day, when the stored start is a date Mate can read
+        dt = db_reader._local_dt(ch.get("started_at"))
+        ch["date_label"] = i18n.fmt_day_month_year(lang, dt) if dt else None
+        ch["end_reads"] = db_reader._local_dt(ch.get("ended_at")) is not None
     t = i18n.get_t(lang)
     return templates.TemplateResponse(request, "overview.html", _ctx(
         page="overview", vehicle=vehicle, settings=settings,
