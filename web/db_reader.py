@@ -12041,10 +12041,11 @@ def get_todays_track() -> dict:
     Drawn while under way, and once ended only if its last reading is from today in the owner's
     timezone — by recorded_at, the host's clock, since trips.ended_at can be the car's.
 
-    {"key", "segments"}; the key changes with the points, so a map that has drawn them can be told
-    they are unchanged. {"key": None, "segments": []} when there is nothing to draw — also when the
+    {"key", "segments", "live"}; the key changes with the points, so a map that has drawn them can be
+    told they are unchanged. `live` is whether the trip is still under way (the Map draws only that one,
+    D#518). {"key": None, "segments": [], "live": False} when there is nothing to draw — also when the
     newest trip has no readings, joined or not: an older line would end somewhere the car is not."""
-    nothing = {"key": None, "segments": []}
+    nothing = {"key": None, "segments": [], "live": False}
     db = _get()
     newest = db.execute("SELECT id, ended_at FROM trips WHERE vehicle_id = COALESCE(?, vehicle_id) "
                         "ORDER BY started_at DESC, id DESC LIMIT 1", (_current_vehicle_id(),)).fetchone()
@@ -12062,7 +12063,7 @@ def get_todays_track() -> dict:
     # Points are only appended and the filter only ever changes the last run, so a changed line has
     # another count or another last point.
     return {"key": f"{seg_ids[0]}:{len(points)}:{points[-1]['recorded_at']}",
-            "segments": _split_track_gaps(points)}
+            "segments": _split_track_gaps(points), "live": newest["ended_at"] is None}
 
 
 def get_frequent_places(min_visits: int = 2, top_n: int = 15) -> list[dict]:

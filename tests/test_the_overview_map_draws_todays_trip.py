@@ -52,7 +52,7 @@ def _track(client, have=None):
     return r.json()["track"]
 
 
-NOTHING = {"key": None, "segments": []}
+NOTHING = {"key": None, "segments": [], "live": False}
 
 
 def test_a_trip_under_way_is_drawn_and_each_new_point_moves_it_on(mate):
@@ -155,7 +155,7 @@ def test_a_map_that_has_the_line_is_told_only_that_it_is_unchanged(mate):
     _trip(pdb, 1, NOON)
     _points(pdb, 1, NOON, 5)
     full = _track(client)
-    assert _track(client, have=full["key"]) == {"key": full["key"], "segments": None}
+    assert _track(client, have=full["key"]) == {"key": full["key"], "segments": None, "live": full["live"]}
     assert _track(client, have="1:4:an older one") == full
     _points(pdb, 1, NOON, 1, first=5)
     assert _track(client, have=full["key"])["segments"] == [{"points": _line(6), "gap": False}]

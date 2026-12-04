@@ -123,12 +123,20 @@
         className: '', iconSize: [14, 14], iconAnchor: [7, 7]
       });
       let marker = null, refreshS = null, timer = null, busy = false, trackKey = null;
+      // The trip in progress (D#518), red as one trip is drawn everywhere, over the blue routes. It
+      // belongs to the car: the box that hides the car hides it, and stops the poll that grows it.
+      const live = L.layerGroup().addTo(carLayer);
 
       function show(pos) {
         if (pos === null || typeof pos !== 'object') return;
         const s = Number(pos.refresh_s);
         if (Number.isInteger(s) && s > 0 && s * 1000 <= MAX_TIMER_MS) refreshS = s;
-        if (pos.track && typeof pos.track === 'object') trackKey = pos.track.key;
+        if (pos.track && typeof pos.track === 'object') {
+          trackKey = pos.track.key;
+          // Points come only when the line changed; `live` comes every time, so an ended trip goes.
+          if (!pos.track.live) live.clearLayers();
+          else if (Array.isArray(pos.track.segments)) { live.clearLayers(); tripTrack(pos.track.segments).addTo(live); }
+        }
         if (pos.lat === null || pos.lon === null) {
           if (marker) { marker.remove(); marker = null; }
           if (when()) when().textContent = '';
