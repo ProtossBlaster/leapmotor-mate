@@ -1,8 +1,12 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.7.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.7.1 · **Sprache:** Deutsch
 
-## Neu in Version 5.7.0
+## Neu in Version 5.7.1
+
+- **Übersicht** (#521, @arekm): Die Karte *Letzter Ladevorgang* beginnt mit dem Tag und den Uhrzeiten der Ladung, „03 Dez 2026“ und „21:10 → 04 Dez 05:40“, wie ihre Zeile unter *Ladevorgänge* sie zeigt.
+
+### Neu in Version 5.7.0
 
 - **Karte** (D#518, @Kejanj): Während das Auto fährt, zeichnet die Kartenseite die laufende Fahrt als rote Linie, die wächst, und entfernt sie, wenn die Fahrt endet. Das Kästchen, das das Auto ausblendet, blendet auch sie aus.
 - **T03** (#510, @chengler): Auf dem T03 gibt es kein Enteisen mehr (Befehle, Klimaplanung, Home-Assistant-Knopf, Befehl): Das Auto ignoriert es, und die offizielle App hat es für ihn nicht.

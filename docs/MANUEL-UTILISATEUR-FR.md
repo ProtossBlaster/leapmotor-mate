@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.7.0 · **Langue :** Français
+> **Version de Mate :** v5.7.1 · **Langue :** Français
 
-## Nouveautés de la version 5.7.0
+## Nouveautés de la version 5.7.1
+
+- **Aperçu** (#521, @arekm) : la carte *Dernière recharge* commence par le jour et les heures de la recharge, « 03 déc 2026 » et « 21:10 → 04 déc 05:40 », comme sa ligne dans *Recharges* les indique.
+
+### Nouveautés de la version 5.7.0
 
 - **Carte** (D#518, @Kejanj) : pendant que la voiture roule, la page Carte trace le trajet en cours par une ligne rouge qui s'allonge, et l'enlève quand le trajet se termine. La case qui masque la voiture la masque aussi.
 - **T03** (#510, @chengler) : sur la T03 le dégivrage disparaît (Commandes, programmation de la climatisation, bouton Home Assistant, commande) : la voiture l'ignore et l'app officielle ne le propose pas pour elle.

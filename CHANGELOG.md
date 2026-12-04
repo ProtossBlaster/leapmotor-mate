@@ -3,6 +3,13 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.7.1] — 2026-12-04
+
+See [the notes](docs/releases/v5.7.1.md).
+
+- **The Last charge card says when the charge was** ([#521](https://github.com/ProtossBlaster/leapmotor-mate/pull/521), @arekm).
+  The Overview's card starts with the charge's day and times, as its row on *Charges* says them.
+
 ## [5.7.0] — 2026-12-04
 
 See [the notes](docs/releases/v5.7.0.md).

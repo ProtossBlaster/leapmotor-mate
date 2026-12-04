@@ -1,8 +1,12 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.7.0 · **Language:** English
+> **Mate version:** v5.7.1 · **Language:** English
 
-## New in 5.7.0
+## New in 5.7.1
+
+- **Overview** (#521, @arekm): the *Last charge* card starts with the charge's day and times, "03 Dec 2026" and "21:10 → 04 Dec 05:40", as its row on *Charges* says them.
+
+### New in 5.7.0
 
 - **Map** (D#518, @Kejanj): while the car drives, the Map page draws the trip in progress as a red line that grows, and removes it when the trip ends. The box that hides the car hides it too.
 - **T03** (#510, @chengler): Defrost is gone on the T03 (Commands, climate schedule, Home Assistant button, command): the car ignores it and the official app has none for it.

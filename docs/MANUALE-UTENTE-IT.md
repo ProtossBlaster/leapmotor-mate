@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.7.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.7.1 · **Lingua:** Italiano
 
-## Novità della 5.7.0
+## Novità della 5.7.1
+
+- **Panoramica** (#521, @arekm): la card *Ultima ricarica* comincia con il giorno e gli orari della ricarica, «03 dic 2026» e «21:10 → 04 dic 05:40», come li dice la sua riga in *Ricariche*.
+
+### Novità della 5.7.0
 
 - **Mappa** (D#518, @Kejanj): mentre l'auto guida, la pagina Mappa disegna il viaggio in corso con una linea rossa che cresce, e la toglie quando il viaggio finisce. La casella che nasconde l'auto nasconde anche lei.
 - **T03** (#510, @chengler): sulla T03 lo sbrinamento non c'è più (Comandi, programmazione del clima, pulsante di Home Assistant, comando): l'auto lo ignora e l'app ufficiale non lo ha per lei.

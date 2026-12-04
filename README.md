@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.7.0:** the Map follows the trip in progress ([D#518](https://github.com/ProtossBlaster/leapmotor-mate/discussions/518), @Kejanj); the T03 has no Defrost ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510), @chengler).
-See [release notes and upgrade impact](docs/releases/v5.7.0.md).
+**v5.7.1:** the Overview's Last charge card says when the charge was ([#521](https://github.com/ProtossBlaster/leapmotor-mate/pull/521), @arekm).
+See [release notes and upgrade impact](docs/releases/v5.7.1.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.7.0:** la Mappa segue il viaggio in corso ([D#518](https://github.com/ProtossBlaster/leapmotor-mate/discussions/518), @Kejanj); la T03 non ha lo sbrinamento ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510), @chengler).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.7.0.md#italiano).
+**v5.7.1:** la card Ultima ricarica della Panoramica dice quando è stata la ricarica ([#521](https://github.com/ProtossBlaster/leapmotor-mate/pull/521), @arekm).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.7.1.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

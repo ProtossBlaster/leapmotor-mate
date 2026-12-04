@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.7.0 · **Idioma:** Español
+> **Versión de Mate:** v5.7.1 · **Idioma:** Español
 
-## Novedades de la versión 5.7.0
+## Novedades de la versión 5.7.1
+
+- **Resumen** (#521, @arekm): la tarjeta *Última carga* empieza con el día y las horas de la carga, «03 dic 2026» y «21:10 → 04 dic 05:40», como los dice su fila en *Cargas*.
+
+### Novedades de la versión 5.7.0
 
 - **Mapa** (D#518, @Kejanj): mientras el coche conduce, la página Mapa dibuja el viaje en curso con una línea roja que crece, y la quita cuando el viaje termina. La casilla que oculta el coche también la oculta.
 - **T03** (#510, @chengler): en el T03 ya no hay desempañado (Comandos, programación del clima, botón de Home Assistant, comando): el coche lo ignora y la app oficial no lo tiene para él.
