@@ -261,3 +261,31 @@ def test_the_write_counter_is_the_same_number_on_every_thread(tmp_path, monkeypa
     event_row(car, "trunk", _at(DAY, 7))              # another connection commits
     after = asked_from_threads()
     assert len(after) == 1 and after != before
+
+
+def test_the_signals_are_read_around_the_window_and_still_paired_across_it(tmp_path, monkeypatch):
+    """A door opened the evening before and closed in the window, among a year of the same door before and
+    after it: the window's close has its start, and the rows read are those two and the one before them."""
+    car = a_car(tmp_path, monkeypatch)
+    for k in range(200):
+        event_row(car, "trunk", _at(DAY - timedelta(days=300 - k), 12), state=1 - k % 2)
+    event_row(car, "trunk", _at(DAY - timedelta(days=2), 22), state=1)
+    event_row(car, "trunk", _at(DAY, 8), state=0)
+    for k in range(200):
+        event_row(car, "trunk", _at(DAY + timedelta(days=20 + k), 12), state=1 - k % 2)
+    lo, hi = _at(DAY, 0), _at(DAY + timedelta(days=1), 0)
+    conn = db_reader._get()
+    read = db_reader._event_rows(conn, car.vid, {"trunk"}, lo, hi)
+    assert [r["id"] for r in read] == [200, 201, 202]
+    close, = db_reader._signal_moments(conn, car.vid, {"trunk"}, lo, hi)
+    assert (close["id"], close["start"]["id"]) == (202, 201)
+
+
+def test_a_pair_written_with_the_host_clock_set_back_is_still_a_pair(tmp_path, monkeypatch):
+    """Rows written 1, 2, 3, 4 with times 10:10, 10:50, 10:05, 10:15: read around 10:40-11:00, the end at
+    10:50 has the start written before it, not the one nearest in time."""
+    car = a_car(tmp_path, monkeypatch)
+    for state, mm in ((1, 10), (0, 50), (1, 5), (0, 15)):
+        event_row(car, "trunk", _at(DAY, 10, mm), state=state)
+    end, = db_reader._signal_moments(db_reader._get(), car.vid, {"trunk"}, _at(DAY, 10, 40), _at(DAY, 11))
+    assert (end["id"], end["start"]["id"]) == (2, 1)

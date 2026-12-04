@@ -12440,10 +12440,43 @@ def _event_row(source, item_id, kind, on, at, lat=None, lon=None, start=None, op
             "lat": lat, "lon": lon, "start": start, "end": None, "open": open, **more}
 
 
+_EVENT_COLUMNS = ("id, vehicle_id, kind, at, frame_ts, state, latitude, longitude, soc, odometer_km, inside_temp,"
+                  " climate_target_temp, outside_temp")
+_EVENT_MARGIN = timedelta(days=1)      # how far a row's car clock is looked for from when Mate wrote it
+
+
+def _event_rows(db, vehicle_id, kinds, start: datetime | None, end: datetime) -> list:
+    """The `events` rows of these kinds that a view of [start, end) needs, in the order they were written
+    (by id), without reading a kind's whole history. Per car and kind: from the first to the last written
+    (a stepped host clock puts a row out of time order) among the rows of _EVENT_MARGIN before `start` to
+    _EVENT_MARGIN after `end` and the last one before them, which says what held as the period began; with
+    the row written before those and the end written after them, their pairs. With no `start`, the whole
+    history."""
+    if start is None:
+        return [r for r in db.execute(f"SELECT {_EVENT_COLUMNS} FROM events WHERE vehicle_id = COALESCE(?, vehicle_id) "
+                                      "ORDER BY id", (vehicle_id,)) if r["kind"] in kinds]
+    cars = [vehicle_id] if vehicle_id is not None else [r[0] for r in db.execute("SELECT id FROM vehicles")]
+    lo, hi = (start - _EVENT_MARGIN).astimezone(timezone.utc).isoformat(), (end + _EVENT_MARGIN).astimezone(timezone.utc).isoformat()
+    of = f"SELECT {_EVENT_COLUMNS} FROM events WHERE vehicle_id = ? AND kind = ? AND "
+    out = []
+    for key in ((car, kind) for car in cars for kind in kinds):
+        ids = [i for i in db.execute(
+            "SELECT MIN(id), MAX(id), (SELECT id FROM events WHERE vehicle_id = ?1 AND kind = ?2 AND at < ?3 "
+            "ORDER BY at DESC LIMIT 1) FROM events WHERE vehicle_id = ?1 AND kind = ?2 AND at >= ?3 AND at <= ?4",
+            (*key, lo, hi)).fetchone() if i is not None]
+        if not ids:
+            continue
+        first, last = min(ids), max(ids)
+        out += db.execute(of + "id < ? ORDER BY id DESC LIMIT 1", (*key, first)).fetchall()
+        out += db.execute(of + "id BETWEEN ? AND ? ORDER BY id", (*key, first, last)).fetchall()
+        out += [r for r in db.execute(of + "id > ? ORDER BY id LIMIT 1", (*key, last)) if not r["state"]]
+    return sorted(out, key=lambda r: r["id"])
+
+
 def _signal_moments(db, vehicle_id, kinds: set, start: datetime | None, end: datetime) -> list[dict]:
     """The transitions of the selected signal kinds in [start, end) by the car's clock, each end
     with its start and each start with its end: the neighbouring row of its car and kind IN ID
-    ORDER, the order they were written, read from the whole history — a stepped host clock can put
+    ORDER, the order they were written (_event_rows) — a stepped host clock can put
     the end before the start in time, and they are still a pair. The poller writes a kind's rows
     alternating 1, 0, 1…, so a start left without an end is the state the car is in. A level kind
     is a moment on its own, with the level it reached and no pair."""
@@ -12456,12 +12489,7 @@ def _signal_moments(db, vehicle_id, kinds: set, start: datetime | None, end: dat
                           target_temp=r["climate_target_temp"], outside_temp=r["outside_temp"])
     began: dict = {}                     # (car, kind) → (its open start's row, its time, its row on the list or None)
     out = []
-    for r in db.execute(
-            "SELECT id, vehicle_id, kind, at, frame_ts, state, latitude, longitude, soc, odometer_km, inside_temp,"
-            " climate_target_temp, outside_temp FROM events WHERE vehicle_id = COALESCE(?, vehicle_id)"
-            " ORDER BY id", (vehicle_id,)):
-        if r["kind"] not in kinds:
-            continue
+    for r in _event_rows(db, vehicle_id, kinds, start, end):
         ms = r["frame_ts"] or _utc(r["at"]).timestamp() * 1000
         key, shown = (r["vehicle_id"], r["kind"]), lo <= ms < hi
         if r["kind"] in EVENT_LEVEL_KINDS:
