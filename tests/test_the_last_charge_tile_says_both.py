@@ -12,6 +12,7 @@ one helper now, `charge_energy_view`, and the card, its gross line and the Overv
 it. Pinned here: the helper's truth table, the card's render before and after (word for word, from
 the render on `main` before the move), and the tile.
 """
+import re
 import json
 import pathlib
 
@@ -647,9 +648,10 @@ def test_the_statistics_page_says_delivered_and_in_battery(mate, lang, total, de
     _four_kinds(pdb)
     html = client.get("/statistics").text
     i = html.index({"en": "Energy Charged", "pl": "Naładowana energia"}[lang])
-    tile = " ".join(html[i:html.index({"en": "Charge Sessions", "pl": "Sesje ładowania"}[lang], i)].split())
+    tile = " ".join(html[i:html.index({"en": "Charge sessions", "pl": "Sesje ładowania"}[lang], i)].split())
     assert f"{total}</span> <span class=\"text-slate-400 text-sm\">kWh</span>" in tile
     assert f">{delivered}</span> · <span title=" in tile and f"{in_battery}</span>" in tile
+    assert re.search({"en": r">Charge sessions: \d+<", "pl": r">Sesje ładowania: \d+<"}[lang], html)     # a count, not "7 Charge Sessions"
     assert "&lt;span" not in tile
 
 
@@ -657,7 +659,7 @@ def test_the_statistics_page_hides_the_battery_figure_when_it_would_repeat_the_t
     pdb, client = mate
     _charge(pdb, 3, 11, 20.0, ctype="AC")
     html = client.get("/statistics").text
-    tile = html[html.index("Energy Charged"):html.index("Charge Sessions")]
+    tile = html[html.index("Energy Charged"):html.index("Charge sessions")]
     assert ">delivered</span>" in tile and "in battery" not in tile and " · " not in tile
 
 

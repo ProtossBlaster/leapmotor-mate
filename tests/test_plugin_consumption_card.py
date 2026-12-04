@@ -69,6 +69,41 @@ def test_it_sits_above_the_derived_pair():
     assert i_card < i_derived
 
 
+def test_the_demo_does_not_ask_the_cloud_for_it(tmp_path, monkeypatch):
+    """The demo has no cloud behind it, like the cards further down the page that it already hides."""
+    import main
+    from test_a_days_heading_sums_up_its_trips import _client, _install, _sql
+    _install(tmp_path, monkeypatch, [("08:00", "08:30", 90, 88)])
+    _sql("INSERT OR REPLACE INTO settings (key, value) VALUES ('setup_complete', '1')")
+    monkeypatch.setattr(main, "_IS_DEMO", True)
+    assert 'hx-get="api/plugin-consumption"' not in _client().get("/statistics").text
+    monkeypatch.setattr(main, "_IS_DEMO", False)
+    assert 'hx-get="api/plugin-consumption"' in _client().get("/statistics").text
+
+
+def test_the_demo_does_not_ask_the_cloud_when_the_card_is_fetched_itself(tmp_path, monkeypatch):
+    """The card's own address, with nothing remembered and when told to ask again."""
+    import demo
+    import main
+    from test_a_days_heading_sums_up_its_trips import _client, _install
+    _install(tmp_path, monkeypatch, [])
+    asked = []
+
+    class Cloud:
+        _session = None
+
+        def get_plugin_consumption(self):
+            asked.append(1)
+    cloud = Cloud()
+    monkeypatch.setenv("MATE_DEMO", "1")
+    demo.install(cloud)
+    monkeypatch.setattr(main, "command_client", cloud)
+    monkeypatch.setattr(main, "_period_cache", {})
+    for path in ("/api/plugin-consumption", "/api/plugin-consumption?refresh=1"):
+        assert _client().get(path).status_code == 200
+    assert asked == []
+
+
 def test_a_stale_answer_is_kept_when_the_cloud_goes_quiet():
     """Losing the card the moment one call fails would make a working figure flicker in and out."""
     body = MAIN.split("async def plugin_consumption(", 1)[1].split("\n@app.", 1)[0]
