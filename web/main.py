@@ -2707,11 +2707,12 @@ async def map_page(request: Request):
         s["cost_fmt"] = _money(s["cost"]) if s["cost"] is not None else None
         for c in s["recent"]:
             c["cost_fmt"] = _money(c["cost"]) if c["cost"] is not None else None
-    # The car's marker, from the Overview's own builder (D#459). The Map draws routes, not today's
-    # trip under the car, so it keeps the route's key and drops its points: the poll then sends them
-    # only if that route changes.
+    # The car's marker, from the Overview's own builder (D#459), and under it the trip in progress
+    # (D#518): the Map draws today's line only while it is under way. An ended one keeps its key and
+    # drops its points, so the poll sends them only when that line changes — a new trip.
     car = _last_position(db_reader.get_latest_status(), i18n.get_t(db_reader.get_language()))
-    car["track"]["segments"] = None
+    if not car["track"]["live"]:
+        car["track"]["segments"] = None
     return templates.TemplateResponse(request, "map.html", _ctx(
         page="map", vehicle=vehicle, track=track, places=places, stations=stations,
         stations_top_n=stations_top_n, trips_shown=trips_shown, last_position=car,
