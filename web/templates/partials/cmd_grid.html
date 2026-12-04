@@ -284,9 +284,8 @@
       {{ climate_tile("quick_cool",         t('clim_cool'),    ico.mdi('snowflake'),         clim_cool) }}
       {{ climate_tile("quick_heat",         t('clim_heat'),    ico.mdi('heat-wave'),         clim_heat, tone='heat') }}
       {{ climate_tile("quick_vent",         t('clim_vent'),    ico.mdi('fan'),               clim_vent, tone='vent') }}
-      {# #510: the T03 ignores the defrost command (wshld changes nothing in the car, and the official
-         app has none for it), so it gets no tile. #}
-      {% if not is_t03 %}
+      {# #510: hidden where the model has no defrost (capability_profile.MODEL_ABSENT, e.g. the T03). #}
+      {% if defrost_shown|default(true) %}
       {{ climate_tile("windshield_defrost", t('clim_defrost'), ico.mdi('car-defrost-front'), clim_defrost, tone='heat') }}
       {% endif %}
       {{ climate_tile("recirc_toggle",      t('recirculation'),ico.mdi('air-conditioner'),   clim_recirc, tone='vent', editable=clim_recirc_ed) }}
@@ -303,9 +302,8 @@
       {{ climate_tile("quick_cool",         t('clim_cool'),    ico.mdi('snowflake'),         clim_cool) }}
       {{ climate_tile("quick_heat",         t('clim_heat'),    ico.mdi('heat-wave'),         clim_heat, tone='heat') }}
       {{ climate_tile("quick_vent",         t('clim_vent'),    ico.mdi('fan'),               clim_vent, tone='vent') }}
-      {# #510: the T03 ignores the defrost command (wshld changes nothing in the car, and the official
-         app has none for it), so it gets no tile. #}
-      {% if not is_t03 %}
+      {# #510: hidden where the model has no defrost (capability_profile.MODEL_ABSENT, e.g. the T03). #}
+      {% if defrost_shown|default(true) %}
       {{ climate_tile("windshield_defrost", t('clim_defrost'), ico.mdi('car-defrost-front'), clim_defrost, tone='heat') }}
       {% endif %}
       {{ climate_tile("recirc_toggle",      t('recirculation'),ico.mdi('air-conditioner'),   clim_recirc, tone='vent', editable=clim_recirc_ed) }}

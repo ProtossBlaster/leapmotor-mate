@@ -26,7 +26,7 @@
       <span class="text-xs text-slate-400 block mb-1">{{ t('sched_clima_mode') }}</span>
       <div class="flex flex-wrap gap-1.5">
         {% set _presets = [('cool', 'snowflake', t('sched_clima_cool')), ('heat', 'heat-wave', t('sched_clima_heat')), ('vent', 'fan', t('sched_clima_vent')), ('defrost', 'car-defrost-front', t('sched_clima_defrost')), ('none', 'air-conditioner', t('sched_clima_none'))] %}
-        {% for val, icon, label in _presets %}
+        {% for val, icon, label in _presets if val != 'defrost' or defrost_shown|default(true) %}
         <label class="cursor-pointer">
           <input type="radio" name="preset" value="{{ val }}" id="cls-preset-{{ val }}" class="peer sr-only"{% if val == 'cool' %} checked{% endif %}>
           <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border border-slate-600 text-slate-400

@@ -732,6 +732,10 @@ def _ctx(**kwargs):
             "shell_platform": os.environ.get("MATE_DESKTOP_PLATFORM", ""),
             "update": update_check.get_update_status(MATE_VERSION),
             "prepare_car_shown": not capability_profile.model_hidden(_car_type, "prepare_car"),
+            # Defrost on a model that has none (MODEL_ABSENT, a T03 — #510): no Commands tile and no
+            # climate-schedule preset. The command route and Home Assistant read the same table; the
+            # cloud's own right still hides the tile through the injected CSS, as for every command.
+            "defrost_shown": not capability_profile.model_hidden(_car_type, "defrost"),
             "unlock_charger_shown": capability_profile.command_shown(
                 (_veh or {}).get("vin", ""), "unlock_charger", abilities=_abilities),
             # Charge-schedule view: cars without weekly/cyclic charge abilities (e.g. T03) get the
