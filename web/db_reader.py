@@ -10151,6 +10151,40 @@ def open_charge() -> dict | None:
     return d
 
 
+_PACE_WINDOW_S = 1800     # the last stretch of a charge its pace is measured over
+_PACE_MIN_RISE = 0.5      # % of the battery: a smaller rise is too little to measure a pace on
+
+
+def _gain_between_rises(readings: list) -> Optional[tuple]:
+    """(gain, hours) between the first and the last of the (epoch, value) readings whose value rose, None
+    with fewer than two. A car reports in steps, and only from one step to another is the time the gain took."""
+    rose = [now for was, now in zip(readings, readings[1:]) if now[1] > was[1]]
+    if len(rose) < 2 or rose[-1][0] <= rose[0][0]:
+        return None
+    return rose[-1][1] - rose[0][1], (rose[-1][0] - rose[0][0]) / 3600
+
+
+def charge_pace() -> Optional[dict]:
+    """How fast the charge in progress fills the battery, measured over its last _PACE_WINDOW_S, each between
+    its own rises: {"pct_h": % per hour, "km_h": km of range per hour, None unless the range rose twice}.
+    None until the level has risen twice, by _PACE_MIN_RISE between them, and once the battery is full."""
+    db = _get()
+    ch = db.execute(
+        "SELECT vehicle_id, started_at FROM charges WHERE ended_at IS NULL "
+        "AND vehicle_id = COALESCE(?, vehicle_id) ORDER BY id DESC LIMIT 1", (_current_vehicle_id(),)).fetchone()
+    if not ch:
+        return None
+    since = (datetime.now(timezone.utc) - timedelta(seconds=_PACE_WINDOW_S)).isoformat()
+    rows = [(_iso_epoch(r["recorded_at"]) or 0, r["soc"], r["range_km"]) for r in db.execute(
+        "SELECT recorded_at, soc, range_km FROM positions WHERE vehicle_id = ? AND recorded_at >= ? "
+        "AND soc IS NOT NULL ORDER BY recorded_at", (ch["vehicle_id"], max(since, ch["started_at"])))]
+    level = _gain_between_rises([(at, soc) for at, soc, _ in rows])
+    if not level or level[0] < _PACE_MIN_RISE or rows[-1][1] >= 100:  # a car may jump to 100 as it finishes
+        return None
+    km = _gain_between_rises([(at, km) for at, _, km in rows if km is not None])
+    return {"pct_h": level[0] / level[1], "km_h": km[0] / km[1] if km and km[0] > 0 else None}
+
+
 def open_trip() -> dict | None:
     """The trip in progress (ended_at IS NULL): its id, local start, start SoC and odometer, and the readings
     so far as its trip page draws them (_trip_points), or None."""
