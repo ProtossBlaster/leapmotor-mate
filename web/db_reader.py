@@ -3560,7 +3560,9 @@ def cloud_history_state() -> dict:
                                       " AND name LIKE 'api_lab_cloud%'")}
     state = {"staged": "api_lab_cloud_history_records" in tables, "mileage": 0, "charge": 0,
              "first_at": None, "last_at": None, "oil_present": 0, "oil_positive": 0,
-             "oil_max": None, "promoted_trips": 0, "import_setting": None, "last_sync": None}
+             "oil_max": None, "promoted_trips": 0, "import_setting": None, "last_sync": None,
+             "charge_types": {}, "charge_first_at": None, "charge_last_at": None,
+             "charge_positions": 0}
     if "api_lab_cloud_trip_links" in tables:
         state["promoted_trips"] = db.execute(
             "SELECT COUNT(*) FROM api_lab_cloud_trip_links").fetchone()[0]
@@ -3594,6 +3596,35 @@ def cloud_history_state() -> dict:
                 state["oil_max"] = oil
     if starts:
         state["first_at"], state["last_at"] = min(starts), max(starts)
+    # The charge records, as the drives above: their period, the type as the cloud words it (the
+    # import maps it to AC or DC, and a word it does not know to neither), and how many say where.
+    starts, ends = [], []
+    for (payload,) in db.execute("SELECT payload_json FROM api_lab_cloud_history_records"
+                                 " WHERE kind='charge'"):
+        try:
+            record = _json.loads(payload)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(record, dict):
+            continue
+        started = _cloud_ms_to_iso(record.get("chargeEarliestTs"))
+        if started:
+            starts.append(started)
+            ends.append(_cloud_ms_to_iso(record.get("chargeLatestTs")) or started)
+        kind = record.get("chargeType")
+        if kind is None or (isinstance(kind, str) and not kind.strip()):
+            kind = "(none)"
+        elif isinstance(kind, (str, int)) and not isinstance(kind, bool) and str(kind).isprintable():
+            kind = str(kind).strip()[:20]  # whatever word the cloud used, known to the import or not
+        else:
+            kind = "(invalid)"
+        state["charge_types"][kind] = state["charge_types"].get(kind, 0) + 1
+        lat, lon = (gps_position.coordinate(record.get(f"chargeStart{name}"), gps_position.LIMITS[axis])
+                    for name, axis in (("Latitude", "lat"), ("Longitude", "lon")))
+        if lat is not None and lon is not None and (lat or lon):  # 0, 0 is none, as for the import
+            state["charge_positions"] += 1
+    if starts:
+        state["charge_first_at"], state["charge_last_at"] = min(starts), max(ends)
     return state
 
 
