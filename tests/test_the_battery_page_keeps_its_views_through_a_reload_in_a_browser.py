@@ -4,6 +4,7 @@ Skips where it cannot run (no playwright, no Chromium), like the other browser t
 
 On the demo database, which has both charges to estimate the capacity from and parks to draw the drain of.
 """
+import itertools
 import os
 import subprocess
 import sys
@@ -77,3 +78,9 @@ def test_the_views_picked_come_back_after_a_reload(browser, mate):
     _drawn(page)
     assert _views(page) == picked
 
+
+def test_the_capacity_scale_counts_in_equal_steps(browser, mate):
+    """The scale prints whole numbers, so an uneven step would put a line beside a rounded number."""
+    page = _open(browser, f"{mate}/battery")
+    labels = page.eval_on_selector_all("#soh-chart .apexcharts-yaxis-label tspan", "ts => ts.map(t => Number(t.textContent))")
+    assert len(labels) >= 3 and len({a - b for a, b in itertools.pairwise(labels)}) == 1, labels

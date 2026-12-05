@@ -29,7 +29,7 @@
              labels: { style: { colors: '#64748b', fontSize: '10px' } },
              axisBorder: { show: false }, axisTicks: { show: false } },
     yaxis: { labels: { style: { colors: '#64748b', fontSize: '10px' },
-             formatter: function (v) { return v.toFixed(0); } } },
+             formatter: function (v) { return +v.toFixed(2); } } },
     stroke: { curve: 'smooth', width: 3 },
     fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.45, opacityTo: 0.05, stops: [0, 100] } },
     colors: ['#14b8a6'],
