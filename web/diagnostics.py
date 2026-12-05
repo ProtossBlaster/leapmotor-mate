@@ -1044,6 +1044,10 @@ def _cloud_history_section() -> str:
         # that must not read like a cloud that sent nothing.
         f"driveReevOil  : {s['oil_present']} of {s['mileage']} carry the field · "
         f"{s['oil_positive']} of {s['mileage']} above zero · max {oil_max} (unit unverified)",
+        *([f"charge records: {s['charge_first_at'] or '—'} → {s['charge_last_at'] or '—'} (UTC) · "
+           "chargeType " + ", ".join(f"{kind} ×{n}" for kind, n in sorted(s["charge_types"].items()))
+           + f" · {s['charge_positions']} of {s['charge']} carry a position"]
+          if s["charge"] else []),
         f"cloud-linked  : {s['promoted_trips']} trips · import setting "
         f"{s['import_setting'] if s['import_setting'] is not None else 'unset'}",
         f"last sync     : {(s['last_sync'] or '—')[:200]}",
