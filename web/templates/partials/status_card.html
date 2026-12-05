@@ -101,9 +101,11 @@
 {% endif %}
 {% endif %}
 
-<!-- Status row -->
-<div class="grid grid-cols-3 gap-3 text-center mb-4">
-  <div class="bg-slate-750 rounded-lg p-3">
+<!-- Status row: State on a row of its own, Speed and Gear below (#523). A third of a narrow card is
+     84 px on a 1280 px screen, 60 for text: «Zaparkováno», «Datos desactualizados», even «Charging»
+     ran past it. -->
+<div class="grid grid-cols-2 gap-3 text-center mb-4">
+  <div class="col-span-2 bg-slate-750 rounded-lg p-3">
     <div class="stat-label">{{ t('state') }}</div>
     <div class="font-semibold {{ state_color(status) }}">{{ state }}</div>
   </div>
