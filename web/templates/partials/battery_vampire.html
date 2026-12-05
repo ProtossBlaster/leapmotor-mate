@@ -128,7 +128,7 @@
              axisBorder: { color: '#334155' }, axisTicks: { color: '#334155' } },
     yaxis: { labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } },
              title: { text: '%/' + DAY, style: { color: '#64748b' } } },
-    grid: { borderColor: '#1e293b' },
+    grid: { borderColor: mateChartGrid },
     tooltip: { theme: 'dark',
                y: { formatter: function (v, o) {
                  var d = cur[o.dataPointIndex]; if (!d) return v;

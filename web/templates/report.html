@@ -277,12 +277,12 @@
   const kmData   = [{% for d in r.daily %}{{ dist_val(d.km) }}{{ "," if not loop.last }}{% endfor %}];
   const costData = [{% for d in r.daily %}{{ d.cost }}{{ "," if not loop.last }}{% endfor %}];
   const tick = { color: '#64748b', font: { size: 9 } };
-  const grid = { color: '#1e293b' };
+  const grid = { color: mateChartGrid };
   const baseOpts = (unit) => ({
     responsive: true,
     plugins: { legend: { display: false } },
     scales: {
-      x: { ticks: tick, grid },
+      x: { ticks: tick, grid: { display: false } },
       y: { beginAtZero: true, ticks: tick, grid,
            title: { display: true, text: unit, color: '#475569', font: { size: 9 } } },
     }

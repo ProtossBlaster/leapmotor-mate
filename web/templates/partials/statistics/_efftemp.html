@@ -128,6 +128,14 @@
       ctx.beginPath(); ctx.moveTo(on.element.x, a.top); ctx.lineTo(on.element.x, a.bottom); ctx.stroke();
       ctx.restore();
     } };
+    // The grid is the electric scale's while an electric reading shows, the fuel scale's otherwise.
+    function gridOf(axis) {
+      return function (c) {
+        var electric = c.chart.data.datasets.some(function (ds, i) {
+          return !ds.yAxisID && ds.data.length && c.chart.isDatasetVisible(i); });
+        return electric === (axis === 'y') ? mateChartGrid : 'transparent';
+      };
+    }
     new Chart(el, {
       type: 'scatter',
       data: { datasets: datasets },
@@ -149,15 +157,15 @@
               return { borderColor: col, backgroundColor: col }; } } } },
         scales: {
           x: { title: { display: true, text: '°C', color: '#64748b' },
-               ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+               ticks: { color: '#94a3b8' }, grid: { display: false } },
           y: { position: 'left', ticks: { color: '#94a3b8' },
                title: { display: true, text: '{{ t('stats_efftemp_y') }}', color: '#64748b' },
-               grid: { color: '#1e293b' } },
+               grid: { color: gridOf('y') } },
           y1: { position: 'right', display: !!(data.fuel_points && data.fuel_points.length),
                ticks: { color: '#94a3b8' },
                title: { display: !!(data.fuel_points && data.fuel_points.length),
                         text: '{{ t('stats_efftemp_fuel_y') }}', color: '#64748b' },
-               grid: { drawOnChartArea: false } }
+               grid: { color: gridOf('y1') } }
         } }
     });
   })();

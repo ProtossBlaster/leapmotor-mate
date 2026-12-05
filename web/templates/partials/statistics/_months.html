@@ -99,7 +99,7 @@
           const effData  = [{% for d in month.days|reverse %}{{ eff_val(d.avg_efficiency) if d.avg_efficiency else 'null' }}{{ "," if not loop.last }}{% endfor %}];
           const regenData = days.map(d => d.total_regen_kwh || 0);
           const tick = { color: '#64748b', font: { size: 9 }, maxRotation: 45 };
-          const grid = { color: '#1e293b' };
+          const grid = { color: mateChartGrid };
 
           new Chart(document.getElementById('chart-km-{{ mo_key }}'), {
             type: 'bar',
@@ -112,7 +112,7 @@
               responsive: true,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: tick, grid },
+                x: { ticks: tick, grid: { display: false } },
                 y: { beginAtZero: true, ticks: tick, grid,
                      title: { display: true, text: '{{ dist_unit() }}', color: '#475569', font: { size: 9 } } },
               }
@@ -131,7 +131,7 @@
               responsive: true,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: tick, grid },
+                x: { ticks: tick, grid: { display: false } },
                 y: { beginAtZero: false, ticks: tick, grid,
                      title: { display: true, text: '{{ eff_unit() }}', color: '#475569', font: { size: 9 } } },
               }
@@ -150,7 +150,7 @@
               responsive: true,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: tick, grid },
+                x: { ticks: tick, grid: { display: false } },
                 y: { beginAtZero: true, ticks: tick, grid,
                      title: { display: true, text: 'kWh', color: '#475569', font: { size: 9 } } },
               }
@@ -174,7 +174,7 @@
               responsive: true,
               plugins: { legend: { display: false } },
               scales: {
-                x: { ticks: tick, grid },
+                x: { ticks: tick, grid: { display: false } },
                 y: { beginAtZero: true, ticks: tick, grid,
                      title: { display: true, text: 'L/100km', color: '#475569', font: { size: 9 } } },
               }

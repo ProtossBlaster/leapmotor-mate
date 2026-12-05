@@ -107,7 +107,7 @@
                tickAmount: Math.ceil(nominal * 1.1 / step) - Math.floor(nominal * 0.6 / step),
                labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v.toFixed(0); } },
                title: { text: 'kWh', style: { color: '#64748b' } } },
-      grid: { borderColor: '#1e293b' },
+      grid: { borderColor: mateChartGrid },
       // The line, with NO label on it. ApexCharts pins a y-annotation label to the right edge of the
       // plot — exactly where the newest charges sit, and those are the ones you open this chart to
       // read: on @pdifeo's screenshot the last four dots were behind the "Nominal 28.4 kWh" box
