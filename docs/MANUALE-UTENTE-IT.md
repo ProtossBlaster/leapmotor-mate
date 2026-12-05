@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.8.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.9.0 · **Lingua:** Italiano
 
-## Novità della 5.8.0
+## Novità della 5.9.0
+
+- **Panoramica** (#520, @arekm): mentre l'auto ricarica, il riquadro della ricarica dice anche quanto in fretta si riempie la batteria, «+7,4 %/h», e quanto cresce l'autonomia, «Autonomia +30 km/h». Tutti e due si misurano sull'ultima mezz'ora di letture dell'auto, da una salita del livello all'altra. La riga compare quando il livello è salito due volte, e non al 100 %.
+- **Panoramica** (#523, @Dawe02): nella scheda dello stato *Stato* ha una riga sua, con *Velocità* e *Marcia* sotto, così la parola ci sta in ogni lingua.
+- **Diagnostica** (#524, @arekm): la sezione della cronologia viaggi del cloud nel pacchetto descrive anche i registri di ricarica del cloud: il periodo, il tipo che gli ha dato il cloud e quanti portano una posizione.
+
+### Novità della 5.8.0
 
 - **Statistiche** (#519, @arekm): la pagina è divisa in schede, ognuna al suo indirizzo: *Totali*, *Consumi*, *Energia*, *Mesi*, *Grafici*. *Grafici* disegna qualsiasi lettura dell'auto su un periodo fino a 90 giorni, con una striscia di cosa faceva l'auto e le strisce degli eventi scelti, e sei viste pronte (*Consumo da fermo*, *Ricarica*, *Pressione gomme*, *Abitacolo*, *Guida*, *Sicurezza*). *Mesi* apre il mese più recente la prima volta che lo mostra.
 - **Eventi** (#519): la pagina legge solo gli eventi intorno al suo periodo: stesse righe, lette più in fretta.

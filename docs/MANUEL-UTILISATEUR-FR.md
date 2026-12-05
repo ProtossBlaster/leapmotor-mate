@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.8.0 · **Langue :** Français
+> **Version de Mate :** v5.9.0 · **Langue :** Français
 
-## Nouveautés de la version 5.8.0
+## Nouveautés de la version 5.9.0
+
+- **Aperçu** (#520, @arekm) : pendant la recharge, la pastille de recharge indique aussi à quelle vitesse la batterie se remplit, « +7,4 %/h », et à quelle vitesse l'autonomie augmente, « Autonomie +30 km/h ». Les deux sont mesurées sur la dernière demi-heure de relevés de la voiture, d'une hausse du niveau à une autre. La ligne apparaît quand le niveau a monté deux fois, et pas à 100 %.
+- **Aperçu** (#523, @Dawe02) : sur la carte d'état, *État* a sa propre ligne, avec *Vitesse* et *Rapport* en dessous, pour que le mot tienne dans toutes les langues.
+- **Diagnostic** (#524, @arekm) : la section de l'historique des trajets du cloud du paquet décrit aussi les enregistrements de recharge du cloud : leur période, le type que le cloud leur donne et combien portent une position.
+
+### Nouveautés de la version 5.8.0
 
 - **Statistiques** (#519, @arekm) : la page est divisée en onglets, chacun à sa propre adresse : *Totaux*, *Consommation*, *Énergie*, *Mois*, *Graphiques*. *Graphiques* trace n'importe quel relevé de la voiture sur jusqu'à 90 jours, avec une bande de ce que faisait la voiture, des bandes d'événements choisis et six vues prêtes (*Perte à l'arrêt*, *Recharge*, *Pression des pneus*, *Habitacle*, *Conduite*, *Sécurité*). *Mois* ouvre le mois le plus récent la première fois qu'il est affiché.
 - **Événements** (#519) : la page ne lit que les événements autour de sa période : mêmes lignes, lues plus vite.

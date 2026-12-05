@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.8.0 · **Idioma:** Español
+> **Versión de Mate:** v5.9.0 · **Idioma:** Español
 
-## Novedades de la versión 5.8.0
+## Novedades de la versión 5.9.0
+
+- **Resumen** (#520, @arekm): mientras el coche carga, la etiqueta de la carga indica también a qué ritmo se llena la batería, «+7,4 %/h», y a qué ritmo crece la autonomía, «Autonomía +30 km/h». Ambos se miden sobre la última media hora de lecturas del coche, de una subida del nivel a otra. La línea aparece cuando el nivel ha subido dos veces, y no al 100 %.
+- **Resumen** (#523, @Dawe02): en la tarjeta de estado, *Estado* tiene su propia fila, con *Velocidad* y *Marcha* debajo, para que la palabra quepa en todos los idiomas.
+- **Diagnóstico** (#524, @arekm): la sección del historial de viajes de la nube del paquete describe también los registros de carga de la nube: su periodo, el tipo que les da la nube y cuántos llevan una posición.
+
+### Novedades de la versión 5.8.0
 
 - **Estadísticas** (#519, @arekm): la página se divide en pestañas, cada una en su propia dirección: *Totales*, *Consumo*, *Energía*, *Meses*, *Gráficos*. *Gráficos* dibuja cualquier lectura del coche en hasta 90 días, con una franja de lo que hacía el coche, franjas de eventos elegidos y seis vistas listas (*Consumo aparcado*, *Carga*, *Presión de los neumáticos*, *Habitáculo*, *Conducción*, *Seguridad*). *Meses* abre el mes más reciente la primera vez que se muestra.
 - **Eventos** (#519): la página lee solo los eventos alrededor de su periodo: las mismas filas, leídas más rápido.

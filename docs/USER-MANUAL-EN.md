@@ -1,8 +1,14 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.8.0 · **Language:** English
+> **Mate version:** v5.9.0 · **Language:** English
 
-## New in 5.8.0
+## New in 5.9.0
+
+- **Overview** (#520, @arekm): while the car charges, the charge chip adds how fast the battery fills, "+7.4 %/h", and how fast the range grows, "Range +30 km/h". Both are measured over the last half hour of the car's readings, from one rise of the level to another. The line appears once the level has risen twice, and not at 100 %.
+- **Overview** (#523, @Dawe02): on the status card *State* has a row of its own, with *Speed* and *Gear* below it, so the word fits in every language.
+- **Diagnostics** (#524, @arekm): the bundle's cloud trip history section also describes the cloud's charge records: their period, the type the cloud gave them and how many carry a position.
+
+### New in 5.8.0
 
 - **Statistics** (#519, @arekm): the page is split into tabs, each at its own address: *Totals*, *Consumption*, *Energy*, *Months*, *Charts*. *Charts* draws any of the car's readings over up to 90 days, with a strip of what the car was doing and strips of chosen events, and six ready-made views (*Parked drain*, *Charging*, *Tyre pressure*, *Cabin*, *Driving*, *Security*). *Months* opens the newest month the first time it is shown.
 - **Events** (#519): the page reads only the events around its period: same rows, read faster.

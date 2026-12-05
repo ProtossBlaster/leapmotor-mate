@@ -1,8 +1,14 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.8.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.9.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.8.0
+## Neu in Version 5.9.0
+
+- **Übersicht** (#520, @arekm): Während das Auto lädt, zeigt das Lade-Kästchen auch, wie schnell sich der Akku füllt, „+7,4 %/h“, und wie schnell die Reichweite wächst, „Reichweite +30 km/h“. Beides wird über die letzte halbe Stunde der Messwerte des Autos gemessen, von einem Anstieg des Ladestands zum nächsten. Die Zeile erscheint, wenn der Ladestand zweimal gestiegen ist, und nicht bei 100 %.
+- **Übersicht** (#523, @Dawe02): Auf der Statuskarte hat *Status* eine eigene Zeile, *Tempo* und *Gang* stehen darunter, damit das Wort in jeder Sprache hineinpasst.
+- **Diagnose** (#524, @arekm): Der Abschnitt zum Fahrtenverlauf aus der Cloud im Paket beschreibt auch die Ladeeinträge der Cloud: ihren Zeitraum, den Typ, den die Cloud ihnen gibt, und wie viele eine Position tragen.
+
+### Neu in Version 5.8.0
 
 - **Statistik** (#519, @arekm): Die Seite ist in Reiter geteilt, jeder unter seiner eigenen Adresse: *Summen*, *Verbrauch*, *Energie*, *Monate*, *Diagramme*. *Diagramme* zeichnet beliebige Messwerte des Autos über bis zu 90 Tage, mit einem Streifen, was das Auto tat, Streifen gewählter Ereignisse und sechs fertigen Ansichten (*Verlust im Stand*, *Laden*, *Reifendruck*, *Innenraum*, *Fahren*, *Sicherheit*). *Monate* öffnet den neuesten Monat, wenn er zum ersten Mal gezeigt wird.
 - **Ereignisse** (#519): Die Seite liest nur die Ereignisse um ihren Zeitraum: dieselben Zeilen, schneller gelesen.

@@ -3,6 +3,18 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.9.0] — 2026-12-05
+
+See [the notes](docs/releases/v5.9.0.md).
+
+- **The Overview says how fast the car charges** ([#520](https://github.com/ProtossBlaster/leapmotor-mate/pull/520), @arekm).
+  While the car charges, the charge chip adds the level gained per hour and the range gained per hour,
+  measured over the last half hour of readings, from one rise of the level to another.
+- **State fits its box in every language** ([#523](https://github.com/ProtossBlaster/leapmotor-mate/issues/523), @Dawe02).
+  On the status card *State* has a row of its own, with *Speed* and *Gear* below it.
+- **The diagnostics bundle describes the cloud's charge records** ([#524](https://github.com/ProtossBlaster/leapmotor-mate/pull/524), @arekm).
+  Their period, the type the cloud gave them and how many carry a position; no position is printed.
+
 ## [5.8.0] — 2026-12-04
 
 See [the notes](docs/releases/v5.8.0.md).
