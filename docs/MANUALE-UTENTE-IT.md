@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.10.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.10.1 · **Lingua:** Italiano
 
-## Novità della 5.10.0
+## Novità della 5.10.1
+
+- **T03** (#510, @chengler): sulla T03 il riquadro *A/C AUTO* diventa *A/C*, un solo interruttore come nell'app ufficiale: dice *Acceso* quando il clima è acceso, *Spegni* lo spegne e *Accendi* avvia l'ultima modalità che Mate ha letto mentre il clima era acceso (Raffredda, Riscalda o Ventila; Raffredda se non ne ha letta nessuna). La T03 non ha la modalità AUTO.
+
+### Novità della 5.10.0
 
 - **Grafici** (#525, @arekm): ogni grafico ha una linea orizzontale leggera a ogni numero della sua scala, così una lettura si colloca senza passarci sopra col mouse: viaggi, ricariche, storico gomme, Statistiche, Salute batteria, classifica del consumo e rapporto mensile.
 - **Salute batteria** (#525, @arekm): la scala di *Capacità stimata per ricarica* va a passi interi, ogni numero il valore della sua linea (40, 45 … 75); la classifica del consumo e il consumo da fermo mostrano fino a due decimali.

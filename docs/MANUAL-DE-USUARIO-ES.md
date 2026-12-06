@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.10.0 · **Idioma:** Español
+> **Versión de Mate:** v5.10.1 · **Idioma:** Español
 
-## Novedades de la versión 5.10.0
+## Novedades de la versión 5.10.1
+
+- **T03** (#510, @chengler): en el T03 la casilla *A/A AUTO* pasa a ser *A/A*, un solo interruptor como en la app oficial: está encendida siempre que la climatización funciona, *Apagar* la apaga y *Encender* arranca el último modo que Mate leyó con la climatización encendida (Frío, Calor o Ventilar; Frío si no leyó ninguno). El T03 no tiene modo AUTO.
+
+### Novedades de la versión 5.10.0
 
 - **Gráficos** (#525, @arekm): cada gráfico tiene una línea horizontal tenue en cada número de su escala, para situar un valor sin pasar el ratón: viajes, cargas, historial de neumáticos, Estadísticas, Salud de la batería, clasificación de consumo e informe mensual.
 - **Salud de la batería** (#525, @arekm): la escala de la capacidad estimada por carga va en pasos enteros, cada número el valor de su línea (40, 45 … 75); la clasificación de consumo y la pérdida en reposo muestran hasta dos decimales.

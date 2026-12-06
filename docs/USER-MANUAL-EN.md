@@ -1,8 +1,12 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.10.0 · **Language:** English
+> **Mate version:** v5.10.1 · **Language:** English
 
-## New in 5.10.0
+## New in 5.10.1
+
+- **T03** (#510, @chengler): the *A/C AUTO* tile is *A/C* on the T03, one switch as in the official app: it reads *On* whenever the climate is on, *Turn Off* switches it off, and *Turn On* starts the last mode Mate read while the climate was on (Cool, Heat or Vent; Cool when none was read). The T03 has no AUTO mode.
+
+### New in 5.10.0
 
 - **Charts** (#525, @arekm): every chart has a faint horizontal line at each number of its scale, so a reading can be placed without hovering: trips, charges, tyre history, Statistics, Battery health, the consumption ranking and the monthly report.
 - **Battery health** (#525, @arekm): the scale of *Estimated capacity per charge* goes in whole steps, each number the value of its line (40, 45 … 75); the consumption ranking and parked drain show up to two decimals.

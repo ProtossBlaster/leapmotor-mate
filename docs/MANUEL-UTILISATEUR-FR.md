@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.10.0 · **Langue :** Français
+> **Version de Mate :** v5.10.1 · **Langue :** Français
 
-## Nouveautés de la version 5.10.0
+## Nouveautés de la version 5.10.1
+
+- **T03** (#510, @chengler) : sur la T03, la tuile *Clim AUTO* devient *Clim*, un seul interrupteur comme dans l'application officielle : elle est allumée dès que la climatisation tourne, *Désactiver* l'arrête et *Activer* relance le dernier mode lu par Mate pendant qu'elle tournait (Froid, Chaud ou Ventiler ; Froid si aucun n'a été lu). La T03 n'a pas de mode AUTO.
+
+### Nouveautés de la version 5.10.0
 
 - **Graphiques** (#525, @arekm) : chaque graphique a une ligne horizontale discrète à chaque nombre de son échelle, pour situer une valeur sans survol : trajets, recharges, historique des pneus, Statistiques, Santé de la batterie, classement de consommation et rapport mensuel.
 - **Santé de la batterie** (#525, @arekm) : l'échelle de la capacité estimée par recharge va par pas entiers, chaque nombre étant la valeur de sa ligne (40, 45 … 75) ; le classement de consommation et la perte à l'arrêt affichent jusqu'à deux décimales.

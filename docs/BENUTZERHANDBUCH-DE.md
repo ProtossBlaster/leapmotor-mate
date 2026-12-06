@@ -1,8 +1,12 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.10.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.10.1 · **Sprache:** Deutsch
 
-## Neu in Version 5.10.0
+## Neu in Version 5.10.1
+
+- **T03** (#510, @chengler): Auf dem T03 wird die Kachel *Klima AUTO* zu *Klima*, ein einziger Schalter wie in der offiziellen App: Sie ist an, sobald die Klimatisierung läuft, *Ausschalten* schaltet sie ab und *Einschalten* startet den letzten Modus, den Mate bei laufender Klimatisierung gelesen hat (Kühlen, Heizen oder Lüften; Kühlen, wenn keiner gelesen wurde). Der T03 hat keinen AUTO-Modus.
+
+### Neu in Version 5.10.0
 
 - **Diagramme** (#525, @arekm): Jedes Diagramm hat bei jeder Zahl seiner Skala eine dezente waagrechte Linie, so lässt sich ein Wert ohne Darüberfahren ablesen: Fahrten, Ladevorgänge, Reifenverlauf, Statistik, Akkugesundheit, Verbrauchsrangliste und Monatsbericht.
 - **Akkugesundheit** (#525, @arekm): Die Skala der geschätzten Kapazität pro Ladung geht in ganzen Schritten, jede Zahl ist der Wert ihrer Linie (40, 45 … 75); Verbrauchsrangliste und Standverlust zeigen bis zu zwei Nachkommastellen.
