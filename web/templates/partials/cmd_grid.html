@@ -280,7 +280,12 @@
     </div>
     {% if ac_off_shown %}
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+      {% if is_t03 %}
+      {# #510: the T03 has no AUTO; its tile is one switch, as in the official app — lit in any mode. #}
+      {{ climate_tile("ac_on",              t('clim_ac_switch'), ico.mdi('air-conditioner'), clim_on) }}
+      {% else %}
       {{ climate_tile("ac_on",              t('clim_ac'),      ico.mdi('air-conditioner'),   (clim_on and clim_mode == 0 and not clim_defrost)) }}
+      {% endif %}
       {{ climate_tile("quick_cool",         t('clim_cool'),    ico.mdi('snowflake'),         clim_cool) }}
       {{ climate_tile("quick_heat",         t('clim_heat'),    ico.mdi('heat-wave'),         clim_heat, tone='heat') }}
       {{ climate_tile("quick_vent",         t('clim_vent'),    ico.mdi('fan'),               clim_vent, tone='vent') }}

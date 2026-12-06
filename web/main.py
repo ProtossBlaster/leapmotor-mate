@@ -3229,6 +3229,7 @@ async def commands(request: Request):
         page="commands", vehicle=vehicle, vin=vehicle.get("vin") if vehicle else None,
         status=status, comfort=comfort, **_wins_ctx(),
         ac_off_shown=capability_profile.command_shown(vehicle.get("vin") if vehicle else None, "climate_off"),
+        is_t03=(vehicle.get("car_type") or "").upper() == "T03" if vehicle else False,
     ))
 
 
@@ -5976,6 +5977,7 @@ async def cmd_grid(request: Request):
     return templates.TemplateResponse(request, "partials/cmd_grid.html", _ctx(
         vin=vin, status=status, comfort=comfort, **_wins_ctx(),
         ac_off_shown=capability_profile.command_shown(vin, "climate_off"),
+        is_t03=(vehicle.get("car_type") or "").upper() == "T03" if vehicle else False,
     ))
 
 
@@ -7013,6 +7015,10 @@ _CLIMATE_TILES = {
 }
 
 
+# #510: what the T03's A/C switch starts — the mode (3713, Mate's encoding) the car was last read in
+# while its climate was on. Cool / Heat / Vent are the T03's own commands; nothing read → Cool.
+_T03_SWITCH_ON = {1: "quick_cool", 3: "quick_heat", 4: "quick_vent"}
+
 def _windows_open_now(sig: dict) -> bool:
     """Any window open, by the same flag-OR-position-% rule the Vehicle page uses (#62) — so the
     post-command verification of open/close_windows confirms on the T03 (whose open/closed flags
@@ -7249,7 +7255,13 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
     field = _CLIMATE_TILES.get(name)
     if field:
         cur = db_reader.get_latest_status() or {}
-        if name == "ac_on":
+        if name == "ac_on" and (_veh or {}).get("car_type", "").upper() == "T03":
+            # #510: the T03 has no AUTO (it ignores operate=auto, #67). Its tile is one switch, as in the
+            # official app: on in any mode → full off; off → the last mode Mate read while it was on.
+            turning_off = bool(cur.get("climate_on"))
+            if not turning_off:
+                fn = _COMMANDS[_T03_SWITCH_ON.get(db_reader.last_climate_mode(), "quick_cool")]
+        elif name == "ac_on":
             # "A/C AUTO" counts as ON only when the car is REALLY in AUTO (mode 0). From OFF or from a
             # manual mode (cool/heat/vent), pressing it ENGAGES auto (ac_on) — it must not "turn off".
             turning_off = bool(cur.get("climate_on")) and cur.get("climate_mode") == 0 and not cur.get("climate_defrost")

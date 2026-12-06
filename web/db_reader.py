@@ -4355,6 +4355,16 @@ def has_gps_fix(lat, lon) -> bool:
             and not (abs(lat) < _NO_FIX_DEG and abs(lon) < _NO_FIX_DEG))
 
 
+def last_climate_mode() -> Optional[int]:
+    """The climate mode (3713: 1 cool, 3 heat, 4 vent) of the current car's latest reading with its
+    climate on — what the T03's A/C switch starts again (#510). None when never read."""
+    row = _get().execute(
+        "SELECT climate_mode FROM positions WHERE vehicle_id = COALESCE(?, vehicle_id) "
+        "AND climate_on = 1 AND climate_mode IN (1, 3, 4) ORDER BY id DESC LIMIT 1",
+        (_current_vehicle_id(),)).fetchone()
+    return row[0] if row else None
+
+
 def get_latest_status() -> Optional[dict]:
     db = _get()
     row = db.execute(
