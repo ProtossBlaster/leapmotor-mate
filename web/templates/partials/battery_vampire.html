@@ -108,7 +108,7 @@
       series: [{ name: unitStr(), data: cur.map(val) }],
       xaxis: { categories: cur.map(lbl) },
       yaxis: { title: { text: unitStr(), style: { color: '#64748b' } },
-               labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v != null ? v.toFixed(1) : v; } } }
+               labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } } }
     }, false, false);
   }
 
@@ -126,9 +126,9 @@
     dataLabels: { enabled: false },
     xaxis: { type: 'category', categories: [], labels: { style: { colors: '#94a3b8' } },
              axisBorder: { color: '#334155' }, axisTicks: { color: '#334155' } },
-    yaxis: { labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v != null ? v.toFixed(1) : v; } },
+    yaxis: { labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } },
              title: { text: '%/' + DAY, style: { color: '#64748b' } } },
-    grid: { borderColor: '#1e293b' },
+    grid: { borderColor: mateChartGrid },
     tooltip: { theme: 'dark',
                y: { formatter: function (v, o) {
                  var d = cur[o.dataPointIndex]; if (!d) return v;

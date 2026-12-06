@@ -88,6 +88,8 @@
       : { type: 'datetime', labels: { style: { colors: '#94a3b8' } },
           axisBorder: { color: '#334155' }, axisTicks: { color: '#334155' } };
     if (el._c) { el._c.destroy(); }
+    // The scale's numbers are whole, so its step is too: a line stands at the number printed beside it.
+    var step = Math.max(1, Math.ceil(nominal / 16));
     el._c = new ApexCharts(el, {
       chart: { type: 'scatter', height: 340, fontFamily: 'inherit', background: 'transparent',
                zoom: { enabled: true }, toolbar: { show: false } },
@@ -101,10 +103,11 @@
                    return { seriesIndex: 0, dataPointIndex: i, size: 6, fillColor: fc };
                  }) },
       xaxis: xaxis,
-      yaxis: { min: Math.round(nominal * 0.6), max: Math.round(nominal * 1.1),
+      yaxis: { min: Math.floor(nominal * 0.6 / step) * step, max: Math.ceil(nominal * 1.1 / step) * step,
+               tickAmount: Math.ceil(nominal * 1.1 / step) - Math.floor(nominal * 0.6 / step),
                labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v.toFixed(0); } },
                title: { text: 'kWh', style: { color: '#64748b' } } },
-      grid: { borderColor: '#1e293b' },
+      grid: { borderColor: mateChartGrid },
       // The line, with NO label on it. ApexCharts pins a y-annotation label to the right edge of the
       // plot — exactly where the newest charges sit, and those are the ones you open this chart to
       // read: on @pdifeo's screenshot the last four dots were behind the "Nominal 28.4 kWh" box

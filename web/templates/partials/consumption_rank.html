@@ -29,12 +29,12 @@
              labels: { style: { colors: '#64748b', fontSize: '10px' } },
              axisBorder: { show: false }, axisTicks: { show: false } },
     yaxis: { labels: { style: { colors: '#64748b', fontSize: '10px' },
-             formatter: function (v) { return v.toFixed(0); } } },
+             formatter: function (v) { return +v.toFixed(2); } } },
     stroke: { curve: 'smooth', width: 3 },
     fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.45, opacityTo: 0.05, stops: [0, 100] } },
     colors: ['#14b8a6'],
     dataLabels: { enabled: false },
-    grid: { borderColor: '#1e293b', strokeDashArray: 4, padding: { left: 8, right: 8 } },
+    grid: { borderColor: mateChartGrid, padding: { left: 8, right: 8 } },
     markers: { size: 4, colors: ['#14b8a6'], strokeColors: '#0f172a', strokeWidth: 2, hover: { size: 6 } },
     tooltip: { theme: 'dark', y: { formatter: function (v) { return v + ' {{ eff_unit() }}'; } } }
   });

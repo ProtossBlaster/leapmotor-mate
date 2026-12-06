@@ -196,6 +196,13 @@
         Object.assign({ seriesName: '_right', opposite: true, labels: { minWidth: col, maxWidth: col, style: { colors: labelColors('right'), fontSize: '10px' }, formatter: label('right') } }, axisRange),
       ];
       var tipSeries = [], lines = [], dots = [];
+      // The grid: the library draws a band's box over its own grid lines, so each line between two rows
+      // of a box is an annotation, which it draws over the box.
+      bands.forEach(function (b) {
+        for (var k = 1; k < b.rows - b.gap; k++) {
+          lines.push({ y: (b.q0 + k) / 5, yAxisIndex: 0, borderColor: mateChartGrid, strokeDashArray: 0 });
+        }
+      });
       // A line asking for `dots` gets one on each reading with no neighbour: a line needs two points,
       // and a day alone between two holes would otherwise not be drawn at all (D#483).
       function dotsFor(c, arr, at) {
@@ -263,7 +270,7 @@
         xaxis: { categories: labels, tickAmount: xTicks, tooltip: { enabled: false }, labels: xLabels,
                  axisBorder: { show: false }, axisTicks: { show: false } },
         yaxis: yaxis,
-        grid: { borderColor: '#1e293b', strokeDashArray: 4, padding: { left: 8, right: 8 },
+        grid: { borderColor: 'transparent', padding: { left: 8, right: 8 },
                 row: { colors: rowColors, opacity: 1 } },
         legend: { show: false },
         tooltip: { theme: 'dark', shared: true, intersect: false, enabledOnSeries: tipSeries,
