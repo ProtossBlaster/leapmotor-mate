@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.9.1 · **Lingua:** Italiano
+> **Versione di Mate:** v5.10.0 · **Lingua:** Italiano
 
-## Novità della 5.9.1
+## Novità della 5.10.0
+
+- **Grafici** (#525, @arekm): ogni grafico ha una linea orizzontale leggera a ogni numero della sua scala, così una lettura si colloca senza passarci sopra col mouse: viaggi, ricariche, storico gomme, Statistiche, Salute batteria, classifica del consumo e rapporto mensile.
+- **Salute batteria** (#525, @arekm): la scala di *Capacità stimata per ricarica* va a passi interi, ogni numero il valore della sua linea (40, 45 … 75); la classifica del consumo e il consumo da fermo mostrano fino a due decimali.
+
+### Novità della 5.9.1
 
 - **T03** (#510, @chengler): sulla T03 la scheda del Climatizzatore non ha più il riquadro *Spegni A/C*. *Spegni* sul riquadro acceso fra Raffredda, Riscalda e Ventila manda lo stesso spegnimento completo; nemmeno l'app ufficiale ha questo pulsante.
 

@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.9.1:** on the T03 the climate is switched off from the tile that is on; the separate *A/C Off* tile is gone ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510)).
-See [release notes and upgrade impact](docs/releases/v5.9.1.md).
+**v5.10.0:** every chart has a faint grid, a line at each number of its scale ([#525](https://github.com/ProtossBlaster/leapmotor-mate/pull/525), @arekm).
+See [release notes and upgrade impact](docs/releases/v5.10.0.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.9.1:** sulla T03 il clima si spegne dal riquadro acceso; il riquadro separato *Spegni A/C* non c'è più ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510)).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.9.1.md#italiano).
+**v5.10.0:** ogni grafico ha una griglia leggera, una linea a ogni numero della sua scala ([#525](https://github.com/ProtossBlaster/leapmotor-mate/pull/525), @arekm).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.10.0.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

@@ -1,8 +1,13 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.9.1 · **Language:** English
+> **Mate version:** v5.10.0 · **Language:** English
 
-## New in 5.9.1
+## New in 5.10.0
+
+- **Charts** (#525, @arekm): every chart has a faint horizontal line at each number of its scale, so a reading can be placed without hovering: trips, charges, tyre history, Statistics, Battery health, the consumption ranking and the monthly report.
+- **Battery health** (#525, @arekm): the scale of *Estimated capacity per charge* goes in whole steps, each number the value of its line (40, 45 … 75); the consumption ranking and parked drain show up to two decimals.
+
+### New in 5.9.1
 
 - **T03** (#510, @chengler): the *A/C Off* tile is gone from the Climate card on the T03. *Turn Off* on the Cool, Heat or Vent tile that is on sends the same full off; the official app has no such button either.
 

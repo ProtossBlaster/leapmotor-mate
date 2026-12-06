@@ -1,8 +1,13 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.9.1 · **Sprache:** Deutsch
+> **Mate-Version:** v5.10.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.9.1
+## Neu in Version 5.10.0
+
+- **Diagramme** (#525, @arekm): Jedes Diagramm hat bei jeder Zahl seiner Skala eine dezente waagrechte Linie, so lässt sich ein Wert ohne Darüberfahren ablesen: Fahrten, Ladevorgänge, Reifenverlauf, Statistik, Akkugesundheit, Verbrauchsrangliste und Monatsbericht.
+- **Akkugesundheit** (#525, @arekm): Die Skala der geschätzten Kapazität pro Ladung geht in ganzen Schritten, jede Zahl ist der Wert ihrer Linie (40, 45 … 75); Verbrauchsrangliste und Standverlust zeigen bis zu zwei Nachkommastellen.
+
+### Neu in Version 5.9.1
 
 - **T03** (#510, @chengler): Auf dem T03 hat die Klima-Karte keine Kachel *A/C aus* mehr. *Ausschalten* auf der eingeschalteten Kachel (Kühlen, Heizen oder Lüften) sendet dasselbe vollständige Ausschalten; auch die offizielle App hat diese Taste nicht.
 

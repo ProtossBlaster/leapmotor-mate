@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.9.1 · **Langue :** Français
+> **Version de Mate :** v5.10.0 · **Langue :** Français
 
-## Nouveautés de la version 5.9.1
+## Nouveautés de la version 5.10.0
+
+- **Graphiques** (#525, @arekm) : chaque graphique a une ligne horizontale discrète à chaque nombre de son échelle, pour situer une valeur sans survol : trajets, recharges, historique des pneus, Statistiques, Santé de la batterie, classement de consommation et rapport mensuel.
+- **Santé de la batterie** (#525, @arekm) : l'échelle de la capacité estimée par recharge va par pas entiers, chaque nombre étant la valeur de sa ligne (40, 45 … 75) ; le classement de consommation et la perte à l'arrêt affichent jusqu'à deux décimales.
+
+### Nouveautés de la version 5.9.1
 
 - **T03** (#510, @chengler) : sur la T03, la carte Climatisation n'a plus la tuile *Éteindre A/C*. *Désactiver* sur la tuile allumée (froid, chaud ou ventilation) envoie le même arrêt complet ; l'application officielle n'a pas ce bouton non plus.
 
