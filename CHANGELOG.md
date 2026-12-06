@@ -3,6 +3,13 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.9.1] — 2026-12-06
+
+See [the notes](docs/releases/v5.9.1.md).
+
+- **The T03 has no separate A/C Off tile** ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510), @chengler).
+  *Turn Off* on the Cool, Heat or Vent tile that is on sends the same full off.
+
 ## [5.9.0] — 2026-12-06
 
 See [the notes](docs/releases/v5.9.0.md).

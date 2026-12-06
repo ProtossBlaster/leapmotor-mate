@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.9.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.9.1 · **Lingua:** Italiano
 
-## Novità della 5.9.0
+## Novità della 5.9.1
+
+- **T03** (#510, @chengler): sulla T03 la scheda del Climatizzatore non ha più il riquadro *Spegni A/C*. *Spegni* sul riquadro acceso fra Raffredda, Riscalda e Ventila manda lo stesso spegnimento completo; nemmeno l'app ufficiale ha questo pulsante.
+
+### Novità della 5.9.0
 
 - **Panoramica** (#520, @arekm): mentre l'auto ricarica, il riquadro della ricarica dice anche quanto in fretta si riempie la batteria, «+7,4 %/h», e quanto cresce l'autonomia, «Autonomia +30 km/h». Tutti e due si misurano sull'ultima mezz'ora di letture dell'auto, da una salita del livello all'altra. La riga compare quando il livello è salito due volte, e non al 100 %.
 - **Panoramica** (#523, @Dawe02): nella scheda dello stato *Stato* ha una riga sua, con *Velocità* e *Marcia* sotto, così la parola ci sta in ogni lingua.

@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.9.0 · **Langue :** Français
+> **Version de Mate :** v5.9.1 · **Langue :** Français
 
-## Nouveautés de la version 5.9.0
+## Nouveautés de la version 5.9.1
+
+- **T03** (#510, @chengler) : sur la T03, la carte Climatisation n'a plus la tuile *Éteindre A/C*. *Désactiver* sur la tuile allumée (froid, chaud ou ventilation) envoie le même arrêt complet ; l'application officielle n'a pas ce bouton non plus.
+
+### Nouveautés de la version 5.9.0
 
 - **Aperçu** (#520, @arekm) : pendant la recharge, la pastille de recharge indique aussi à quelle vitesse la batterie se remplit, « +7,4 %/h », et à quelle vitesse l'autonomie augmente, « Autonomie +30 km/h ». Les deux sont mesurées sur la dernière demi-heure de relevés de la voiture, d'une hausse du niveau à une autre. La ligne apparaît quand le niveau a monté deux fois, et pas à 100 %.
 - **Aperçu** (#523, @Dawe02) : sur la carte d'état, *État* a sa propre ligne, avec *Vitesse* et *Rapport* en dessous, pour que le mot tienne dans toutes les langues.

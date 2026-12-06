@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.9.0 · **Idioma:** Español
+> **Versión de Mate:** v5.9.1 · **Idioma:** Español
 
-## Novedades de la versión 5.9.0
+## Novedades de la versión 5.9.1
+
+- **T03** (#510, @chengler): en el T03 la tarjeta de Climatización ya no tiene la casilla *A/A apagado*. *Apagar* en la casilla encendida (frío, calor o ventilación) envía el mismo apagado completo; la app oficial tampoco tiene ese botón.
+
+### Novedades de la versión 5.9.0
 
 - **Resumen** (#520, @arekm): mientras el coche carga, la etiqueta de la carga indica también a qué ritmo se llena la batería, «+7,4 %/h», y a qué ritmo crece la autonomía, «Autonomía +30 km/h». Ambos se miden sobre la última media hora de lecturas del coche, de una subida del nivel a otra. La línea aparece cuando el nivel ha subido dos veces, y no al 100 %.
 - **Resumen** (#523, @Dawe02): en la tarjeta de estado, *Estado* tiene su propia fila, con *Velocidad* y *Marcha* debajo, para que la palabra quepa en todos los idiomas.

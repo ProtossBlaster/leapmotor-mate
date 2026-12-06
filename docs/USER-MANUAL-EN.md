@@ -1,8 +1,12 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.9.0 · **Language:** English
+> **Mate version:** v5.9.1 · **Language:** English
 
-## New in 5.9.0
+## New in 5.9.1
+
+- **T03** (#510, @chengler): the *A/C Off* tile is gone from the Climate card on the T03. *Turn Off* on the Cool, Heat or Vent tile that is on sends the same full off; the official app has no such button either.
+
+### New in 5.9.0
 
 - **Overview** (#520, @arekm): while the car charges, the charge chip adds how fast the battery fills, "+7.4 %/h", and how fast the range grows, "Range +30 km/h". Both are measured over the last half hour of the car's readings, from one rise of the level to another. The line appears once the level has risen twice, and not at 100 %.
 - **Overview** (#523, @Dawe02): on the status card *State* has a row of its own, with *Speed* and *Gear* below it, so the word fits in every language.

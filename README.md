@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.9.0:** while the car charges, the Overview says how fast the battery fills ([#520](https://github.com/ProtossBlaster/leapmotor-mate/pull/520), @arekm), and *State* fits its box in every language ([#523](https://github.com/ProtossBlaster/leapmotor-mate/issues/523)).
-See [release notes and upgrade impact](docs/releases/v5.9.0.md).
+**v5.9.1:** on the T03 the climate is switched off from the tile that is on; the separate *A/C Off* tile is gone ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510)).
+See [release notes and upgrade impact](docs/releases/v5.9.1.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.9.0:** mentre l'auto ricarica, la Panoramica dice quanto in fretta si riempie la batteria ([#520](https://github.com/ProtossBlaster/leapmotor-mate/pull/520), @arekm), e *Stato* ci sta nella sua casella in ogni lingua ([#523](https://github.com/ProtossBlaster/leapmotor-mate/issues/523)).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.9.0.md#italiano).
+**v5.9.1:** sulla T03 il clima si spegne dal riquadro acceso; il riquadro separato *Spegni A/C* non c'è più ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510)).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.9.1.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 
