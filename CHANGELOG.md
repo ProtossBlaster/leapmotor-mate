@@ -3,7 +3,7 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
-## [5.9.0] — 2026-12-05
+## [5.9.0] — 2026-12-06
 
 See [the notes](docs/releases/v5.9.0.md).
 
