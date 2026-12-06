@@ -3229,7 +3229,6 @@ async def commands(request: Request):
         page="commands", vehicle=vehicle, vin=vehicle.get("vin") if vehicle else None,
         status=status, comfort=comfort, **_wins_ctx(),
         ac_off_shown=capability_profile.command_shown(vehicle.get("vin") if vehicle else None, "climate_off"),
-        is_t03=(vehicle.get("car_type") or "").upper() == "T03" if vehicle else False,
     ))
 
 
@@ -5977,7 +5976,6 @@ async def cmd_grid(request: Request):
     return templates.TemplateResponse(request, "partials/cmd_grid.html", _ctx(
         vin=vin, status=status, comfort=comfort, **_wins_ctx(),
         ac_off_shown=capability_profile.command_shown(vin, "climate_off"),
-        is_t03=(vehicle.get("car_type") or "").upper() == "T03" if vehicle else False,
     ))
 
 

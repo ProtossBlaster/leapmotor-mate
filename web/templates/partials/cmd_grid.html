@@ -289,13 +289,6 @@
       {{ climate_tile("windshield_defrost", t('clim_defrost'), ico.mdi('car-defrost-front'), clim_defrost, tone='heat') }}
       {% endif %}
       {{ climate_tile("recirc_toggle",      t('recirculation'),ico.mdi('air-conditioner'),   clim_recirc, tone='vent', editable=clim_recirc_ed) }}
-      {% if is_t03 %}
-      {# Explicit A/C-OFF — T03 ONLY. A plain action (not a toggle tile) so it fires regardless of the
-         reported climate_on: on the T03 that signal (1938) stays false even with the A/C on (#67), so
-         the toggle tiles can never turn it off. B10/C10/B05 keep their toggle tiles unchanged and never
-         see this button. Payload chosen in command_client.ac_off (T03 → api.ac_off). #}
-      {{ action_tile("ac_off", ico.mdi('air-conditioner'), t('clim_off'), t('clim_off_btn')) }}
-      {% endif %}
     </div>
     {% else %}
     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -307,13 +300,8 @@
       {{ climate_tile("windshield_defrost", t('clim_defrost'), ico.mdi('car-defrost-front'), clim_defrost, tone='heat') }}
       {% endif %}
       {{ climate_tile("recirc_toggle",      t('recirculation'),ico.mdi('air-conditioner'),   clim_recirc, tone='vent', editable=clim_recirc_ed) }}
-      {% if is_t03 %}
-      {# Explicit A/C-OFF — T03 ONLY. A plain action (not a toggle tile) so it fires regardless of the
-         reported climate_on: on the T03 that signal (1938) stays false even with the A/C on (#67), so
-         the toggle tiles can never turn it off. B10/C10/B05 keep their toggle tiles unchanged and never
-         see this button. Payload chosen in command_client.ac_off (T03 → api.ac_off). #}
-      {{ action_tile("ac_off", ico.mdi('air-conditioner'), t('clim_off'), t('clim_off_btn')) }}
-      {% endif %}
+      {# #510: no separate A/C Off tile on the T03 (it had one until 5.9.0): *Turn Off* on the lit
+         Cool / Heat / Vent tile sends the same full off (command_client.ac_off). #}
     </div>
     {% endif %}
 
