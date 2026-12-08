@@ -2003,8 +2003,7 @@ entra nello schermo.
   riga di un viaggio o di una ricarica lo apre, e **← Eventi** lì riporta all'elenco com'era.
 - **Due dati fanno un evento.** Il cloud manda lampeggi di un solo dato — una portiera «aperta» per una
   sola lettura — quindi un cambiamento conta solo quando due letture consecutive lo confermano. Un
-  cambiamento che l'auto ha annullato fra due sue trasmissioni non si vede mai, e il cloud può perdere il
-  segnale della chiusura per una o due letture, che allora appaiono come un breve sblocco.
+  cambiamento che l'auto ha annullato fra due sue trasmissioni non si vede mai.
 - **Filtri**: una parola (il nome dell'evento, l'esito di un comando, un luogo, da dove è partito o
   dove è arrivato un viaggio o dove è avvenuta una ricarica — il nome o l'indirizzo completo — o la nota di
   un viaggio o di una ricarica), i bottoni dei gruppi

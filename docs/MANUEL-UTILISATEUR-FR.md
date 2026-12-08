@@ -2071,8 +2071,7 @@ l'écran.
 - **Deux données font un événement.** Le cloud envoie des clignotements d'une seule donnée — une portière
   « ouverte » le temps d'une seule lecture —, donc un changement ne compte que lorsque deux lectures
   consécutives le confirment. Un changement que la voiture a annulé entre deux de ses envois n'est jamais
-  vu, et le cloud peut perdre le signal du verrouillage pendant une ou deux lectures, ce qui ressemble alors
-  à un bref déverrouillage.
+  vu.
 - **Filtres** : un mot (le nom de l'événement, le résultat d'une commande, un lieu, d'où est parti ou
   où est arrivé un trajet ou où a eu lieu une recharge — son nom ou son adresse complète — ou la note d'un
   trajet ou d'une recharge), les boutons de groupe

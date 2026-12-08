@@ -1906,8 +1906,7 @@ in parts of a thousand rows, the next one loaded as the end of the list comes in
   **← Events** there comes back to the list as it was.
 - **Two frames make an event.** The cloud sends one-frame blinks — a door "open" for a single
   poll — so a change counts only once two consecutive frames hold it. A change the car reversed between
-  two of its own reports is never seen, and the cloud can drop the lock signal for a poll or two, which
-  then reads as a short unlock.
+  two of its own reports is never seen.
 - **Filters**: a word (the event's name, a command's outcome, a place, where a trip started or ended or
   a charge happened — its name or its full address — or the note of a trip or a charge), the group pills (Security,
   Doors, Windows, Charging, Climate, Driving, Commands) and, under ⚙, a date range and single kinds.

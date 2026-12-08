@@ -4306,9 +4306,9 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             # temperature the car never sent as 0 °C, and on a T03, which sends no battery temperature,
             # one fresh reading during a charge made the charge cold to the SoH page (#435).
             _sf(signals, "1182"), _sf(signals, "2183"), _sf(signals, "1349"),
-            sig("1298"), sig("1938"), int(plug_connected),
+            _si(signals, "1298"), sig("1938"), int(plug_connected),
             int(sig("2669") == 2), int(sig("2681") == 2), int(sig("1945") == 2),
-            sig("1281"), windows_open,
+            _si(signals, "1281"), windows_open,
             _si(signals, "1724"),
             sig("1200") or None,
             sigf("1177") or None,
@@ -4318,9 +4318,10 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             (None if signals.get("1255") is None else int(int(signals.get("1255") or 0) != 0)),
             None if (ready := _sf(signals, "1258")) is None else int(ready == 1),   # READY; absent → NULL
             windows_open_count,
-            1 if sig("1277") else 0, 1 if sig("1278") else 0,
-            1 if sig("1279") else 0, 1 if sig("1280") else 0,
-            1 if _wstates[0] else 0, 1 if _wstates[2] else 0,
+            # The lock (above), the tailgate, the doors and the windows: absent → NULL, as the poller.
+            *(None if (door := _si(signals, key)) is None else int(door != 0)
+              for key in ("1277", "1278", "1279", "1280")),
+            *(None if state is None else int(state) for state in (_wstates[0], _wstates[2])),
             int(signals.get("47") or 0),     # ac_port_mode — same as the poller; without it this
                                              # web-side write left NULL, fragmenting V2L sessions (#)
             sig("1941") or None,             # fan_level (1941 acAirVolume; 0 → NULL = no data)

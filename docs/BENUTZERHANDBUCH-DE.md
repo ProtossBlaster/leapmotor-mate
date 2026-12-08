@@ -2046,9 +2046,7 @@ wird geladen, sobald das Ende der Liste sichtbar wird.
   war.
 - **Zwei Datensätze machen ein Ereignis.** Die Cloud sendet Einzelaussetzer — eine Tür für eine
   einzige Abfrage „offen“ —, deshalb zählt eine Änderung erst, wenn zwei aufeinanderfolgende Datensätze
-  sie halten. Eine Änderung, die das Auto zwischen zwei eigenen Meldungen zurücknahm, wird nie gesehen, und
-  die Cloud kann das Verriegelungssignal für ein oder zwei Abfragen weglassen, was dann wie ein kurzes
-  Entriegeln aussieht.
+  sie halten. Eine Änderung, die das Auto zwischen zwei eigenen Meldungen zurücknahm, wird nie gesehen.
 - **Filter**: ein Wort (der Name des Ereignisses, das Ergebnis eines Befehls, ein Ort, wo eine Fahrt
   begann oder endete oder ein Ladevorgang stattfand — Name oder volle Adresse — oder die Notiz einer Fahrt
   oder eines Ladevorgangs), die Gruppen-Chips

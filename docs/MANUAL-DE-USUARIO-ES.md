@@ -2019,8 +2019,7 @@ final de la lista aparece en pantalla.
   trayecto o de una carga lo abre, y **← Eventos** allí vuelve a la lista tal como estaba.
 - **Dos datos hacen un evento.** La nube envía parpadeos de un solo dato — una puerta «abierta» durante
   una sola lectura —, así que un cambio cuenta solo cuando dos lecturas consecutivas lo mantienen. Un cambio
-  que el coche deshizo entre dos de sus propios envíos nunca se ve, y la nube puede perder la señal del
-  cierre durante una o dos lecturas, que entonces se leen como un breve desbloqueo.
+  que el coche deshizo entre dos de sus propios envíos nunca se ve.
 - **Filtros**: una palabra (el nombre del evento, el resultado de una orden, un lugar, dónde empezó o
   terminó un trayecto o dónde fue una carga — su nombre o su dirección completa — o la nota de un trayecto
   o de una carga), las píldoras de
