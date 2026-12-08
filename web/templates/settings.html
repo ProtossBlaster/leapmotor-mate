@@ -281,9 +281,13 @@
     {% endif %}
 
     <!-- Vehicle info -->
-    {% if vehicle %}
+    {# Drawn also before Mate has read the car: Log out and Delete account live in this card, and an
+       account whose car was never read had no way to set up again (the setup page sends a finished
+       setup away). Without a car the card holds only the account and those two buttons. #}
+    {% if vehicle or not env_login %}
     {% call scard('vehicle', t('vehicle_section'), card_open.get('vehicle')) %}
       <div class="space-y-3 text-sm">
+        {% if vehicle %}
         <div class="flex justify-between">
           <span class="text-slate-400">{{ t('model') }}</span>
           <span class="text-white">Leapmotor {{ vehicle.car_type }} {{ vehicle.year or '' }}</span>
@@ -292,6 +296,7 @@
           <span class="text-slate-400">{{ t('vin') }}</span>
           <span class="text-white font-mono text-xs">{{ vehicle.vin }}</span>
         </div>
+        {% endif %}
         {% if account_user %}
         <!-- Which account this instance is logged in with (beta #13): with several instances on
              several Leapmotor accounts, the car alone doesn't say which one you are looking at.
@@ -309,6 +314,7 @@
            a PIN stored with a typo fails at the CAR, later, with an error that names no digit. #}
         {# The PIN is set on the car, so it is always one car's (#186, @cookingeek): the form says
            which, the car of this card, or the one picked from the second car on. #}
+        {% if vehicle %}
         <form hx-post="api/settings/pin" hx-swap="none" class="flex flex-col gap-2 pt-3 mt-2 border-t border-slate-700/60">
           <span class="text-[11px] text-slate-500 leading-snug">{{ t('account_pin_hint') }}</span>
           {% if vehicles and vehicles|length > 1 %}
@@ -351,6 +357,7 @@
           </label>
           <button type="submit" class="self-start px-3 py-1.5 rounded-lg text-sm font-medium text-white border border-slate-600 hover:bg-slate-600">{{ t('save') }}</button>
         </form>
+        {% endif %}
         {% endif %}
       </div>
       {% if not env_login %}
