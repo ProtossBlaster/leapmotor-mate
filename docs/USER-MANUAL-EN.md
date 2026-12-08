@@ -1,8 +1,12 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.10.1 · **Language:** English
+> **Mate version:** v5.10.2 · **Language:** English
 
-## New in 5.10.1
+## New in 5.10.2
+
+- **Log out**: in *Settings* the *Vehicle* card, with *Log out* and *Delete account / Reset*, shows also when Mate has not read the car yet (the Overview reads «Waiting for first data»). Before, it showed only after the first reading, and without it there was no way to log out and set up again with another user or password.
+
+### New in 5.10.1
 
 - **T03** (#510, @chengler): the *A/C AUTO* tile is *A/C* on the T03, one switch as in the official app: it reads *On* whenever the climate is on, *Turn Off* switches it off, and *Turn On* starts the last mode Mate read while the climate was on (Cool, Heat or Vent; Cool when none was read). The T03 has no AUTO mode.
 

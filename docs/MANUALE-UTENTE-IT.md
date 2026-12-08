@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.10.1 · **Lingua:** Italiano
+> **Versione di Mate:** v5.10.2 · **Lingua:** Italiano
 
-## Novità della 5.10.1
+## Novità della 5.10.2
+
+- **Disconnetti**: in *Impostazioni* la scheda *Veicolo*, con *Disconnetti* e *Cancella account / Reset*, compare anche quando Mate non ha ancora letto l'auto (la Panoramica dice «In attesa dei primi dati»). Prima compariva solo dopo la prima lettura, e senza non si poteva uscire e rifare la configurazione con un altro utente o un'altra password.
+
+### Novità della 5.10.1
 
 - **T03** (#510, @chengler): sulla T03 il riquadro *A/C AUTO* diventa *A/C*, un solo interruttore come nell'app ufficiale: dice *Acceso* quando il clima è acceso, *Spegni* lo spegne e *Accendi* avvia l'ultima modalità che Mate ha letto mentre il clima era acceso (Raffredda, Riscalda o Ventila; Raffredda se non ne ha letta nessuna). La T03 non ha la modalità AUTO.
 

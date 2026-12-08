@@ -3,6 +3,14 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.10.2] — 2026-12-08
+
+See [the notes](docs/releases/v5.10.2.md).
+
+- **Log out before the first reading.** In Settings the *Vehicle* card, with *Log out* and *Delete account /
+  Reset*, shows also when Mate has not read the car yet. Before, it showed only once the database held a
+  car, so an account whose car was never read could not log out and set up again.
+
 ## [5.10.1] — 2026-12-06
 
 See [the notes](docs/releases/v5.10.1.md).

@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.10.1:** on the T03 the A/C tile is one switch, as in the official app ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510)).
-See [release notes and upgrade impact](docs/releases/v5.10.1.md).
+**v5.10.2:** *Log out* shows in Settings also before Mate has read the car.
+See [release notes and upgrade impact](docs/releases/v5.10.2.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.10.1:** sulla T03 il riquadro A/C è un solo interruttore, come nell'app ufficiale ([#510](https://github.com/ProtossBlaster/leapmotor-mate/issues/510)).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.10.1.md#italiano).
+**v5.10.2:** *Disconnetti* compare nelle Impostazioni anche prima che Mate abbia letto l'auto.
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.10.2.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

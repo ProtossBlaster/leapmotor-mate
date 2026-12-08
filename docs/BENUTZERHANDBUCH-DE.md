@@ -1,8 +1,12 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.10.1 · **Sprache:** Deutsch
+> **Mate-Version:** v5.10.2 · **Sprache:** Deutsch
 
-## Neu in Version 5.10.1
+## Neu in Version 5.10.2
+
+- **Abmelden**: In den *Einstellungen* erscheint die Karte *Fahrzeug* mit *Abmelden* und *Konto löschen / Zurücksetzen* auch dann, wenn Mate das Fahrzeug noch nicht gelesen hat (die Übersicht zeigt «Warte auf erste Daten»). Vorher erschien sie erst nach dem ersten Lesen, und ohne sie konnte man sich nicht abmelden und mit einem anderen Benutzer oder Passwort neu einrichten.
+
+### Neu in Version 5.10.1
 
 - **T03** (#510, @chengler): Auf dem T03 wird die Kachel *Klima AUTO* zu *Klima*, ein einziger Schalter wie in der offiziellen App: Sie ist an, sobald die Klimatisierung läuft, *Ausschalten* schaltet sie ab und *Einschalten* startet den letzten Modus, den Mate bei laufender Klimatisierung gelesen hat (Kühlen, Heizen oder Lüften; Kühlen, wenn keiner gelesen wurde). Der T03 hat keinen AUTO-Modus.
 

@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.10.1 · **Idioma:** Español
+> **Versión de Mate:** v5.10.2 · **Idioma:** Español
 
-## Novedades de la versión 5.10.1
+## Novedades de la versión 5.10.2
+
+- **Cerrar sesión**: en *Ajustes* la tarjeta *Vehículo*, con *Cerrar sesión* y *Eliminar la cuenta / Empezar de cero*, aparece también cuando Mate todavía no ha leído el coche (el Resumen dice «Esperando los primeros datos»). Antes solo aparecía tras la primera lectura, y sin ella no había forma de cerrar sesión y volver a configurar con otro usuario o contraseña.
+
+### Novedades de la versión 5.10.1
 
 - **T03** (#510, @chengler): en el T03 la casilla *A/A AUTO* pasa a ser *A/A*, un solo interruptor como en la app oficial: está encendida siempre que la climatización funciona, *Apagar* la apaga y *Encender* arranca el último modo que Mate leyó con la climatización encendida (Frío, Calor o Ventilar; Frío si no leyó ninguno). El T03 no tiene modo AUTO.
 

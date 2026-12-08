@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.10.1 · **Langue :** Français
+> **Version de Mate :** v5.10.2 · **Langue :** Français
 
-## Nouveautés de la version 5.10.1
+## Nouveautés de la version 5.10.2
+
+- **Se déconnecter** : dans *Paramètres*, la carte *Véhicule*, avec *Se déconnecter* et *Supprimer le compte / Réinitialiser*, s'affiche aussi quand Mate n'a pas encore lu la voiture (l'aperçu indique «En attente des premières données»). Avant, elle n'apparaissait qu'après la première lecture, et sans elle on ne pouvait pas se déconnecter et refaire la configuration avec un autre utilisateur ou mot de passe.
+
+### Nouveautés de la version 5.10.1
 
 - **T03** (#510, @chengler) : sur la T03, la tuile *Clim AUTO* devient *Clim*, un seul interrupteur comme dans l'application officielle : elle est allumée dès que la climatisation tourne, *Désactiver* l'arrête et *Activer* relance le dernier mode lu par Mate pendant qu'elle tournait (Froid, Chaud ou Ventiler ; Froid si aucun n'a été lu). La T03 n'a pas de mode AUTO.
 
