@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.10.2:** *Log out* shows in Settings also before Mate has read the car.
-See [release notes and upgrade impact](docs/releases/v5.10.2.md).
+**v5.10.3:** a charge that reached 100 % while Mate could not see the car counts its energy to 100 % ([#530](https://github.com/ProtossBlaster/leapmotor-mate/issues/530)); the front doors are named by their side ([#529](https://github.com/ProtossBlaster/leapmotor-mate/pull/529), @arekm).
+See [release notes and upgrade impact](docs/releases/v5.10.3.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.10.2:** *Disconnetti* compare nelle Impostazioni anche prima che Mate abbia letto l'auto.
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.10.2.md#italiano).
+**v5.10.3:** una ricarica arrivata al 100 % mentre Mate non vedeva l'auto conta l'energia fino al 100 % ([#530](https://github.com/ProtossBlaster/leapmotor-mate/issues/530)); le porte anteriori sono chiamate col loro lato ([#529](https://github.com/ProtossBlaster/leapmotor-mate/pull/529), @arekm).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.10.3.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

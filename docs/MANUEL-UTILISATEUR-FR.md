@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.10.2 · **Langue :** Français
+> **Version de Mate :** v5.10.3 · **Langue :** Français
 
-## Nouveautés de la version 5.10.2
+## Nouveautés de la version 5.10.3
+
+- **Recharges** (#530, @68pandreas) : une recharge arrivée à 100 % pendant que Mate ne voyait pas la voiture (réseau ou cloud absents plus de 15 minutes avant la première lecture à 100 %, câble toujours branché) compte son énergie jusqu'à 100 %. Avant, elle ne comptait que jusqu'au dernier pourcentage vu en charge. Les recharges déjà enregistrées sont recalculées une fois.
+- **Événements** (#529, @arekm) : les portes avant s'appellent *Porte avant gauche* et *Porte avant droite*, aussi dans les notifications ntfy, au lieu de conducteur et passager, inversées sur les voitures à conduite à droite.
+
+### Nouveautés de la version 5.10.2
 
 - **Se déconnecter** : dans *Paramètres*, la carte *Véhicule*, avec *Se déconnecter* et *Supprimer le compte / Réinitialiser*, s'affiche aussi quand Mate n'a pas encore lu la voiture (l'aperçu indique «En attente des premières données»). Avant, elle n'apparaissait qu'après la première lecture, et sans elle on ne pouvait pas se déconnecter et refaire la configuration avec un autre utilisateur ou mot de passe.
 

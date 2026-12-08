@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.10.2 · **Lingua:** Italiano
+> **Versione di Mate:** v5.10.3 · **Lingua:** Italiano
 
-## Novità della 5.10.2
+## Novità della 5.10.3
+
+- **Ricariche** (#530, @68pandreas): una ricarica arrivata al 100 % mentre Mate non vedeva l'auto (rete o cloud assenti per più di 15 minuti prima della prima lettura al 100 %, con il cavo ancora dentro) conta l'energia fino al 100 %. Prima la contava solo fino all'ultima percentuale vista in carica. Le ricariche già salvate vengono ricalcolate una volta.
+- **Eventi** (#529, @arekm): le porte anteriori si chiamano *Porta anteriore sinistra* e *Porta anteriore destra*, anche nelle notifiche ntfy, invece di conducente e passeggero, che sulle auto con guida a destra erano scambiate.
+
+### Novità della 5.10.2
 
 - **Disconnetti**: in *Impostazioni* la scheda *Veicolo*, con *Disconnetti* e *Cancella account / Reset*, compare anche quando Mate non ha ancora letto l'auto (la Panoramica dice «In attesa dei primi dati»). Prima compariva solo dopo la prima lettura, e senza non si poteva uscire e rifare la configurazione con un altro utente o un'altra password.
 

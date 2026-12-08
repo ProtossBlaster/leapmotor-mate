@@ -3,6 +3,16 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.10.3] — 2026-12-08
+
+See [the notes](docs/releases/v5.10.3.md).
+
+- **A charge that reached 100 % while Mate could not see the car** ([#530](https://github.com/ProtossBlaster/leapmotor-mate/issues/530), @68pandreas).
+  Its energy is counted to 100 % when Mate lost sight of the car for more than 15 minutes before it
+  read 100 %, with the cable still in. The charges already stored are recomputed once.
+- **The front doors are named by their side** ([#529](https://github.com/ProtossBlaster/leapmotor-mate/pull/529), @arekm, [#528](https://github.com/ProtossBlaster/leapmotor-mate/issues/528)).
+  Events and ntfy say *Front left door* and *Front right door*, not *Driver* and *Passenger*.
+
 ## [5.10.2] — 2026-12-08
 
 See [the notes](docs/releases/v5.10.2.md).

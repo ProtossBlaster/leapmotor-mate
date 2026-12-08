@@ -1,8 +1,13 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.10.2 · **Language:** English
+> **Mate version:** v5.10.3 · **Language:** English
 
-## New in 5.10.2
+## New in 5.10.3
+
+- **Charges** (#530, @68pandreas): a charge that reached 100 % while Mate could not see the car (network or cloud gone for more than 15 minutes before the first reading at 100 %, with the cable still in) counts its energy to 100 %. Before, it counted only up to the last percentage seen while charging. The charges already stored are recomputed once.
+- **Events** (#529, @arekm): the front doors are *Front left door* and *Front right door*, also in ntfy notifications, instead of driver and passenger, which were swapped on right-hand-drive cars.
+
+### New in 5.10.2
 
 - **Log out**: in *Settings* the *Vehicle* card, with *Log out* and *Delete account / Reset*, shows also when Mate has not read the car yet (the Overview reads «Waiting for first data»). Before, it showed only after the first reading, and without it there was no way to log out and set up again with another user or password.
 
