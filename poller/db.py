@@ -414,6 +414,7 @@ class Database:
         self._repair_trips_anchored_over_a_silence()
         self._repair_snap_to_full_charges()
         self._repair_charges_anchored_below_the_detection_floor()
+        self._repair_charges_mate_lost_sight_of_before_full()
         self._drop_phantom_charges()
         self._repair_phantom_zero_soc_charges()
         self._repair_zero_range_beside_charge()
@@ -784,6 +785,52 @@ class Database:
         self.set_setting("charges_energy_below_floor_repair_v1", "1")
         if fixed:
             log.info("Below-floor charge-energy repair: %d charge(s) recomputed", fixed)
+
+    def _repair_charges_mate_lost_sight_of_before_full(self) -> None:
+        """One-time repair for 100 %-ending charges counted only up to the last SoC Mate saw while
+        current flowed, though Mate had lost sight of the car before it reached 100 % (#530).
+
+        Same rule as `finalize_charge` through `_blind_before_full`, applied to the charges already
+        stored. The kWh-per-point scale is the row's own, and the cost follows as in
+        `_repair_charges_anchored_below_the_detection_floor`: kept where it was measured at the wall
+        or typed in.
+        → tests/test_a_charge_mate_lost_sight_of_counts_to_full.py"""
+        if self.get_setting("charges_blind_to_full_repair_v1") == "1":
+            return
+        rows = self._conn.execute(
+            """SELECT * FROM charges
+               WHERE ended_at IS NOT NULL AND end_soc >= 100.0
+                 AND start_soc IS NOT NULL AND COALESCE(reconstructed, 0) = 0"""
+        ).fetchall()
+        fixed = 0
+        for c in rows:
+            if not self._blind_before_full(c["vehicle_id"], c["started_at"], c["ended_at"]):
+                continue
+            anchor = self._last_energising_soc(c["vehicle_id"], c["started_at"], c["ended_at"])
+            old_e = c["energy_added_kwh"]
+            if anchor is None or old_e is None or old_e <= 0 or anchor >= c["end_soc"]:
+                continue
+            gained = (anchor - c["start_soc"]) / 100.0
+            if gained <= 0:
+                continue
+            capacity = old_e / gained
+            new_e = round(max((c["end_soc"] - c["start_soc"]) / 100.0 * capacity, 0), 3)
+            if abs(new_e - old_e) < 0.001:
+                continue
+            new_cost = c["cost"]
+            billed_on_ac = bool(c["ac_energy_kwh"]) and c["location_type"] == "HOME"
+            if not billed_on_ac and not c["cost_manual"] and c["cost"]:
+                new_cost = round(c["cost"] / old_e * new_e, 2)
+            self._conn.execute("UPDATE charges SET energy_added_kwh=?, cost=? WHERE id=?",
+                               (new_e, new_cost, c["id"]))
+            log.info("Charge #%d: reached 100%% while Mate could not see it — %.3f→%.3f kWh%s",
+                     c["id"], old_e, new_e,
+                     "" if new_cost == c["cost"] else f" | cost {c['cost']}→{new_cost}")
+            fixed += 1
+        self._conn.commit()
+        self.set_setting("charges_blind_to_full_repair_v1", "1")
+        if fixed:
+            log.info("Charges seen again only at 100%%: %d recomputed", fixed)
 
     def _drop_phantom_charges(self) -> None:
         """One-time cleanup mirroring the live finalize_charge guard: remove charges already in the
@@ -2506,6 +2553,42 @@ class Database:
             return row["soc"]
         return self._last_charging_soc(vehicle_id, started_at, ended_at)
 
+    # Longest pause between two readings that still counts as Mate watching: the slowest polling
+    # cadence is 10 minutes, and a reading can come a little late.
+    _WATCHED_GAP = timedelta(minutes=15)
+
+    def _blind_before_full(self, vehicle_id: int, started_at: str, ended_at: str | None = None) -> bool:
+        """True when Mate lost sight of the car between the last reading with current flowing and
+        the first at 100 % (#530): a gap of more than `_WATCHED_GAP` between two readings there.
+
+        The snap-to-full guard counts a 100 %-ending charge only up to that last energising SoC,
+        because the BMS snaps the shown SoC from ~99 to 100.0 with no energy behind it. That is
+        true only of an end Mate saw. @68pandreas' B03X was last seen charging at 74.5 % and next
+        seen, 6 h 45 min later, at 100 %: the 25.5 points in between were charged, not snapped.
+        A car seen again with the cable out was not charging in the gap, and stays on the guard.
+        → tests/test_a_charge_mate_lost_sight_of_counts_to_full.py"""
+        rows = self._conn.execute(
+            "SELECT recorded_at, soc, charging, plug_connected, charge_current_a FROM positions"
+            " WHERE vehicle_id=? AND soc IS NOT NULL AND recorded_at>=? AND recorded_at<=?"
+            " ORDER BY recorded_at", (vehicle_id, started_at, ended_at or _now_iso())).fetchall()
+
+        def energising(r):
+            if r["charge_current_a"] is not None:
+                return r["charge_current_a"] < 0 and (r["plug_connected"] is None or r["plug_connected"] == 1)
+            return r["charging"] == 1
+
+        last = max((i for i, r in enumerate(rows) if energising(r)), default=None)
+        if last is None:
+            return False
+        for prev, cur in zip(rows[last:], rows[last + 1:]):
+            gap = datetime.fromisoformat(cur["recorded_at"]) - datetime.fromisoformat(prev["recorded_at"])
+            if gap > self._WATCHED_GAP:
+                # Charged in the dark only if the cable was still in when Mate saw the car again.
+                return cur["plug_connected"] != 0
+            if cur["soc"] >= 100.0:
+                return False
+        return False
+
     def _last_charging_soc(self, vehicle_id: int, started_at: str, ended_at: str | None = None):
         """Last SoC sampled while charging=1 within the charge window, or None.
         The B10 BMS snaps the displayed SoC to 100.0 in the very poll where charging
@@ -2643,7 +2726,7 @@ class Database:
         soc_for_energy = end_soc
         if end_soc >= 100.0:
             last = self._last_energising_soc(charge["vehicle_id"], charge["started_at"])
-            if last is not None:
+            if last is not None and not self._blind_before_full(charge["vehicle_id"], charge["started_at"]):
                 soc_for_energy = last
         energy_added = max((soc_for_energy - start_soc) / 100.0 * self.get_battery_capacity(charge["vehicle_id"]), 0)
 
