@@ -1996,8 +1996,8 @@ final de la lista aparece en pantalla.
 - **El parasol es una fila donde se detuvo** — «Parasol abierto al 50%», «Parasol cerrado» — sin
   línea y sin «tras»: se queda abierto durante días, y una línea solo cruzaría toda la página. Un valor visto
   en un solo dato no aparece: el parasol de paso, o una parada más corta que el intervalo entre dos datos.
-- **Las horas son las del coche, al segundo**: la hora del primer dato que mostró el nuevo estado,
-  confirmado por el siguiente. Con el puntero sobre una hora se ve junto a la hora en que Mate registró la
+- **Las horas son las del coche, al segundo**: la hora del primer dato que mostró el nuevo estado.
+  Con el puntero sobre una hora se ve junto a la hora en que Mate registró la
   fila. Los trayectos, las cargas y las órdenes solo tienen el reloj de Mate, así que junto a una señal de
   los mismos segundos su orden puede diferir en esos segundos.
 - **Un final responde a su propia pregunta.** READY apagado: cuánto recorrió el coche y la carga antes y
@@ -2017,8 +2017,8 @@ final de la lista aparece en pantalla.
   lleva la lista a su fila más reciente; la fila bajo el puntero resalta su punto mientras el puntero
   sigue ahí. Un punto representa un sitio de unos 110 m, o un lugar de carga entero. La fila de un
   trayecto o de una carga lo abre, y **← Eventos** allí vuelve a la lista tal como estaba.
-- **Dos datos hacen un evento.** La nube envía parpadeos de un solo dato — una puerta «abierta» durante
-  una sola lectura —, así que un cambio cuenta solo cuando dos lecturas consecutivas lo mantienen. Un cambio
+- **Un dato hace un evento.** Una puerta está abierta menos tiempo del que separa dos datos, así que
+  un cambio aparece en el primer dato que lo muestra. Un cambio
   que el coche deshizo entre dos de sus propios envíos nunca se ve.
 - **Filtros**: una palabra (el nombre del evento, el resultado de una orden, un lugar, dónde empezó o
   terminó un trayecto o dónde fue una carga — su nombre o su dirección completa — o la nota de un trayecto

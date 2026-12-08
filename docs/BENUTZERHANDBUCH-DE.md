@@ -2022,7 +2022,7 @@ wird geladen, sobald das Ende der Liste sichtbar wird.
   Seite durchqueren. Ein Wert, der nur in einem Datensatz erscheint, wird nicht
   aufgeführt: die Sonnenblende auf dem Weg oder ein Halt, der kürzer war als der Abstand zwischen zwei Datensätzen.
 - **Die Zeiten sind die des Autos, auf die Sekunde**: die Zeit des ersten Datensatzes, der den neuen
-  Zustand zeigte, bestätigt durch den nächsten. Mit dem Zeiger über einer Uhrzeit erscheint sie neben der
+  Zustand zeigte. Mit dem Zeiger über einer Uhrzeit erscheint sie neben der
   Zeit, zu der Mate die Zeile erfasst hat. Fahrten, Ladevorgänge und Befehle haben nur die Uhr von Mate,
   deshalb kann ihre Reihenfolge neben einem Signal aus denselben Sekunden um diese Sekunden abweichen.
 - **Ein Ende beantwortet seine eigene Frage.** READY aus: wie weit das Auto fuhr und der Ladestand vorher
@@ -2044,9 +2044,9 @@ wird geladen, sobald das Ende der Liste sichtbar wird.
   bleibt. Ein Punkt steht für eine Stelle von etwa 110 m oder für einen ganzen Ladeort. Die Zeile einer
   Fahrt oder eines Ladevorgangs öffnet diese, und **← Ereignisse** dort führt zur Liste zurück, wie sie
   war.
-- **Zwei Datensätze machen ein Ereignis.** Die Cloud sendet Einzelaussetzer — eine Tür für eine
-  einzige Abfrage „offen“ —, deshalb zählt eine Änderung erst, wenn zwei aufeinanderfolgende Datensätze
-  sie halten. Eine Änderung, die das Auto zwischen zwei eigenen Meldungen zurücknahm, wird nie gesehen.
+- **Ein Datensatz macht ein Ereignis.** Eine Tür ist kürzer offen, als zwei Datensätze auseinanderliegen,
+  deshalb wird eine Änderung beim ersten Datensatz aufgeführt, der sie zeigt. Eine Änderung, die das Auto
+  zwischen zwei eigenen Meldungen zurücknahm, wird nie gesehen.
 - **Filter**: ein Wort (der Name des Ereignisses, das Ergebnis eines Befehls, ein Ort, wo eine Fahrt
   begann oder endete oder ein Ladevorgang stattfand — Name oder volle Adresse — oder die Notiz einer Fahrt
   oder eines Ladevorgangs), die Gruppen-Chips

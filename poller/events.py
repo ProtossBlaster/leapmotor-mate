@@ -1,11 +1,11 @@
 """The moments the car's state changed, derived from the `positions` rows the poller already stores.
 
 Every poll stores one row of flags (lock, doors, cable, climate, READY…); this reads those rows in
-the order they were written and keeps one `events` row per change that held for two consecutive
-frames. A single frame saying otherwise is a blink the cloud sends often enough (a door "open" for
-one poll out of hundreds) to make a list of every transition unreadable; a repeated frame — the
-same `frame_ts` served again while the car sleeps — is not a second frame. The row's own time is the
-event's: the second frame confirms the change, it does not move it.
+the order they were written and keeps one `events` row per change, at the first frame that shows
+it: a door is open for less time than two polls are apart, so a state seen in one frame is a state
+the car was in. A repeated frame — the same `frame_ts` served again while the car sleeps — says
+nothing new. Only a level (the sunshade) waits for a second frame, which tells where it stopped
+from what it moved past.
 
 The reading position and the per-kind state live in one `settings` row per car, written in the same
 transaction as the events it produced, so a restart at any point neither repeats nor loses a change.
@@ -105,7 +105,7 @@ def load_state(conn, vehicle_id: int) -> dict:
 
 def consume(conn, vehicle_id: int, max_rows=5000, on_live=None) -> int:
     """Read this car's `positions` rows after the cursor, at most `max_rows` of them, and store the
-    changes that held for two frames. Returns the number of rows read; a full batch means there is
+    changes they show. Returns the number of rows read; a full batch means there is
     history still to read, and the next call carries on from where this one stopped. The state says
     whether the history has been read through (`caught_up`) and, until then, how much of it (`pct`):
     a row written since, by the web too, is the next round's, not history. That figure is counted as
@@ -147,14 +147,15 @@ def consume(conn, vehicle_id: int, max_rows=5000, on_live=None) -> int:
             if value == k["confirmed"]:
                 k["pending"] = k["first"] = None
                 continue
-            if k["pending"] != value:
-                k["pending"] = value
-                k["first"] = {"at": r["recorded_at"], "frame_ts": r["frame_ts"], "lat": r["latitude"],
-                              "lon": r["longitude"], "soc": r["soc"], "odo": r["odometer_km"],
-                              "inside": r["inside_temp"], "target": r["climate_target_temp"],
-                              "outside": r["outside_temp"]}
+            first = k["first"] if k["pending"] == value else {
+                "at": r["recorded_at"], "frame_ts": r["frame_ts"], "lat": r["latitude"],
+                "lon": r["longitude"], "soc": r["soc"], "odo": r["odometer_km"],
+                "inside": r["inside_temp"], "target": r["climate_target_temp"],
+                "outside": r["outside_temp"]}
+            if kind in LEVELS and k["pending"] != value:      # a level waits for its second frame
+                k["pending"], k["first"] = value, first
                 continue
-            k["confirmed"], first = value, k["first"]
+            k["confirmed"] = value
             k["pending"] = k["first"] = None
             events.append((vehicle_id, kind, first["at"], first["frame_ts"], value, first["lat"],
                            first["lon"], first["soc"], first["odo"], first["inside"],

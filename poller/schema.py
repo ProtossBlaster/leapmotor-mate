@@ -266,7 +266,7 @@ CREATE TABLE IF NOT EXISTS poll_log (
 );
 CREATE INDEX IF NOT EXISTS idx_poll_log_at ON poll_log(at);
 
--- One row per change of a car's state that held for two frames (poller/events.py): `state` 1 opens
+-- One row per change of a car's state (poller/events.py): `state` 1 opens
 -- a span of `kind`, 0 closes it, and `at` is the first frame's `recorded_at`. The next row of the
 -- same car and kind IN ID ORDER is the span's other end, which a stepped host clock cannot reorder.
 -- The position, charge level, odometer and temperatures are the first frame's. Pruned with `positions`.

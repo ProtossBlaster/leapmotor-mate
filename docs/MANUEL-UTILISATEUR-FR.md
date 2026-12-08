@@ -2047,7 +2047,7 @@ l'écran.
   valeur vue dans une seule donnée n'apparaît pas : le pare-soleil en mouvement, ou un arrêt plus court que
   l'intervalle entre deux données.
 - **Les heures sont celles de la voiture, à la seconde** : l'heure de la première donnée qui a montré le
-  nouvel état, confirmé par la suivante. Le pointeur posé sur une heure l'affiche à côté de l'heure à
+  nouvel état. Le pointeur posé sur une heure l'affiche à côté de l'heure à
   laquelle Mate a enregistré la ligne. Les trajets, les recharges et les commandes n'ont que l'horloge de
   Mate ; à côté d'un signal des mêmes secondes, leur ordre peut donc différer de ces secondes.
 - **Une fin répond à sa propre question.** READY désactivé : la distance parcourue et le niveau de charge
@@ -2068,10 +2068,9 @@ l'écran.
   plus récente ; la ligne sous le pointeur allume son point tant que le pointeur y reste. Un point
   représente un endroit d'environ 110 m, ou un lieu de recharge entier. La ligne d'un trajet ou d'une
   recharge l'ouvre, et **← Événements** y ramène à la liste telle qu'elle était.
-- **Deux données font un événement.** Le cloud envoie des clignotements d'une seule donnée — une portière
-  « ouverte » le temps d'une seule lecture —, donc un changement ne compte que lorsque deux lectures
-  consécutives le confirment. Un changement que la voiture a annulé entre deux de ses envois n'est jamais
-  vu.
+- **Une donnée fait un événement.** Une portière reste ouverte moins longtemps que l'intervalle entre deux
+  données, donc un changement apparaît à la première donnée qui le montre. Un changement que la voiture a
+  annulé entre deux de ses envois n'est jamais vu.
 - **Filtres** : un mot (le nom de l'événement, le résultat d'une commande, un lieu, d'où est parti ou
   où est arrivé un trajet ou où a eu lieu une recharge — son nom ou son adresse complète — ou la note d'un
   trajet ou d'une recharge), les boutons de groupe
