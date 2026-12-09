@@ -98,6 +98,17 @@
   .event-hour > span:last-child { font: 10px/16px ui-monospace, SFMono-Regular, Menlo, monospace; color: #64748b; }
   .event-row time { flex: none; font: 12px/20px ui-monospace, SFMono-Regular, Menlo, monospace; color: #94a3b8; }
   @media (max-width: 639px) { .event-row time { font-size: 11px; } }
+  /* The rows of one frame from the car: one band behind them from the time on, apart from the next
+     frame's, and the time once. The band is the time's, as wide as the row lets it be. */
+  .event-row[class*=" fr-"] { position: relative; z-index: 0; overflow: hidden; }
+  .event-row[class*=" fr-"] time { position: relative; align-self: stretch; }
+  .event-row[class*=" fr-"] time::before { content: ""; position: absolute; inset: 0 auto 0 -4px; width: 200vw; z-index: -1;
+                                          background: rgba(148, 163, 184, .09); }
+  .event-row.fr-first time::before { top: 2px; border-top-left-radius: 6px; }
+  .event-row.fr-last time::before { bottom: 2px; border-bottom-left-radius: 6px; }
+  .event-row.fr-first { border-top-right-radius: 6px; }
+  .event-row.fr-last { border-bottom-right-radius: 6px; }
+  .event-row.fr-mid time, .event-row.fr-last time { color: transparent; }
   .ev-ic { flex: none; line-height: 20px; }
   .event-row > button, .event-row > span:empty { flex: none; width: 18px; font-size: 12px; line-height: 20px; }
   .event-row > button { font-size: 14px; padding: 6px 5px; margin: 0 -5px; }   /* a wider spot to tap */

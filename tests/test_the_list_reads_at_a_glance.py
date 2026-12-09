@@ -5,8 +5,10 @@ One card holds the list: a heading per day and, weaker, a separator naming each 
 first row. A row's dot wears its group's colour, the colour of the group's pill; a row at one of
 the owner's charging places names it. The time is the car's, to the second, and its tooltip names
 it beside the time Mate wrote the row down (with the date only when that is another day); a state
-shorter than a minute lasts "35s". An end whose start is not on the list names it in a chip, with
-its day in the words the language puts before a date. On a phone a row's short parts stay whole.
+shorter than a minute lasts "35s". The changes one frame from the car brought have one time between
+them, in no order: one band lies behind their rows, and the time stands on the first. An end
+whose start is not on the list names it in a chip, with its day in the words the language puts
+before a date. On a phone a row's short parts stay whole.
 A click on a line or a dot lights that pair, the line and its two rows, and moves nothing: the
 reader scrolls.
 """
@@ -102,6 +104,29 @@ def test_the_time_is_the_cars_to_the_second_and_its_tooltip_names_both(tmp_path,
 
 # An end names the state that began; its time is the one before: "Locked · after 2 min".
 AFTER = {"en": "after", "pl": "po", "es": "tras"}
+
+
+def _frames(html):
+    """Each row's place among the rows of its frame ("" alone) and its kind."""
+    return re.findall(r'class="event-row(?: fr-(\w+))?" data-kind="(\w+)"', html)
+
+
+def test_the_rows_of_one_frame_share_one_time(tmp_path, monkeypatch):
+    car = Car(tmp_path)
+    client = web(car, monkeypatch)
+    frame = int(_local(14, 19).timestamp() * 1000)
+    for kind in ("unlocked", "door_driver", "trunk"):
+        event_row(car, kind, _local(14, 19) + timedelta(seconds=2), frame_ts=frame)
+    event_row(car, "trunk", _local(14, 30), state=0)
+    # Two frames can show one time: one without the car's clock, written when the other's clock says.
+    event_row(car, "climate", _local(16))
+    event_row(car, "ready", _local(16) + timedelta(seconds=30), frame_ts=int(_local(16).timestamp() * 1000))
+    html = _day_page(client)
+    assert _frames(html) == [("", "ready"), ("", "climate"), ("", "trunk"),
+                              ("first", "trunk"), ("mid", "door_driver"), ("last", "unlocked")]
+    # The rows a filter leaves are the ones that share: one of a frame left alone has its time.
+    assert _frames(_day_page(client, "&group=security")) == [("", "unlocked")]
+
 
 
 @pytest.mark.parametrize("lang", ["en", "pl"])
