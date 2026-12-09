@@ -13446,7 +13446,15 @@ def _event_lines(items: list[dict], lo: datetime | None, hi: datetime, weekdays,
             hour = m["hour"]
             lines.append({"kind": "hour", "label": hour})
         line_of.append(len(lines))
-        lines.append({"kind": "row", "e": m, "joined": False})
+        lines.append({"kind": "row", "e": m, "joined": False, "frame": ""})
+        # Signal rows of one car time, written down together, are one frame from the car: its changes, in no order.
+        above = lines[-2]
+        if (above["kind"] == "row" and m["source"] == above["e"]["source"] == "signal"
+                and (m["t"], m["at"]) == (above["e"]["t"], above["e"]["at"])):
+            above["frame"] = above["frame"] or "first"
+            if above["frame"] == "last":
+                above["frame"] = "mid"
+            lines[-1]["frame"] = "last"
     cells = [[[] for _ in ends] for _ in lines]
     runs = []
     for top, bottom, g, faded, lane in placed:

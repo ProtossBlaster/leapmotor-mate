@@ -10,7 +10,7 @@
 {%- elif p.kind == 'hour' %}
 <div class="event-hour">{{ lanes }}</span><span>{{ p.label }}</span></div>
 {%- else %}{% set e = p.e %}
-<div id="{{ e.anchor }}" class="event-row" data-kind="{{ e.kind }}">{{ lanes }}<i class="dot d-{{ group_of[e.kind] }}{% if p.joined %} j{% endif %}"></i></span>
+<div id="{{ e.anchor }}" class="event-row{% if p.frame %} fr-{{ p.frame }}{% endif %}" data-kind="{{ e.kind }}">{{ lanes }}<i class="dot d-{{ group_of[e.kind] }}{% if p.joined %} j{% endif %}"></i></span>
 <time title="{{ e.time_title }}">{{ e.hms }}</time>{% if e.point is not none %}<button data-p="{{ e.point }}">🌍</button>{% else %}<span></span>{% endif %}<span class="ev-ic">{{ e.icon }}</span><div class="ev-txt"><strong>{{ e.label }}</strong>
 {%- if e.still_open %} <span class="ev-now ev-live">({{ t('events_still_open') }})</span>{% elif e.last_frame_hhmm %} <span class="ev-now">({{ t('events_last_frame').format(time=e.last_frame_hhmm) }})</span>{% endif %}
 {%- if e.extra %} <span class="ev-wrap">{{ e.extra }}</span>{% endif %}
