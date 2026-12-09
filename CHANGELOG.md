@@ -3,6 +3,18 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.10.4] — 2026-12-09
+
+See [the notes](docs/releases/v5.10.4.md).
+
+- **Events list a change seen in one reading** ([#532](https://github.com/ProtossBlaster/leapmotor-mate/pull/532), @arekm).
+  A door open for a few seconds, the tailgate opened to load shopping: before, a change was listed only
+  once two readings in a row held it. A reading without the lock's, a door's, the tailgate's or a
+  window's signal no longer counts as unlocked or closed.
+- **Setup says what to do when the account has no car** ([#533](https://github.com/ProtossBlaster/leapmotor-mate/pull/533), @eliday15).
+  Share the car to the account from the owner account, or wait for the dealer; the reason of a failed
+  detection is written to the log.
+
 ## [5.10.3] — 2026-12-08
 
 See [the notes](docs/releases/v5.10.3.md).

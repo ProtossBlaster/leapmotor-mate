@@ -1,8 +1,13 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.10.3 · **Sprache:** Deutsch
+> **Mate-Version:** v5.10.4 · **Sprache:** Deutsch
 
-## Neu in Version 5.10.3
+## Neu in Version 5.10.4
+
+- **Ereignisse** (#532, @arekm): Eine Änderung, die in einem einzigen Messwert zu sehen ist, wird aufgeführt — eine Tür, die wenige Sekunden offen war, die Heckklappe, die zum Einladen geöffnet wurde. Vorher erschien eine Änderung erst, wenn zwei Messwerte hintereinander sie bestätigten; das Sonnenrollo wartet weiterhin auf den zweiten. Ein Messwert ohne das Signal des Schlosses, einer Tür, der Heckklappe oder eines Fensters zählt nicht mehr als entriegelt oder geschlossen. Bereits gespeicherte Ereignisse werden nicht neu berechnet.
+- **Einrichtung** (#533, @eliday15): Wenn das Konto sich anmeldet, aber kein Auto hat, sagt der Assistent, das Auto vom Eigentümerkonto in der offiziellen App mit diesem Konto zu teilen oder zu warten, bis der Händler es verknüpft. Der Grund einer fehlgeschlagenen Erkennung steht im Log.
+
+### Neu in Version 5.10.3
 
 - **Ladevorgänge** (#530, @68pandreas): Ein Ladevorgang, der 100 % erreicht hat, während Mate das Fahrzeug nicht sehen konnte (Netz oder Cloud länger als 15 Minuten vor dem ersten Wert bei 100 % weg, Kabel noch gesteckt), zählt seine Energie bis 100 %. Vorher zählte er nur bis zum letzten beim Laden gesehenen Prozentwert. Bereits gespeicherte Ladevorgänge werden einmal neu berechnet.
 - **Ereignisse** (#529, @arekm): Die Vordertüren heißen *Tür vorne links* und *Tür vorne rechts*, auch in ntfy-Benachrichtigungen, statt Fahrer- und Beifahrertür, die bei Rechtslenkern vertauscht waren.

@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.10.3 · **Lingua:** Italiano
+> **Versione di Mate:** v5.10.4 · **Lingua:** Italiano
 
-## Novità della 5.10.3
+## Novità della 5.10.4
+
+- **Eventi** (#532, @arekm): un cambiamento visto in una sola lettura compare — una porta aperta per pochi secondi, il portellone aperto per caricare la spesa. Prima compariva solo quando due letture di fila lo confermavano; il parasole aspetta ancora la seconda. Una lettura senza il segnale della serratura, di una porta, del portellone o di un finestrino non conta più come sbloccata o chiusa. Gli eventi già salvati non vengono ricalcolati.
+- **Configurazione** (#533, @eliday15): quando l'account accede ma non ha un'auto, la procedura guidata dice di condividere l'auto con quell'account dall'account proprietario nell'app ufficiale, oppure di attendere che il concessionario la colleghi. Il motivo di un rilevamento fallito finisce nel log.
+
+### Novità della 5.10.3
 
 - **Ricariche** (#530, @68pandreas): una ricarica arrivata al 100 % mentre Mate non vedeva l'auto (rete o cloud assenti per più di 15 minuti prima della prima lettura al 100 %, con il cavo ancora dentro) conta l'energia fino al 100 %. Prima la contava solo fino all'ultima percentuale vista in carica. Le ricariche già salvate vengono ricalcolate una volta.
 - **Eventi** (#529, @arekm): le porte anteriori si chiamano *Porta anteriore sinistra* e *Porta anteriore destra*, anche nelle notifiche ntfy, invece di conducente e passeggero, che sulle auto con guida a destra erano scambiate.

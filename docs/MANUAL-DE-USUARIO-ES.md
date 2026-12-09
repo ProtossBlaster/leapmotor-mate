@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.10.3 · **Idioma:** Español
+> **Versión de Mate:** v5.10.4 · **Idioma:** Español
 
-## Novedades de la versión 5.10.3
+## Novedades de la versión 5.10.4
+
+- **Eventos** (#532, @arekm): un cambio visto en una sola lectura aparece — una puerta abierta unos segundos, el portón abierto para cargar la compra. Antes un cambio solo aparecía cuando dos lecturas seguidas lo confirmaban; el parasol sigue esperando la segunda. Una lectura sin la señal del cierre, de una puerta, del portón o de una ventanilla ya no cuenta como desbloqueada o cerrada. Los eventos ya guardados no se recalculan.
+- **Configuración** (#533, @eliday15): cuando la cuenta inicia sesión pero no tiene coche, el asistente indica compartir el coche con esa cuenta desde la cuenta propietaria en la app oficial, o esperar a que el concesionario lo vincule. El motivo de una detección fallida se escribe en el registro.
+
+### Novedades de la versión 5.10.3
 
 - **Cargas** (#530, @68pandreas): una carga que llegó al 100 % mientras Mate no veía el coche (red o nube ausentes más de 15 minutos antes de la primera lectura al 100 %, con el cable aún puesto) cuenta su energía hasta el 100 %. Antes la contaba solo hasta el último porcentaje visto cargando. Las cargas ya guardadas se recalculan una vez.
 - **Eventos** (#529, @arekm): las puertas delanteras son *Puerta delantera izquierda* y *Puerta delantera derecha*, también en las notificaciones ntfy, en lugar de conductor y pasajero, que estaban invertidas en los coches con volante a la derecha.
