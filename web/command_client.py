@@ -983,7 +983,9 @@ def detect_vehicle(user: str, pwd: str, pin: str) -> dict:
         api.login()
         vehicles = api.get_vehicle_list()
         if not vehicles:
-            return {"error": "No vehicle found on this account"}
+            # Sign-in worked: the account simply has no car (not shared to it yet, or the dealer has
+            # not linked it). Said apart from a refused login so the wizard can say what to do.
+            return {"error": "No vehicle found on this account", "no_vehicle": True}
         try:
             api.close()
         except Exception:

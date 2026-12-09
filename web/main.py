@@ -7451,6 +7451,10 @@ async def detect_vehicle_api(request: Request):
         None, lambda: command_client.detect_vehicle(user, pwd, pin)
     )
     if "error" in result:
+        # The reason used to go back to the browser only: the container log showed a bare 400, so
+        # whoever runs Mate could not tell a refused login from an account with no car. The error
+        # carries stages and cloud codes, never the credentials.
+        log.warning("Setup: vehicle detection failed: %s", result["error"])
         return JSONResponse(result, status_code=400)
     options = battery_options_for_build().get(result["car_type"], [])
     if len(options) == 1:

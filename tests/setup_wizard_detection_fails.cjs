@@ -3,6 +3,7 @@
 // the email is locked while a detection runs, and editing it later forgets the cars found.
 // "note": a failed detection says the PIN is not saved, before setup can be finished by hand.
 // "cut": a refused password longer than the Leapmotor app keeps says to try the part the app kept.
+// "novehicle": a sign-in that worked on an account with no car says to share or link the car.
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
@@ -101,6 +102,19 @@ const parts = {
     assert.ok(!(await detect(refused, `  ${KEPT}  `)).html.includes(hint), 'spaces Mate trims count as characters');
     assert.ok(!(await detect(REFUSED, LONG)).html.includes(hint), 'a refusal of another kind gets the hint');
     assert.ok(!(await detect(ONE, LONG)).html.includes(hint), 'a detected car gets the hint');
+  },
+  async novehicle() {
+    const hint = run('strings.en.noVehicle');
+    assert.ok(hint && hint.includes('no car'), 'the English hint must say the account has no car');
+    assert.deepEqual([...run('Object.keys(strings).filter(l => !strings[l].noVehicle)')], [],
+                     'every language says it');
+    const empty = async () => ({ok: false, json: async () => ({
+      error: 'No vehicle found on this account', no_vehicle: true})});
+    const result = await detect(empty);
+    assert.ok(result.html.includes(hint), 'an account with no car gets no hint');
+    assert.equal(el('btn-submit').style.display, 'block', 'setup can still be finished by hand');
+    assert.ok(!(await detect(REFUSED)).html.includes(hint), 'a refused login is told the account has no car');
+    assert.ok(!(await detect(ONE)).html.includes(hint), 'a detected car is told the account has no car');
   },
 };
 
