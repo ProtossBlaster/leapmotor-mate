@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.10.4:** Events lists a change seen in a single reading — a door open for a few seconds ([#532](https://github.com/ProtossBlaster/leapmotor-mate/pull/532), @arekm); setup says what to do when the account has no car ([#533](https://github.com/ProtossBlaster/leapmotor-mate/pull/533), @eliday15).
-See [release notes and upgrade impact](docs/releases/v5.10.4.md).
+**v5.10.5:** on Events, the changes that came in one reading from the car stand in one band, with the time once ([#534](https://github.com/ProtossBlaster/leapmotor-mate/pull/534), @arekm).
+See [release notes and upgrade impact](docs/releases/v5.10.5.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.10.4:** Eventi mostra un cambiamento visto in una sola lettura — una porta aperta per pochi secondi ([#532](https://github.com/ProtossBlaster/leapmotor-mate/pull/532), @arekm); la configurazione dice cosa fare quando l'account non ha un'auto ([#533](https://github.com/ProtossBlaster/leapmotor-mate/pull/533), @eliday15).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.10.4.md#italiano).
+**v5.10.5:** in Eventi, i cambiamenti arrivati nella stessa lettura dell'auto stanno in un'unica fascia, con l'orario una volta sola ([#534](https://github.com/ProtossBlaster/leapmotor-mate/pull/534), @arekm).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.10.5.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

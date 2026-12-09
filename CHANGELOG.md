@@ -3,6 +3,14 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.10.5] — 2026-12-09
+
+See [the notes](docs/releases/v5.10.5.md).
+
+- **Events: the changes of one reading stand in one band** ([#534](https://github.com/ProtossBlaster/leapmotor-mate/pull/534), @arekm).
+  The car gives one time for a whole reading, so the order of its changes is not known: one band lies
+  behind their rows and the time stands on the first.
+
 ## [5.10.4] — 2026-12-09
 
 See [the notes](docs/releases/v5.10.4.md).

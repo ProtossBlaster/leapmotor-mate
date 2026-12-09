@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.10.4 · **Lingua:** Italiano
+> **Versione di Mate:** v5.10.5 · **Lingua:** Italiano
 
-## Novità della 5.10.4
+## Novità della 5.10.5
+
+- **Eventi** (#534, @arekm): i cambiamenti arrivati nella stessa lettura dell'auto stanno in un'unica fascia, con l'orario solo sulla prima riga. L'auto dà un solo orario per tutta la lettura, quindi il loro ordine non è noto; prima stavano uno sopra l'altro con lo stesso secondo, e un'auto bloccata nella stessa lettura in cui si chiudeva una porta poteva sembrare bloccata prima che la porta fosse chiusa.
+
+### Novità della 5.10.4
 
 - **Eventi** (#532, @arekm): un cambiamento visto in una sola lettura compare — una porta aperta per pochi secondi, il portellone aperto per caricare la spesa. Prima compariva solo quando due letture di fila lo confermavano; il parasole aspetta ancora la seconda. Una lettura senza il segnale della serratura, di una porta, del portellone o di un finestrino non conta più come sbloccata o chiusa. Gli eventi già salvati non vengono ricalcolati.
 - **Configurazione** (#533, @eliday15): quando l'account accede ma non ha un'auto, la procedura guidata dice di condividere l'auto con quell'account dall'account proprietario nell'app ufficiale, oppure di attendere che il concessionario la colleghi. Il motivo di un rilevamento fallito finisce nel log.

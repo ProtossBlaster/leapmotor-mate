@@ -1,8 +1,12 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.10.4 · **Language:** English
+> **Mate version:** v5.10.5 · **Language:** English
 
-## New in 5.10.4
+## New in 5.10.5
+
+- **Events** (#534, @arekm): the changes that came in one reading from the car stand in one band, with the time on the first row only. The car gives one time for the whole reading, so their order is not known; before, they stood one above the other with the same second, and a car locked in the same reading as a door shut could read as locked before the door was shut.
+
+### New in 5.10.4
 
 - **Events** (#532, @arekm): a change seen in one reading is listed — a door open for a few seconds, the tailgate opened to load shopping. Before, a change was listed only once two readings in a row held it; the sunshade still waits for two. A reading without the lock's, a door's, the tailgate's or a window's signal no longer counts as unlocked or closed. The events already stored are not derived again.
 - **Setup** (#533, @eliday15): when the account signs in but has no car, the wizard says to share the car to it from the owner account in the official app, or to wait for the dealer to link it. The reason of a failed detection is written to the log.

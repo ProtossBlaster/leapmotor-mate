@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.10.4 · **Langue :** Français
+> **Version de Mate :** v5.10.5 · **Langue :** Français
 
-## Nouveautés de la version 5.10.4
+## Nouveautés de la version 5.10.5
+
+- **Événements** (#534, @arekm) : les changements arrivés dans une même lecture de la voiture sont dans une seule bande, avec l'heure sur la première ligne seulement. La voiture donne une seule heure pour toute la lecture, leur ordre n'est donc pas connu ; avant, ils étaient l'un au-dessus de l'autre avec la même seconde, et une voiture verrouillée dans la même lecture qu'une porte qui se fermait pouvait sembler verrouillée avant la fermeture de la porte.
+
+### Nouveautés de la version 5.10.4
 
 - **Événements** (#532, @arekm) : un changement vu dans une seule lecture est affiché — une porte ouverte quelques secondes, le hayon ouvert pour charger les courses. Avant, un changement n'apparaissait que lorsque deux lectures de suite le confirmaient ; le pare-soleil attend toujours la deuxième. Une lecture sans le signal de la serrure, d'une porte, du hayon ou d'une vitre ne compte plus comme déverrouillée ou fermée. Les événements déjà enregistrés ne sont pas recalculés.
 - **Configuration** (#533, @eliday15) : quand le compte se connecte mais n'a pas de voiture, l'assistant indique de partager la voiture avec ce compte depuis le compte propriétaire dans l'application officielle, ou d'attendre que le concessionnaire l'associe. La raison d'une détection échouée est écrite dans le journal.
