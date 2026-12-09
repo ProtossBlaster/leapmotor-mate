@@ -1708,6 +1708,8 @@ class Database:
         return row["id"]
 
     def save_position(self, vehicle_id: int, data) -> int:
+        def flag(column):   # what the frame did not say is not stored as closed, or as unlocked
+            return None if column in data.unreported else int(bool(getattr(data, column)))
         cur = self._conn.execute(
             """INSERT INTO positions
                (vehicle_id, recorded_at, latitude, longitude, speed_kmh, odometer_km,
@@ -1733,12 +1735,12 @@ class Database:
                 data.soc, data.outside_temp, data.inside_temp, data.climate_target_temp,
                 data.battery_min_temp, data.range_km, data.gear,
                 1 if data.charging_status > 0 else 0,
-                1 if data.is_locked else 0,
+                flag("is_locked"),
                 1 if data.climate_on else 0,
                 1 if data.climate_cooling else 0,
                 1 if data.climate_heating else 0,
                 1 if data.climate_defrost else 0,
-                1 if data.trunk_open else 0,
+                flag("trunk_open"),
                 1 if data.windows_open else 0,
                 data.sunshade_pct,
                 1 if data.plug_connected else 0,
@@ -1750,12 +1752,12 @@ class Database:
                 None if data.security_active is None else (1 if data.security_active else 0),
                 sum(1 for w in (data.window_fl_open, data.window_fr_open,
                                 data.window_rl_open, data.window_rr_open) if w),
-                1 if data.door_driver_open else 0,
-                1 if data.door_passenger_open else 0,
-                1 if data.door_rear_left_open else 0,
-                1 if data.door_rear_right_open else 0,
-                1 if data.window_fl_open else 0,
-                1 if data.window_rl_open else 0,
+                flag("door_driver_open"),
+                flag("door_passenger_open"),
+                flag("door_rear_left_open"),
+                flag("door_rear_right_open"),
+                flag("window_fl_open"),
+                flag("window_rl_open"),
                 data.ac_port_mode,
                 data.fan_level or None,
                 1 if data.recirculation else 0,

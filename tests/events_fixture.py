@@ -17,7 +17,8 @@ def signal(t, **over):
     """One cloud frame at car time `t`: parked, locked, alarm armed, nothing open, no cable, READY
     off. A signal set to None is left out of the frame, as a car that does not send it would."""
     sig = {"1": int(t.timestamp() * 1000), "100003": 80.0, "1010": 0, "1319": 0, "1318": 12345,
-           "3": 45.0, "2": 9.0, "1298": 1, "1255": 2, "1258": 0, "1149": 0, "47": 0}
+           "3": 45.0, "2": 9.0, "1298": 1, "1255": 2, "1258": 0, "1149": 0, "47": 0,
+           "1277": 0, "1278": 0, "1279": 0, "1280": 0, "1281": 0, "1693": 0, "1695": 0}
     for key, value in over.items():
         if value is None:
             sig.pop(key, None)

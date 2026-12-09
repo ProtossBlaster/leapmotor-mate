@@ -56,6 +56,7 @@ class VehicleData:
     charge_current_a: float | None   # pack current (signal 1178), + discharge / − charge; None = not said
     speed_reported: bool = True     # whether the frame carried 1319; if not: speed_kmh 0, `positions` NULL
     odometer_reported: bool = True  # whether the frame carried 1318; if not: odometer_km 0, `positions` NULL
+    unreported: frozenset = frozenset()   # lock, door, tailgate and window columns the frame did not carry: `positions` NULL
     is_reev: bool = False     # car reports a fuel tank (signal 3235) → range-extender model
     fuel_level_pct: float = None  # REEV fuel tank level % (signal 3235); None on a BEV
     # Litres actually in the tank — signal 3263, reported in MILLILITRES. Decoded by @gm27271
@@ -614,6 +615,11 @@ def get_gps_record(vin: str) -> str:
     return gps_position.record(_gps.setdefault(vin, gps_position.Memory()))
 
 
+# The lock, the doors and the tailgate: the `positions` column each is stored in, and its signal.
+_STATE_SIGNALS = {"is_locked": "1298", "trunk_open": "1281", "door_driver_open": "1277",
+                  "door_passenger_open": "1278", "door_rear_left_open": "1279", "door_rear_right_open": "1280"}
+
+
 def _parse_signal(vin: str, sig: dict) -> VehicleData:
     gear      = _GEAR_MAP.get(int(sig.get("1010") or 0), "P")
     speed_kmh = float(sig.get("1319") or 0)
@@ -646,6 +652,10 @@ def _parse_signal(vin: str, sig: dict) -> VehicleData:
         speed_kmh=speed_kmh,
         speed_reported=_sf(sig, "1319") is not None,
         odometer_reported=_sf(sig, "1318") is not None,
+        unreported=frozenset(
+            [column for column, key in _STATE_SIGNALS.items() if _si(sig, key) is None]
+            + [column for column, state in (("window_fl_open", win_states[0]), ("window_rl_open", win_states[2]))
+               if state is None]),
         gear=gear,
         vehicle_state=vehicle_state,
         charging_status=1 if _is_charging(sig) else 0,

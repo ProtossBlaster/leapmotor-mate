@@ -1885,8 +1885,8 @@ in parts of a thousand rows, the next one loaded as the end of the list comes in
 - **The sunshade is one row where it stopped** — "Sunshade 50% open", "Sunshade closed" — with no line and no
   "after": it stays open for days, and a line would only cross the whole page. A level seen in one frame
   only is not listed: the sunshade moving past it, or a stop shorter than the time between two frames.
-- **Times are the car's, to the second**: the time of the first frame that showed the new state,
-  confirmed by the next one. Holding the pointer over a time shows it beside the time Mate recorded the
+- **Times are the car's, to the second**: the time of the first frame that showed the new state.
+  Holding the pointer over a time shows it beside the time Mate recorded the
   row. Trips, charges and commands have only Mate's clock, so beside a signal from the same few seconds
   their order can differ by those seconds.
 - **An end answers its own question.** READY off: how far the car went and the charge level before and
@@ -1904,10 +1904,9 @@ in parts of a thousand rows, the next one loaded as the end of the list comes in
   newest row; the row under the pointer lights its own point while the pointer is there. A point stands
   for a spot about 110 m across, or for a whole charging place. A trip's or a charge's row opens it, and
   **← Events** there comes back to the list as it was.
-- **Two frames make an event.** The cloud sends one-frame blinks — a door "open" for a single
-  poll — so a change counts only once two consecutive frames hold it. A change the car reversed between
-  two of its own reports is never seen, and the cloud can drop the lock signal for a poll or two, which
-  then reads as a short unlock.
+- **One frame makes an event.** A door is open for less time than two frames are apart, so a
+  change is listed at the first frame that shows it. A change the car reversed between
+  two of its own reports is never seen.
 - **Filters**: a word (the event's name, a command's outcome, a place, where a trip started or ended or
   a charge happened — its name or its full address — or the note of a trip or a charge), the group pills (Security,
   Doors, Windows, Charging, Climate, Driving, Commands) and, under ⚙, a date range and single kinds.

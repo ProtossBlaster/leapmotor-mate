@@ -63,6 +63,7 @@ def test_the_unknown_is_stored_as_null(tmp_path):
         charging_status = 0; ac_port_mode = 0; fan_level = 0
         charge_current_a = 0.0; charge_voltage_v = 0.0
         windows_open_count = 0
+        unreported = frozenset()
         security_active = None                      # ← il punto del test
 
     pdb = D.Database(str(tmp_path / "t.db"))

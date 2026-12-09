@@ -329,7 +329,7 @@ def main():
         frames.append(d)
 
     def precondition(dep, lat, lon):
-        """The cabin heated from the app before leaving: two frames, so the Events page keeps it,
+        """The cabin heated from the app before leaving: several frames,
         the first still cold and the last warm, so its end says what it did."""
         for minutes, cabin in ((9, 14.0), (5, 17.5), (1, 20.5)):
             pos(dep - timedelta(minutes=minutes), lat, lon, climate_on=1, inside_temp=cabin)

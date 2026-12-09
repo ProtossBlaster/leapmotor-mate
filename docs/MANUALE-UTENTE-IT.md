@@ -1980,8 +1980,8 @@ entra nello schermo.
 - **Il parasole è una riga dove si è fermato** — «Parasole aperto al 50%», «Parasole chiuso» — senza linea e
   senza «dopo»: resta aperto per giorni, e una linea attraverserebbe soltanto tutta la pagina. Un valore
   visto in un solo dato non compare: il parasole di passaggio, o una sosta più breve dell'intervallo tra due dati.
-- **Gli orari sono quelli dell'auto, al secondo**: l'ora del primo dato che ha mostrato il nuovo stato,
-  confermato dal successivo. Col puntatore su un orario lo si vede accanto all'ora in cui Mate ha
+- **Gli orari sono quelli dell'auto, al secondo**: l'ora del primo dato che ha mostrato il nuovo stato.
+  Col puntatore su un orario lo si vede accanto all'ora in cui Mate ha
   registrato la riga. Viaggi, ricariche e comandi hanno solo l'orologio di Mate, quindi accanto a un
   segnale degli stessi secondi il loro ordine può differire di quei secondi.
 - **Una fine risponde alla sua domanda.** READY spento: quanta strada ha fatto l'auto e la carica prima e
@@ -2001,10 +2001,9 @@ entra nello schermo.
   e scorre l'elenco fino alla sua riga più recente; la riga sotto il puntatore accende il suo punto finché
   il puntatore resta lì. Un punto rappresenta un posto di circa 110 m, o un intero luogo di ricarica. La
   riga di un viaggio o di una ricarica lo apre, e **← Eventi** lì riporta all'elenco com'era.
-- **Due dati fanno un evento.** Il cloud manda lampeggi di un solo dato — una portiera «aperta» per una
-  sola lettura — quindi un cambiamento conta solo quando due letture consecutive lo confermano. Un
-  cambiamento che l'auto ha annullato fra due sue trasmissioni non si vede mai, e il cloud può perdere il
-  segnale della chiusura per una o due letture, che allora appaiono come un breve sblocco.
+- **Un dato fa un evento.** Una portiera resta aperta meno del tempo che separa due dati, quindi un
+  cambiamento compare al primo dato che lo mostra. Un
+  cambiamento che l'auto ha annullato fra due sue trasmissioni non si vede mai.
 - **Filtri**: una parola (il nome dell'evento, l'esito di un comando, un luogo, da dove è partito o
   dove è arrivato un viaggio o dove è avvenuta una ricarica — il nome o l'indirizzo completo — o la nota di
   un viaggio o di una ricarica), i bottoni dei gruppi
