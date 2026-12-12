@@ -120,14 +120,16 @@ def range_of(seconds) -> str:
     """The `range` of a period this long that ends now: it keeps its length as time goes on."""
     return next((k for k, v in RANGE_S.items() if v == round(seconds)), f"{max(1, round(seconds / 60))}m")
 
-# Ready-made views: (label, period, params, strips). The first is what the tab opens on.
+# Ready-made views: (label, params, strips). The first is what the tab opens on, over DEFAULT_RANGE; a view
+# changes only what is drawn, the period stays the reader's.
+DEFAULT_RANGE = "7d"
 PRESETS = (
-    ("charts_view_parked_drain", "7d", ("soc", "range", "battery_temp"), ("ready", "climate", "unlocked")),
-    ("events_group_charging", "24h", ("power", "wallbox", "soc", "battery_temp", "outside_temp"), ("cable",)),
-    ("tyre_pressure", "90d", ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr", "outside_temp"), ()),
-    ("temp_cabin", "24h", ("cabin_temp", "climate_target", "outside_temp", "power"), ("climate",)),
-    ("events_group_driving", "7d", ("speed", "power", "soc"), ()),
-    ("events_group_security", "7d", (), ("unlocked", "doors", "trunk", "windows")),
+    ("charts_view_parked_drain", ("soc", "range", "battery_temp"), ("ready", "climate", "unlocked")),
+    ("events_group_charging", ("power", "wallbox", "soc", "battery_temp", "outside_temp"), ("cable",)),
+    ("tyre_pressure", ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr", "outside_temp"), ()),
+    ("temp_cabin", ("cabin_temp", "climate_target", "outside_temp", "power"), ("climate",)),
+    ("events_group_driving", ("speed", "power", "soc"), ()),
+    ("events_group_security", (), ("unlocked", "doors", "trunk", "windows")),
 )
 
 # A band's numbers in the reader's units: the units.py conversion and its label; the rest have one unit.
