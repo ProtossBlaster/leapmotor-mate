@@ -2063,8 +2063,8 @@ def _charts_view(request: Request) -> dict:
             out["range"] = win["range"]
         else:
             out["from"] = stamp(win["lo"])
-            if win["hi"].timestamp() < now.timestamp():
-                out["to"] = stamp(win["hi"])
+            if q.get("to"):          # as _charts_window: only an empty `to` is now, one set stays set
+                out["to"] = q["to"]
             if steps:
                 out["back"] = steps
                 if since:

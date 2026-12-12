@@ -361,6 +361,24 @@ def test_earlier_and_back_again_ends_now_however_long_the_pages_were_open(tmp_pa
     assert "range" not in _follow(typed, "Later")[1]
 
 
+def test_a_set_end_stays_set_and_an_empty_one_goes_on_with_the_time(tmp_path, monkeypatch):
+    """10:00–12:00 set at noon: Fold stops, opened seven minutes later, still ends at 12:00; from 10:00 with no
+    end, or one still to come, reaches 12:07."""
+    _car(tmp_path, monkeypatch)
+    noon = datetime.now(main.db_reader._local_tz()).replace(hour=12, minute=0, second=0, microsecond=0)
+    at = [noon]
+    monkeypatch.setattr(main, "_charts_now", lambda _at, tz: at[0].astimezone(tz))
+    ten = noon.replace(hour=10)
+    ends = {}
+    for to in (f"{noon:%Y-%m-%dT%H:%M}", "", f"{noon + timedelta(days=1):%Y-%m-%dT%H:%M}"):
+        page = _page(f"/statistics/charts?from={ten:%Y-%m-%dT%H:%M}&to={to}&p=soc")
+        q = parse_qs(urlsplit(re.search(r'href="([^"]+)" role="switch"', page).group(1)).query)
+        at[0] = noon + timedelta(minutes=7)
+        ends[to] = main._charts_window({k: v[0] for k, v in q.items()}, at[0], main.db_reader._local_tz())["hi"]
+        at[0] = noon
+    assert list(ends.values()) == [noon, noon + timedelta(minutes=7), noon + timedelta(minutes=7)]
+
+
 def test_a_start_long_ago_opens_the_last_90_days(tmp_path, monkeypatch):
     _car(tmp_path, monkeypatch)
     assert "could not be read" not in _page("/statistics/charts?from=1000-01-01T00:00&p=soc")
