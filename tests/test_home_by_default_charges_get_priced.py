@@ -58,7 +58,7 @@ def test_a_charge_born_home_gets_its_price(archivio):
     """Il difetto in una riga: 10 kWh a 0,25 fanno 2,50 €, non «—»."""
     db_reader.set_setting("home_charges_default", "1")
     _ricarica(archivio, 1)
-    assert db_reader.price_default_home_charges() == 1
+    assert db_reader.price_default_charges() == 1
     assert _costo(archivio, 1) == pytest.approx(2.50)
 
 
@@ -69,7 +69,7 @@ def test_the_backlog_is_repaired_too_not_only_new_ones(archivio):
     db_reader.set_setting("home_charges_default", "1")
     for cid in (1, 2, 3):
         _ricarica(archivio, cid)
-    assert db_reader.price_default_home_charges() == 3
+    assert db_reader.price_default_charges() == 3
     assert all(_costo(archivio, c) == pytest.approx(2.50) for c in (1, 2, 3))
 
 
@@ -79,7 +79,7 @@ def test_it_never_touches_a_cost_that_is_already_there(archivio):
     db_reader.set_setting("home_charges_default", "1")
     _ricarica(archivio, 1, costo=9.99)      # prezzata a mano
     _ricarica(archivio, 2, costo=0.0)       # segnata gratis (#120)
-    assert db_reader.price_default_home_charges() == 0
+    assert db_reader.price_default_charges() == 0
     assert _costo(archivio, 1) == 9.99
     assert _costo(archivio, 2) == 0.0
 
@@ -89,7 +89,7 @@ def test_it_does_nothing_when_the_option_is_off(archivio):
     l'utente non ha ancora confermato deve restare sua."""
     db_reader.set_setting("home_charges_default", "0")
     _ricarica(archivio, 1)
-    assert db_reader.price_default_home_charges() == 0
+    assert db_reader.price_default_charges() == 0
     assert _costo(archivio, 1) is None
 
 
@@ -99,7 +99,7 @@ def test_it_does_nothing_without_a_home_tariff(archivio):
     db_reader.set_setting("home_charges_default", "1")
     db_reader.update_charge_price("price_home_kwh", 0.0)
     _ricarica(archivio, 1)
-    assert db_reader.price_default_home_charges() == 0
+    assert db_reader.price_default_charges() == 0
     assert _costo(archivio, 1) is None
 
 
@@ -107,8 +107,8 @@ def test_running_it_twice_finds_nothing_the_second_time(archivio):
     """Gira a ogni pagina: la seconda passata non deve avere niente da fare."""
     db_reader.set_setting("home_charges_default", "1")
     _ricarica(archivio, 1)
-    assert db_reader.price_default_home_charges() == 1
-    assert db_reader.price_default_home_charges() == 0
+    assert db_reader.price_default_charges() == 1
+    assert db_reader.price_default_charges() == 0
 
 
 def test_the_sweep_runs_on_page_renders(archivio):
@@ -119,5 +119,5 @@ def test_the_sweep_runs_on_page_renders(archivio):
     src = pathlib.Path(__file__).resolve().parents[1].joinpath("web/main.py").read_text()
     ctx = re.search(r"def _ctx\(\*\*kwargs\):.*?\n    lang = ", src, re.S)
     assert ctx, "_ctx ha cambiato forma: aggiorna questa ricerca"
-    assert "price_default_home_charges()" in ctx.group(0), (
+    assert "price_default_charges()" in ctx.group(0), (
         "la passata non è agganciata al rendering delle pagine, accanto alle sue sorelle")

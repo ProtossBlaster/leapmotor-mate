@@ -652,11 +652,11 @@ def _ctx(**kwargs):
     # Self-guarding no-op unless the wallbox_auto_home toggle is on AND a closed untyped
     # wallbox charge exists — so by the time any page shows charges, they're already tagged.
     db_reader.auto_confirm_home_charges()
-    # Its twin: «I always charge at home» makes a charge be born already typed HOME, so it went
+    # Its twin: «I always charge at home» (or in public) gives a charge its type by itself, so it went
     # through no confirm and nothing ever priced it — green badge, cost '—', and the period spend
     # counting none of them. Same lazy sweep, same update_charge_type path, and it catches the
     # backlog of whoever turned that switch on weeks ago.
-    db_reader.price_default_home_charges()
+    db_reader.price_default_charges()
     # Same piggyback for the rows one plug-in was cut into by a wallbox pause (#374): a cursor read
     # and one indexed SELECT per render, and each charge is examined exactly once.
     db_reader.join_charges_split_by_a_pause()
@@ -3847,12 +3847,13 @@ async def save_home_charges_default(request: Request):
     for an install with no wallbox/HA that always charges at home. Forward-only (the past backlog is
     left as it was; retagging it is a separate, deliberate act) and editable afterwards for the rare
     public one. Enabling is guarded by an explicit confirm in the box, so a stray click can't flip it.
+    "2" is its public sibling (disc #536): the poller types the charge AC or DC when it closes.
     Returns the box re-rendered with the new state."""
     form = await request.form()
-    val = "1" if form.get("home_charges_default") in ("1", "on", "true") else "0"
-    db_reader.set_setting("home_charges_default", val)
+    sent = str(form.get("home_charges_default") or "")
+    val = db_reader.set_default_charge_type("1" if sent in ("on", "true") else sent)
     return templates.TemplateResponse(request, "partials/home_default_box.html",
-                                      _ctx(home_charges_default=(val == "1")))
+                                      _ctx(home_charges_default=val))
 
 
 @app.post("/api/settings/trip-defaults", response_class=HTMLResponse)

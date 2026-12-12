@@ -2885,7 +2885,7 @@ def auto_confirm_home_charges() -> int:
     return len(rows)
 
 
-def price_default_home_charges() -> int:
+def price_default_charges() -> int:
     """Price the charges that «I always charge at home» (v3.14.15, disc #255) created ALREADY typed.
 
     That opt-in makes a charge be born `location_type='HOME'` instead of untyped, to spare an owner
@@ -2902,29 +2902,51 @@ def price_default_home_charges() -> int:
     ⚠️ Only NULL costs are filled. A confirmed cost is frozen ('new charges only'), and a charge
     marked free (#120) holds 0.0, which is not NULL — neither is rewritten.
 
-    ⚠️ Bails out unless a home tariff is actually configured: with nothing to price with, the rows
+    Its public sibling (disc #536) types a charge AC or DC when it closes, and needs the same price.
+    There only the charges closed since it was turned on are priced: an older AC or DC one with no
+    cost, or one typed in without it, was left so by its owner.
+
+    ⚠️ Bails out unless a tariff for the type is actually configured: with nothing to price with, the rows
     would stay in the set and be re-selected on every single page render.
 
     Runs on page renders, like its siblings (a settings probe + one SELECT, normally 0 rows).
     Returns how many were priced."""
     try:
-        if get_setting("home_charges_default", "0") != "1":
+        default = get_setting("home_charges_default", "0")
+        types = {"1": ("HOME",), "2": ("AC", "FAST")}.get(default, ())
+        if not types:
             return 0
-        if not float(get_charge_prices().get("price_home_kwh") or 0):
+        prices = get_charge_prices()
+        types = [k for k in types if float(prices.get(PRICE_KEYS[k]) or 0)]
+        if not types:
             return 0
-        rows = _get().execute(
-            "SELECT id FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
-            "AND location_type = 'HOME' AND ended_at IS NOT NULL AND cost IS NULL "
-            "AND COALESCE(energy_added_kwh, 0) > 0",
-            (_current_vehicle_id(),)
-        ).fetchall()
+        query = (f"SELECT id, location_type FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
+                 f"AND location_type IN ({','.join('?' * len(types))}) AND ended_at IS NOT NULL "
+                 f"AND cost IS NULL AND COALESCE(energy_added_kwh, 0) > 0")
+        params = [_current_vehicle_id(), *types]
+        if default == "2":
+            query += " AND id > ? AND COALESCE(manual_entry, 0) = 0"
+            params.append(int(get_setting(PUBLIC_DEFAULT_FROM_KEY, "0") or 0))
+        rows = _get().execute(query, params).fetchall()
     except (sqlite3.Error, TypeError, ValueError):   # fresh install, or no usable price
         return 0
-    fatte = 0
     for r in rows:
-        update_charge_type(r["id"], "HOME")
-        fatte += 1
-    return fatte
+        update_charge_type(r["id"], r["location_type"])
+    return len(rows)
+
+
+PUBLIC_DEFAULT_FROM_KEY = "public_charges_default_from"   # the last charge closed before it was turned on
+
+
+def set_default_charge_type(value: str) -> str:
+    """What a new charge is when nobody says: "0" unclassified, "1" Home, "2" public. One setting, so
+    two of them can never be on together. Returns what was stored."""
+    value = value if value in ("1", "2") else "0"
+    if value == "2" and get_setting("home_charges_default", "0") != "2":
+        last = _get().execute("SELECT MAX(id) FROM charges WHERE ended_at IS NOT NULL").fetchone()[0]
+        set_setting(PUBLIC_DEFAULT_FROM_KEY, str(last or 0))
+    set_setting("home_charges_default", value)
+    return value
 
 
 # ── 📍 charging-station labels (resolved by web/charger_locator.py) ───────────

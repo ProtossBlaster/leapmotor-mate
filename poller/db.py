@@ -2797,6 +2797,16 @@ class Database:
             self._conn.commit()
             log.warning("Charge #%d: the wallbox counter went unread for %.0f min of this charge — "
                         "dropped its %.1f kWh total (kept DC billing)", charge_id, row_dark, ac_kwh)
+        # «Always charging in public» (disc #536): AC or DC is known only now, so the type is given here
+        # and not at birth like HOME above. HPC is the station's category, not the car's draw: it stays
+        # the owner's to pick. A type or a price already given is kept, and a charge the home wallbox
+        # saw is left to them, even where the guards above dropped its total.
+        if self.get_setting("home_charges_default", "0") == "2" and (ac_kwh or 0) <= 0.05:
+            self._conn.execute(
+                "UPDATE charges SET location_type=? WHERE id=? AND location_type IS NULL "
+                "AND COALESCE(cost_manual, 0) = 0",
+                ("FAST" if charge_type == "DC" else "AC", charge_id))
+            self._conn.commit()
         # Price only this session from its frozen place tariff, after meter guards.
         final = dict(self._conn.execute("SELECT * FROM charges WHERE id=?", (charge_id,)).fetchone())
         if final.get('charging_place_rate') is not None:
