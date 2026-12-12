@@ -3,6 +3,16 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.11.0] — 2026-12-12
+
+See [the notes](docs/releases/v5.11.0.md).
+
+- **New charges can default to public** ([D#536](https://github.com/ProtossBlaster/leapmotor-mate/discussions/536)).
+  With *Always in public* on, every new charge is marked AC or DC when it ends and priced at that type's
+  rate. HPC is not reported by the car: it is marked DC and corrected by hand.
+- **Statistics → Charts: a ready-made view keeps the period** ([#537](https://github.com/ProtossBlaster/leapmotor-mate/pull/537), @arekm).
+  The view drawn is marked, and a set end at the current minute or later is kept.
+
 ## [5.10.5] — 2026-12-09
 
 See [the notes](docs/releases/v5.10.5.md).

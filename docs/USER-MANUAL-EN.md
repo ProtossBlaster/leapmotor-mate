@@ -1,8 +1,13 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.10.5 · **Language:** English
+> **Mate version:** v5.11.0 · **Language:** English
 
-## New in 5.10.5
+## New in 5.11.0
+
+- **Default type for new charges** (D#536): under *Settings*, next to *Always at home*, there is *Always in public*. With it on, every new charge is marked AC or DC when it ends and priced at that type's rate. Mate cannot recognise HPC: those charges are marked DC and corrected by hand, like free and home ones.
+- **Statistics → Charts** (#537, @arekm): a ready-made view changes what is drawn and keeps the period you picked, and the view drawn is marked. Before, each view moved to a period of its own (*Tyre pressure* to 90 days): now pick a long one to see tyre pressure move. The end of a from–to period stays as set when it is at the current minute or later.
+
+### New in 5.10.5
 
 - **Events** (#534, @arekm): the changes that came in one reading from the car stand in one band, with the time on the first row only. The car gives one time for the whole reading, so their order is not known; before, they stood one above the other with the same second, and a car locked in the same reading as a door shut could read as locked before the door was shut.
 
@@ -1812,7 +1817,7 @@ The **Home** price is the one that feeds the cost of home charges and, in turn, 
 > rounded on screen.
 
 ### Statistics
-**Tabs and Charts 🆕** (5.8.0) — Statistics is split into tabs: *Totals* (the figures below), *Consumption* (the car's six-week figures, the chart against outside temperature, the cloud trend), *Energy* (the car's totals from the cloud; not in the demo), *Months* and *Charts*. *Charts* draws any of the car's readings over a period you pick (*24 hours* to *90 days*, ◀ ▶ to move, − + to change the length, or from–to; 90 days at most). Each quantity has its band; above, a strip says what the car was doing (parked, asleep, driving, charging, no readings…); below, strips of the events you choose. Only fresh readings are drawn, each column keeps its lowest and highest, nothing is averaged; readings more than 30 minutes apart leave a gap, crossed by a faint dashed line for slow quantities. *Fold stops* shrinks the long stops to a dashed rule: the time axis is then no longer even. Under the chart: the time in each state and how much of the period fresh readings cover.
+**Tabs and Charts 🆕** (5.8.0) — Statistics is split into tabs: *Totals* (the figures below), *Consumption* (the car's six-week figures, the chart against outside temperature, the cloud trend), *Energy* (the car's totals from the cloud; not in the demo), *Months* and *Charts*. *Charts* draws any of the car's readings over a period you pick (*24 hours* to *90 days*, ◀ ▶ to move, − + to change the length, or from–to; 90 days at most). Each quantity has its band; above, a strip says what the car was doing (parked, asleep, driving, charging, no readings…); below, strips of the events you choose. Only fresh readings are drawn, each column keeps its lowest and highest, nothing is averaged; readings more than 30 minutes apart leave a gap, crossed by a faint dashed line for slow quantities. *Fold stops* shrinks the long stops to a dashed rule: the time axis is then no longer even. A ready-made view changes what is drawn and keeps the period you picked; the view drawn is marked. Under the chart: the time in each state and how much of the period fresh readings cover.
 
 **(menu: Statistics)** — Your averages and totals over time: **distance of recorded trips** 🆕 (it
 used to read *total distance*, but it has always been the sum of the finished trips — not the car's
@@ -2137,7 +2142,7 @@ divided into three columns.
 - **Charge detection** — the **current threshold** (in amperes) above which Mate considers it "charge
   in progress". Lower it only if you have very slow charges that go undetected.
 
-- **Always charging at home 🆕** — with no wallbox and no Home Assistant there is nothing to tell Mate
+- **Default type for new charges: Always at home** — with no wallbox and no Home Assistant there is nothing to tell Mate
   where a charge happened, so every session is born unclassified and has to be tagged by hand: a lot
   of identical clicks for someone who only ever charges at home, several short top-ups a day. With
   this on, a new charge is born **Home** and can still be changed afterwards for the rare public one.
@@ -2150,6 +2155,13 @@ divided into three columns.
   pressed its badge yourself — time-of-use bands read the hour of the charge, not the hour of now —
   and the ones already sitting there without a price are filled in too. A cost you typed is never
   overwritten, and a charge you marked free stays free.
+- **Default type for new charges: Always in public 🆕** (5.11.0) — for someone who never charges at home.
+  With it on, every new charge is marked **AC** or **DC** when it ends, from the highest power it
+  reached, and priced at that type's rate. **HPC** is the station's category and the car does not report
+  it: those charges are marked DC and corrected by hand, like free and home ones. A charge your wallbox
+  measured stays to be confirmed, and so does one Mate rebuilt after the car was offline. Charges from
+  before you turned it on get neither type nor price. Only one of the two can be on, and turning it on
+  asks for confirmation.
 
 **Column 2 — Integrations**
 

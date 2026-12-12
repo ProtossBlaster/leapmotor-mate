@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.10.5 · **Idioma:** Español
+> **Versión de Mate:** v5.11.0 · **Idioma:** Español
 
-## Novedades de la versión 5.10.5
+## Novedades de la versión 5.11.0
+
+- **Tipo predeterminado de las nuevas cargas** (D#536): en *Ajustes*, junto a *Siempre en casa*, está *Siempre en público*. Con esto activado, cada nueva carga se marca como AC o DC al terminar, con el precio de ese tipo. Mate no puede reconocer las HPC: se marcan como DC y se corrigen a mano, igual que las gratuitas y las de casa.
+- **Estadísticas → Gráficos** (#537, @arekm): una vista lista cambia lo que se dibuja y mantiene el periodo elegido, y la vista dibujada queda marcada. Antes cada vista pasaba a un periodo propio (*Presión de los neumáticos* a 90 días): ahora, para ver cómo cambia la presión, elige un periodo largo. El final de un periodo desde–hasta se queda como se puso, también cuando es el minuto actual o posterior.
+
+### Novedades de la versión 5.10.5
 
 - **Eventos** (#534, @arekm): los cambios llegados en una misma lectura del coche están en una sola franja, con la hora solo en la primera fila. El coche da una sola hora para toda la lectura, así que su orden no se conoce; antes aparecían uno encima de otro con el mismo segundo, y un coche bloqueado en la misma lectura en que se cerraba una puerta podía parecer bloqueado antes de cerrar la puerta.
 
@@ -1912,7 +1917,7 @@ del trayecto).
 > decimales**, de modo que nada se redondea en pantalla.
 
 ### Estadísticas
-**Pestañas y Gráficos 🆕** (5.8.0) — Las Estadísticas se dividen en pestañas: *Totales* (las cifras de abajo), *Consumo* (las cifras de seis semanas del coche, el gráfico frente a la temperatura exterior, la tendencia de la nube), *Energía* (los totales del coche desde la nube; no está en la demo), *Meses* y *Gráficos*. *Gráficos* dibuja cualquier lectura del coche en el periodo que elijas (de *24 horas* a *90 días*, ◀ ▶ para moverse, − + para cambiar la duración, o desde–hasta; 90 días como máximo). Cada magnitud tiene su banda; encima, una franja dice qué hacía el coche (aparcado, dormido, conduciendo, cargando, sin lecturas…); debajo, las franjas de los eventos que elijas. Solo se dibujan lecturas recientes, cada columna guarda la más baja y la más alta, nada se promedia; lecturas separadas más de 30 minutos dejan un hueco, cruzado por una línea discontinua tenue en las magnitudes lentas. *Plegar paradas* reduce las paradas largas a una raya discontinua: el eje del tiempo deja entonces de ser regular. Bajo el gráfico: el tiempo en cada estado y cuánto del periodo cubren las lecturas recientes.
+**Pestañas y Gráficos 🆕** (5.8.0) — Las Estadísticas se dividen en pestañas: *Totales* (las cifras de abajo), *Consumo* (las cifras de seis semanas del coche, el gráfico frente a la temperatura exterior, la tendencia de la nube), *Energía* (los totales del coche desde la nube; no está en la demo), *Meses* y *Gráficos*. *Gráficos* dibuja cualquier lectura del coche en el periodo que elijas (de *24 horas* a *90 días*, ◀ ▶ para moverse, − + para cambiar la duración, o desde–hasta; 90 días como máximo). Cada magnitud tiene su banda; encima, una franja dice qué hacía el coche (aparcado, dormido, conduciendo, cargando, sin lecturas…); debajo, las franjas de los eventos que elijas. Solo se dibujan lecturas recientes, cada columna guarda la más baja y la más alta, nada se promedia; lecturas separadas más de 30 minutos dejan un hueco, cruzado por una línea discontinua tenue en las magnitudes lentas. *Plegar paradas* reduce las paradas largas a una raya discontinua: el eje del tiempo deja entonces de ser regular. Una vista lista cambia lo que se dibuja y mantiene el periodo elegido; la vista dibujada queda marcada. Bajo el gráfico: el tiempo en cada estado y cuánto del periodo cubren las lecturas recientes.
 
 **(menú: Estadísticas)** — Tus medias y tus totales a lo largo del tiempo: **distancia de los
 trayectos registrados** 🆕 (antes ponía *distancia total*, pero siempre ha sido la suma de los
@@ -2262,12 +2267,19 @@ dividida en tres columnas.
 - **Detección de carga** — el **umbral de corriente** (en amperios) por encima del cual Mate considera
   que hay «carga en marcha». Bájalo solo si tienes cargas muy lentas que se quedan sin detectar.
 
-- **Siempre cargo en casa 🆕** — sin wallbox y sin Home Assistant no hay nada que le diga a Mate
+- **Tipo predeterminado de las nuevas cargas: Siempre en casa** — sin wallbox y sin Home Assistant no hay nada que le diga a Mate
   dónde ocurrió una carga, así que cada sesión nace sin tipo y hay que etiquetarla a mano: muchos
   clics idénticos para quien solo carga en casa, quizá con varias recargas cortas al día. Con esto
   activado una carga nueva nace **En casa**, y sigue siendo modificable para la rara vez en público.
   Vale **solo hacia delante** — las cargas que ya tienes se quedan exactamente como están — y
   activarlo pide una confirmación explícita, para que no ocurra nunca por descuido.
+- **Tipo predeterminado de las nuevas cargas: Siempre en público 🆕** (5.11.0) — para quien nunca carga en
+  casa. Con esto activado, cada nueva carga se marca como **AC** o **DC** al terminar, según la potencia
+  más alta alcanzada, con el precio de ese tipo. **HPC** es la categoría del punto de recarga y el coche no
+  la comunica: esas cargas se marcan como DC y se corrigen a mano, igual que las gratuitas y las de casa.
+  Una carga medida por tu wallbox queda por confirmar, y también una que Mate reconstruyó después de que
+  el coche estuviera sin conexión. Las cargas anteriores a la activación no reciben ni tipo ni precio. Solo
+  se puede activar una de las dos, y activarla pide confirmación.
 
 **Columna 2 — Integraciones**
 

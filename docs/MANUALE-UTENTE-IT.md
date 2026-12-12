@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.10.5 · **Lingua:** Italiano
+> **Versione di Mate:** v5.11.0 · **Lingua:** Italiano
 
-## Novità della 5.10.5
+## Novità della 5.11.0
+
+- **Tipo predefinito delle nuove ricariche** (D#536): in *Impostazioni*, accanto a *Sempre a casa*, c'è *Sempre in pubblico*. Con questo attivo ogni nuova ricarica viene segnata AC o DC quando finisce, con il prezzo di quel tipo. Mate non sa riconoscere le HPC: vengono segnate DC e si correggono a mano, come quelle gratis e quelle a casa.
+- **Statistiche → Grafici** (#537, @arekm): una vista pronta cambia ciò che è disegnato e tiene il periodo scelto, e la vista disegnata è evidenziata. Prima ogni vista passava a un periodo suo (*Pressione gomme* a 90 giorni): ora, per vedere muoversi la pressione, scegli un periodo lungo. La fine di un periodo da–a resta quella impostata anche quando è al minuto attuale o più avanti.
+
+### Novità della 5.10.5
 
 - **Eventi** (#534, @arekm): i cambiamenti arrivati nella stessa lettura dell'auto stanno in un'unica fascia, con l'orario solo sulla prima riga. L'auto dà un solo orario per tutta la lettura, quindi il loro ordine non è noto; prima stavano uno sopra l'altro con lo stesso secondo, e un'auto bloccata nella stessa lettura in cui si chiudeva una porta poteva sembrare bloccata prima che la porta fosse chiusa.
 
@@ -1895,7 +1900,7 @@ costo dei viaggi (calcolato sul prezzo "medio" dell'energia in batteria al momen
 > arrotondato a schermo.
 
 ### Statistiche
-**Schede e Grafici 🆕** (5.8.0) — Le Statistiche sono divise in schede: *Totali* (i dati qui sotto), *Consumi* (i dati delle sei settimane dell'auto, il grafico contro la temperatura esterna, l'andamento dal cloud), *Energia* (i totali dell'auto dal cloud; non c'è nella demo), *Mesi* e *Grafici*. *Grafici* disegna qualsiasi lettura dell'auto sul periodo che scegli (da *24 ore* a *90 giorni*, ◀ ▶ per spostarsi, − + per cambiare la durata, oppure da–a; al massimo 90 giorni). Ogni grandezza ha la sua fascia; sopra, una striscia dice cosa faceva l'auto (ferma, addormentata, in guida, in ricarica, senza letture…); sotto, le strisce degli eventi che scegli. Si disegnano solo letture fresche, ogni colonna tiene la più bassa e la più alta, niente medie; letture a più di 30 minuti l'una dall'altra lasciano un vuoto, attraversato da una linea tratteggiata tenue per le grandezze lente. *Comprimi le soste* riduce le soste lunghe a una riga tratteggiata: l'asse del tempo allora non è più regolare. Sotto il grafico: il tempo in ogni stato e quanto del periodo coprono le letture fresche.
+**Schede e Grafici 🆕** (5.8.0) — Le Statistiche sono divise in schede: *Totali* (i dati qui sotto), *Consumi* (i dati delle sei settimane dell'auto, il grafico contro la temperatura esterna, l'andamento dal cloud), *Energia* (i totali dell'auto dal cloud; non c'è nella demo), *Mesi* e *Grafici*. *Grafici* disegna qualsiasi lettura dell'auto sul periodo che scegli (da *24 ore* a *90 giorni*, ◀ ▶ per spostarsi, − + per cambiare la durata, oppure da–a; al massimo 90 giorni). Ogni grandezza ha la sua fascia; sopra, una striscia dice cosa faceva l'auto (ferma, addormentata, in guida, in ricarica, senza letture…); sotto, le strisce degli eventi che scegli. Si disegnano solo letture fresche, ogni colonna tiene la più bassa e la più alta, niente medie; letture a più di 30 minuti l'una dall'altra lasciano un vuoto, attraversato da una linea tratteggiata tenue per le grandezze lente. *Comprimi le soste* riduce le soste lunghe a una riga tratteggiata: l'asse del tempo allora non è più regolare. Una vista pronta cambia ciò che è disegnato e tiene il periodo scelto; la vista disegnata è evidenziata. Sotto il grafico: il tempo in ogni stato e quanto del periodo coprono le letture fresche.
 
 **(menu: Statistiche)** — Le tue medie e i totali nel tempo: **distanza dei viaggi registrati** 🆕
 (si chiamava *distanza totale*, ma è sempre stata la somma dei viaggi conclusi — non il
@@ -2241,7 +2246,7 @@ volta. È divisa in tre colonne.
 - **Rilevamento ricarica** — la **soglia di corrente** (in ampere) sopra la quale Mate considera
   "ricarica in corso". Da abbassare solo se hai ricariche molto lente non rilevate.
 
-- **Ricarico sempre a casa 🆕** — senza wallbox e senza Home Assistant non c'è niente che dica a Mate
+- **Tipo predefinito delle nuove ricariche: Sempre a casa** — senza wallbox e senza Home Assistant non c'è niente che dica a Mate
   dove è avvenuta una ricarica, quindi ogni sessione nasce senza tipo e va etichettata a mano: tanti
   clic identici per chi ricarica solo a casa, magari con più rabbocchi brevi al giorno. Con questo
   acceso una ricarica nuova nasce **Casa**, e resta modificabile per la rara volta in pubblico. Vale
@@ -2254,6 +2259,13 @@ volta. È divisa in tre colonne.
   premessi tu il distintivo — le fasce orarie leggono l'ora della ricarica, non quella di adesso — e
   anche quelle che stanno lì da prima senza prezzo vengono riempite. Un costo che hai scritto tu non
   viene mai riscritto, e una ricarica che hai segnato gratis resta gratis.
+- **Tipo predefinito delle nuove ricariche: Sempre in pubblico 🆕** (5.11.0) — per chi non ricarica mai a
+  casa. Con questo attivo ogni nuova ricarica viene segnata **AC** o **DC** quando finisce, in base alla
+  potenza più alta raggiunta, con il prezzo di quel tipo. **HPC** è la categoria della colonnina e l'auto
+  non la comunica: quelle ricariche vengono segnate DC e si correggono a mano, come quelle gratis e quelle
+  a casa. Una ricarica misurata dalla tua wallbox resta da confermare, e così una che Mate ha ricostruito
+  dopo che l'auto era offline. Le ricariche di prima dell'attivazione non prendono né tipo né prezzo. Se
+  ne può attivare uno solo dei due, e l'attivazione chiede conferma.
 
 **Colonna 2 — Integrazioni**
 

@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.10.5 · **Langue :** Français
+> **Version de Mate :** v5.11.0 · **Langue :** Français
 
-## Nouveautés de la version 5.10.5
+## Nouveautés de la version 5.11.0
+
+- **Type par défaut des nouvelles recharges** (D#536) : dans les *Paramètres*, à côté de *Toujours à la maison*, il y a *Toujours en public*. Avec cette option, chaque nouvelle recharge est marquée AC ou DC à la fin, au prix de ce type. Mate ne peut pas reconnaître les HPC : elles sont marquées DC et se corrigent à la main, comme les gratuites et celles à la maison.
+- **Statistiques → Graphiques** (#537, @arekm) : une vue prête change ce qui est dessiné et garde la période choisie, et la vue dessinée est marquée. Avant, chaque vue passait à une période à elle (*Pression des pneus* à 90 jours) : maintenant, pour voir la pression évoluer, choisissez une longue période. La fin d'une période du–au reste telle que réglée, même à la minute actuelle ou plus tard.
+
+### Nouveautés de la version 5.10.5
 
 - **Événements** (#534, @arekm) : les changements arrivés dans une même lecture de la voiture sont dans une seule bande, avec l'heure sur la première ligne seulement. La voiture donne une seule heure pour toute la lecture, leur ordre n'est donc pas connu ; avant, ils étaient l'un au-dessus de l'autre avec la même seconde, et une voiture verrouillée dans la même lecture qu'une porte qui se fermait pouvait sembler verrouillée avant la fermeture de la porte.
 
@@ -1960,7 +1965,7 @@ trajets (calculé sur le prix « moyen » de l'énergie en batterie au moment du
 > affiche désormais **au moins deux décimales**, pour que rien ne soit arrondi à l'écran.
 
 ### Statistiques
-**Onglets et Graphiques 🆕** (5.8.0) — Les Statistiques sont divisées en onglets : *Totaux* (les chiffres ci-dessous), *Consommation* (les chiffres de six semaines de la voiture, le graphique selon la température extérieure, la tendance du cloud), *Énergie* (les totaux de la voiture depuis le cloud ; absent de la démo), *Mois* et *Graphiques*. *Graphiques* trace n'importe quel relevé de la voiture sur la période choisie (de *24 heures* à *90 jours*, ◀ ▶ pour se déplacer, − + pour changer la durée, ou du–au ; 90 jours au plus). Chaque grandeur a sa bande ; au-dessus, une bande dit ce que faisait la voiture (garée, endormie, en conduite, en recharge, sans relevés…) ; au-dessous, les bandes des événements choisis. Seuls les relevés frais sont tracés, chaque colonne garde le plus bas et le plus haut, rien n'est moyenné ; des relevés espacés de plus de 30 minutes laissent un vide, traversé par une ligne pointillée pâle pour les grandeurs lentes. *Replier les arrêts* réduit les longs arrêts à un trait pointillé : l'axe du temps n'est alors plus régulier. Sous le graphique : le temps dans chaque état et la part de la période couverte par des relevés frais.
+**Onglets et Graphiques 🆕** (5.8.0) — Les Statistiques sont divisées en onglets : *Totaux* (les chiffres ci-dessous), *Consommation* (les chiffres de six semaines de la voiture, le graphique selon la température extérieure, la tendance du cloud), *Énergie* (les totaux de la voiture depuis le cloud ; absent de la démo), *Mois* et *Graphiques*. *Graphiques* trace n'importe quel relevé de la voiture sur la période choisie (de *24 heures* à *90 jours*, ◀ ▶ pour se déplacer, − + pour changer la durée, ou du–au ; 90 jours au plus). Chaque grandeur a sa bande ; au-dessus, une bande dit ce que faisait la voiture (garée, endormie, en conduite, en recharge, sans relevés…) ; au-dessous, les bandes des événements choisis. Seuls les relevés frais sont tracés, chaque colonne garde le plus bas et le plus haut, rien n'est moyenné ; des relevés espacés de plus de 30 minutes laissent un vide, traversé par une ligne pointillée pâle pour les grandeurs lentes. *Replier les arrêts* réduit les longs arrêts à un trait pointillé : l'axe du temps n'est alors plus régulier. Une vue prête change ce qui est dessiné et garde la période choisie ; la vue dessinée est marquée. Sous le graphique : le temps dans chaque état et la part de la période couverte par des relevés frais.
 
 **(menu : Statistiques)** — Vos moyennes et totaux dans le temps : **distance des trajets
 enregistrés** 🆕 (elle s'appelait *distance totale*, mais c'était toujours la somme des trajets
@@ -2316,13 +2321,20 @@ Elle est divisée en trois colonnes.
 - **Détection de charge** — le **seuil de courant** (en ampères) au-dessus duquel Mate considère qu'une
   « recharge est en cours ». À n'abaisser que si vous avez des recharges très lentes non détectées.
 
-- **Je recharge toujours à domicile 🆕** — sans wallbox ni Home Assistant, rien n'indique à Mate où
+- **Type par défaut des nouvelles recharges : Toujours à la maison** — sans wallbox ni Home Assistant, rien n'indique à Mate où
   une recharge a eu lieu : chaque session naît sans type et doit être étiquetée à la main, soit
   beaucoup de clics identiques pour qui ne recharge qu'à domicile, parfois avec plusieurs appoints
   courts par jour. Avec cette option, une nouvelle recharge naît **Domicile** et reste modifiable
   pour la rare session publique. Cela ne vaut **que pour la suite** — vos recharges existantes ne
   bougent pas — et l'activation demande une confirmation explicite, pour qu'elle n'arrive jamais par
   accident.
+- **Type par défaut des nouvelles recharges : Toujours en public 🆕** (5.11.0) — pour qui ne recharge jamais
+  à la maison. Avec cette option, chaque nouvelle recharge est marquée **AC** ou **DC** à la fin, selon la
+  puissance la plus haute atteinte, au prix de ce type. **HPC** est la catégorie de la borne et la voiture
+  ne la communique pas : ces recharges sont marquées DC et se corrigent à la main, comme les gratuites et
+  celles à la maison. Une recharge mesurée par votre wallbox reste à confirmer, de même qu'une recharge
+  que Mate a reconstituée après une période hors ligne. Les recharges d'avant l'activation ne reçoivent ni
+  type ni prix. Une seule des deux peut être active, et l'activation demande une confirmation.
 
 **Colonne 2 — Intégrations**
 

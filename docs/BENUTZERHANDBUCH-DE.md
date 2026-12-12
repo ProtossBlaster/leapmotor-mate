@@ -1,8 +1,13 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.10.5 · **Sprache:** Deutsch
+> **Mate-Version:** v5.11.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.10.5
+## Neu in Version 5.11.0
+
+- **Standardtyp für neue Ladevorgänge** (D#536): In den *Einstellungen* steht neben *Immer zu Hause* jetzt *Immer öffentlich*. Damit wird jeder neue Ladevorgang am Ende als AC oder DC markiert und mit dem Preis dieses Typs berechnet. HPC kann Mate nicht erkennen: Diese Ladevorgänge werden als DC markiert und von Hand korrigiert, ebenso kostenlose und solche zu Hause.
+- **Statistik → Diagramme** (#537, @arekm): Eine fertige Ansicht ändert, was gezeichnet wird, und behält den gewählten Zeitraum; die gezeichnete Ansicht ist markiert. Vorher wechselte jede Ansicht zu einem eigenen Zeitraum (der Reifendruck zu 90 Tagen): Um dessen Verlauf zu sehen, wählen Sie jetzt einen langen Zeitraum. Das Ende eines Von–bis-Zeitraums bleibt wie eingestellt, auch wenn es in der aktuellen Minute oder später liegt.
+
+### Neu in Version 5.10.5
 
 - **Ereignisse** (#534, @arekm): Die Änderungen, die in einem Messwert des Autos ankamen, stehen in einem gemeinsamen Band, die Uhrzeit nur in der ersten Zeile. Das Auto gibt für den ganzen Messwert eine Uhrzeit, ihre Reihenfolge ist also nicht bekannt; vorher standen sie mit derselben Sekunde untereinander, und ein Auto, das im selben Messwert verriegelt wurde, in dem eine Tür schloss, konnte wirken, als sei es vor dem Schließen der Tür verriegelt worden.
 
@@ -1937,7 +1942,7 @@ auf dem „durchschnittlichen" Energiepreis in der Batterie zum Zeitpunkt der Fa
 > Nachkommastellen**, damit auf dem Bildschirm nichts gerundet wird.
 
 ### Statistik
-**Reiter und Diagramme 🆕** (5.8.0) — Die Statistik ist in Reiter geteilt: *Summen* (die Werte unten), *Verbrauch* (die Sechs-Wochen-Werte des Autos, das Diagramm gegen die Außentemperatur, der Trend aus der Cloud), *Energie* (die Summen des Autos aus der Cloud; nicht in der Demo), *Monate* und *Diagramme*. *Diagramme* zeichnet beliebige Messwerte des Autos über einen gewählten Zeitraum (*24 Stunden* bis *90 Tage*, ◀ ▶ zum Verschieben, − + für die Länge, oder von–bis; höchstens 90 Tage). Jede Größe hat ihr Band; darüber zeigt ein Streifen, was das Auto tat (geparkt, schlafend, fahrend, ladend, keine Messungen…); darunter Streifen der gewählten Ereignisse. Gezeichnet werden nur frische Messungen, jede Spalte behält ihren niedrigsten und höchsten Wert, nichts wird gemittelt; Messungen mehr als 30 Minuten auseinander lassen eine Lücke, die bei langsamen Größen eine blasse gestrichelte Linie überbrückt. *Standzeiten einklappen* verkürzt lange Standzeiten auf eine gestrichelte Linie: die Zeitachse ist dann nicht mehr gleichmäßig. Unter dem Diagramm: die Zeit in jedem Zustand und wie viel des Zeitraums frische Messungen abdecken.
+**Reiter und Diagramme 🆕** (5.8.0) — Die Statistik ist in Reiter geteilt: *Summen* (die Werte unten), *Verbrauch* (die Sechs-Wochen-Werte des Autos, das Diagramm gegen die Außentemperatur, der Trend aus der Cloud), *Energie* (die Summen des Autos aus der Cloud; nicht in der Demo), *Monate* und *Diagramme*. *Diagramme* zeichnet beliebige Messwerte des Autos über einen gewählten Zeitraum (*24 Stunden* bis *90 Tage*, ◀ ▶ zum Verschieben, − + für die Länge, oder von–bis; höchstens 90 Tage). Jede Größe hat ihr Band; darüber zeigt ein Streifen, was das Auto tat (geparkt, schlafend, fahrend, ladend, keine Messungen…); darunter Streifen der gewählten Ereignisse. Gezeichnet werden nur frische Messungen, jede Spalte behält ihren niedrigsten und höchsten Wert, nichts wird gemittelt; Messungen mehr als 30 Minuten auseinander lassen eine Lücke, die bei langsamen Größen eine blasse gestrichelte Linie überbrückt. *Standzeiten einklappen* verkürzt lange Standzeiten auf eine gestrichelte Linie: die Zeitachse ist dann nicht mehr gleichmäßig. Eine fertige Ansicht ändert, was gezeichnet wird, und behält den gewählten Zeitraum; die gezeichnete Ansicht ist markiert. Unter dem Diagramm: die Zeit in jedem Zustand und wie viel des Zeitraums frische Messungen abdecken.
 
 **(Menü: Statistik)** — Ihre Durchschnitte und Summen über die Zeit: **Strecke der erfassten
 Fahrten** 🆕 (früher *Gesamtstrecke*, war aber immer schon die Summe der abgeschlossenen Fahrten —
@@ -2289,7 +2294,7 @@ ist in drei Spalten unterteilt.
 - **Ladeerkennung** — die **Stromschwelle** (in Ampere), oberhalb derer Mate „laufender Ladevorgang" annimmt. Nur
   herabsetzen, wenn Sie sehr langsame, nicht erkannte Ladevorgänge haben.
 
-- **Ich lade immer zu Hause 🆕** — ohne Wallbox und ohne Home Assistant gibt es nichts, was Mate
+- **Standardtyp für neue Ladevorgänge: Immer zu Hause** — ohne Wallbox und ohne Home Assistant gibt es nichts, was Mate
   sagt, wo ein Ladevorgang stattgefunden hat: Jede Sitzung entsteht ohne Typ und muss von Hand
   gekennzeichnet werden — viele gleiche Klicks für jemanden, der nur zu Hause lädt, womöglich mit
   mehreren kurzen Nachladungen am Tag. Mit dieser Option entsteht ein neuer Ladevorgang als
@@ -2303,6 +2308,14 @@ ist in drei Spalten unterteilt.
   — Zeitzonen-Tarife lesen die Stunde des Ladevorgangs, nicht die jetzige — und auch die bereits
   vorhandenen ohne Preis werden nachgetragen. Ein von Ihnen eingetragener Betrag wird nie
   überschrieben, und ein als kostenlos markierter Ladevorgang bleibt kostenlos.
+- **Standardtyp für neue Ladevorgänge: Immer öffentlich 🆕** (5.11.0) — für alle, die nie zu Hause laden.
+  Damit wird jeder neue Ladevorgang am Ende als **AC** oder **DC** markiert, nach der höchsten erreichten
+  Leistung, und mit dem Preis dieses Typs berechnet. **HPC** ist die Kategorie der Ladesäule, das Auto
+  meldet sie nicht: Diese Ladevorgänge werden als DC markiert und von Hand korrigiert, ebenso kostenlose
+  und solche zu Hause. Ein von Ihrer Wallbox gemessener Ladevorgang bleibt zu bestätigen, ebenso einer,
+  den Mate rekonstruiert hat, nachdem das Auto offline war. Ladevorgänge von vor dem Einschalten erhalten
+  weder Typ noch Preis. Nur eine der beiden Optionen kann aktiv sein, und das Einschalten verlangt eine
+  Bestätigung.
 
 **Spalte 2 — Integrationen**
 

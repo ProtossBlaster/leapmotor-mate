@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.10.5:** on Events, the changes that came in one reading from the car stand in one band, with the time once ([#534](https://github.com/ProtossBlaster/leapmotor-mate/pull/534), @arekm).
-See [release notes and upgrade impact](docs/releases/v5.10.5.md).
+**v5.11.0:** new charges can default to public: each one is marked AC or DC when it ends, with its price ([D#536](https://github.com/ProtossBlaster/leapmotor-mate/discussions/536)); on Statistics → Charts a ready-made view keeps the period you picked ([#537](https://github.com/ProtossBlaster/leapmotor-mate/pull/537), @arekm).
+See [release notes and upgrade impact](docs/releases/v5.11.0.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.10.5:** in Eventi, i cambiamenti arrivati nella stessa lettura dell'auto stanno in un'unica fascia, con l'orario una volta sola ([#534](https://github.com/ProtossBlaster/leapmotor-mate/pull/534), @arekm).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.10.5.md#italiano).
+**v5.11.0:** le nuove ricariche possono essere pubbliche di default: ognuna viene segnata AC o DC quando finisce, con il suo prezzo ([D#536](https://github.com/ProtossBlaster/leapmotor-mate/discussions/536)); in Statistiche → Grafici una vista pronta tiene il periodo scelto ([#537](https://github.com/ProtossBlaster/leapmotor-mate/pull/537), @arekm).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.11.0.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 
