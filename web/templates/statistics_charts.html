@@ -68,8 +68,8 @@
   {% if presets %}
   <div class="flex flex-wrap items-center gap-2 mt-3">
     <span class="text-xs text-slate-500">{{ t('charts_views') }}</span>
-    {% for key, rng, ps, es in presets %}
-    <a href="{{ cv.href(p=ps, e=es, range=rng) }}" class="rounded-full border border-slate-600 px-2.5 py-1 text-xs text-slate-300 hover:text-white">{{ t(key) }}</a>
+    {% for key, ps, es in presets %}{% set on = ps|sort == cv.pkeys|sort and es|sort == cv.ekeys|sort %}
+    <a href="{{ cv.href(p=ps, e=es) }}" class="rounded-full border border-slate-600 px-2.5 py-1 text-xs {% if on %}bg-brand/20 text-white{% else %}text-slate-300 hover:text-white{% endif %}"{% if on %} aria-current="true"{% endif %}>{{ t(key) }}</a>
     {% endfor %}
   </div>
   {% endif %}

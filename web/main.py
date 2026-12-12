@@ -2003,7 +2003,7 @@ def _charts_nav(lo, hi, now, earliest) -> dict:
 def _charts_preset(preset, available: set) -> tuple[list, list]:
     """A ready-made view's parameters the car has readings of, and its strips: what its button opens, and the
     tab when the address names neither."""
-    _key, _rng, params, strips = preset
+    _key, params, strips = preset
     return [k for k in params if k in available], list(strips)
 
 
@@ -2030,9 +2030,9 @@ def _charts_view(request: Request) -> dict:
     now = _charts_now(datetime.now(timezone.utc), tz)
     first = db_reader.chart_known_since(vid)[0] if vid else None
     first = first.astimezone(tz) if first else None
-    # Nothing in the address: the first ready-made view, its period too.
+    # Nothing in the address: the first ready-made view over the default period.
     named = bool(q.keys() & {"range", "from", "p", "e", "fold"})
-    win = _charts_window(q if named else {"range": cp.PRESETS[0][1]}, now, tz)
+    win = _charts_window(q if named else {"range": cp.DEFAULT_RANGE}, now, tz)
     available = db_reader.chart_available(vid) if vid else set()
     want_p, want_e = _charts_query(q, available)
     params, strips, cut = cp.picked(want_p, want_e, available)
@@ -2129,8 +2129,8 @@ async def statistics_charts(request: Request):
                     and (p.band in bands or len(bands) < cp.MAX_BANDS)],
         "addable_strips": [s for s in cp.STRIPS if s.key not in v["ekeys"]] if len(v["strips"]) < cp.MAX_STRIPS else [],
         # A view is offered when the car has any of its quantities; one of events alone, when Mate has any record.
-        "presets": [(pr[0], pr[1], *_charts_preset(pr, v["available"])) for pr in cp.PRESETS
-                    if (v["available"] & set(pr[2]) if pr[2] else v["has_any"])],
+        "presets": [(pr[0], *_charts_preset(pr, v["available"])) for pr in cp.PRESETS
+                    if (v["available"] & set(pr[1]) if pr[1] else v["has_any"])],
     })
 
 

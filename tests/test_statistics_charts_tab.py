@@ -157,8 +157,21 @@ def test_the_first_view_is_the_one_its_button_opens(tmp_path, monkeypatch):
     """A car without range readings: the tab opens on the first view as its button does, without Range."""
     _car(tmp_path, monkeypatch, range_km=None)
     page = _page("/statistics/charts")
-    button = re.search(r'href="([^"]*)" class="[^"]*">Parked drain<', page).group(1)
+    button = re.search(r'href="([^"]*)" class="[^"]*" aria-current="true">Parked drain<', page).group(1)
     assert _chips(page) == _chips(_page("/" + button)) == ["SOC", "Battery temp", "READY", "Climate on", "Unlocked"]
+
+
+def test_a_view_changes_what_is_drawn_and_keeps_the_period(tmp_path, monkeypatch):
+    """The period and what is drawn are two choices: a view's button changes only the second, and the view
+    drawn is the one marked."""
+    _car(tmp_path, monkeypatch)
+    page = _page("/statistics/charts?range=3d&p=soc&fold=1")
+    assert 'href="statistics/charts?range=3d&p=&e=unlocked,doors,trunk,windows&fold=1"' in page
+    assert 'aria-current="true">Security<' not in page
+    page = _page("/statistics/charts?range=3d&p=&e=windows,doors,trunk,unlocked")
+    assert re.findall(r'aria-current="true">([^<]+)<', page) == ["3 days", "Security"]
+    for changed in ("p=soc&e=windows,doors,trunk,unlocked", "p=&e=doors,trunk,unlocked"):
+        assert re.findall(r'aria-current="true">([^<]+)<', _page(f"/statistics/charts?range=3d&{changed}")) == ["3 days"]
 
 
 def test_only_known_parameters_are_chosen_once_each_and_those_the_car_has_drawn(tmp_path, monkeypatch):
