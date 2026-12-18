@@ -21,7 +21,8 @@
     {% endif %}
   </div>
   {% with cid=live.cid, wb_power=live.wb_power, power=live.power, soc=live.soc, times=live.times,
-          battery_temp=live.battery_temp, outside_temp=live.outside_temp, remaining_min=live.remaining_min %}
+          battery_temp=live.battery_temp, outside_temp=live.outside_temp, remaining_min=live.remaining_min,
+          facts=live.facts %}
   {% include "partials/charge_power_chart.html" %}
   {% endwith %}
 </div>

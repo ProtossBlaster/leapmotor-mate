@@ -5653,7 +5653,7 @@ def _charging_chart() -> dict | None:
     else:
         home = bool(status.get("plug_connected")) and (ha_client.get_live().get("power_kw") or 0) > 0
     return dict(ch, cid=ch["id"], soc_now=socs[-1] if socs else None, wb_power=_wallbox_overlay(curve, home),
-                **_live_age(status), **curve)
+                facts=_charge_facts(curve), **_live_age(status), **curve)
 
 
 def _live_age(status: dict) -> dict:

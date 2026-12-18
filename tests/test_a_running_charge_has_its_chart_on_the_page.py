@@ -74,6 +74,12 @@ def test_the_page_draws_the_charge_in_progress(car):
         "when it began, the SoC it began from, the SoC now and the gain so far"
 
 
+def test_the_chart_says_its_readings_in_a_line_as_a_finished_charge_does(car):
+    car.polls(5)
+    card = TestClient(main.app).get("/api/charging-chart").text.split("<script>")[0]
+    assert "data-charge-facts" in card and "3.0 kW on average" in card
+
+
 def test_a_charge_with_one_reading_has_no_chart_yet(car):
     car.polls(1)
     assert TestClient(main.app).get("/api/charging-chart").text.strip() == ""
