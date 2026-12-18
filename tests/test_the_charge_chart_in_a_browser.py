@@ -25,7 +25,8 @@ PLUGGED_IN = datetime(2026, 9, 29, 19, 0, tzinfo=timezone.utc)
 
 def _two_charges():
     """Charge 1, an hour at home with every reading of the poll; charge 2, later the same evening, with
-    the power and the SoC alone. The first poll of charge 1 has no weather reading yet."""
+    the power and the SoC alone. The first poll of charge 1 has no weather reading yet. Charge 3, the
+    night after, is a slow one whose car counted down from over 18 hours."""
     charge = ("INSERT INTO charges (id, vehicle_id, started_at, ended_at, start_soc, end_soc, energy_added_kwh,"
               " location_type) VALUES (?,1,?,?,50,62,4.0,'HOME')")
     sample = ("INSERT INTO positions (vehicle_id, recorded_at, charging, charge_voltage_v, charge_current_a, soc,"
@@ -37,6 +38,10 @@ def _two_charges():
             readings = (20 + k // 2, None if k == 0 else 9.5 + k / 4, 200 + 5 * k, 65 - 5 * k) if cid == 1 \
                 else (None, None, None, None)
             rows.append((sample, ((start + timedelta(minutes=5 * k)).isoformat(), 50 + k) + readings))
+    night = PLUGGED_IN + timedelta(hours=6)
+    rows.append((charge, (3, night.isoformat(), (night + timedelta(hours=1)).isoformat())))
+    for k in range(13):
+        rows.append((sample, ((night + timedelta(minutes=5 * k)).isoformat(), 50 + k, None, None, None, 1100 - 5 * k)))
     return rows
 
 
@@ -204,6 +209,23 @@ def test_a_browser_that_blocks_storage_still_switches_lines(mate):
         assert "Time remaining" not in both["lines"] and "SOC" not in both["lines"], both["lines"]
         assert both["legend"]["remaining"] == ["false", "□"] and both["legend"]["soc"] == ["false", "□"]
         assert errors == []
+    finally:
+        browser.close()
+        pw.stop()
+
+
+def test_a_long_countdown_reads_in_hours(mate):
+    """Over two hours, the car's countdown is drawn in hours and the hover box says it as a duration."""
+    pw, browser = chromium(sync_api)
+    try:
+        page = browser.new_page()
+        state = _open(page, mate, 3)
+        assert "h" in state["units"] and "min" not in state["units"], state["units"]
+        page.hover("#pc-3", position={"x": 60, "y": 60})
+        page.wait_for_function("() => document.querySelector('#pc-3 .mate-tip-band')")
+        rows = page.eval_on_selector_all("#pc-3 .mate-tip-band > *", "rs => rs.map(r => r.innerText)")
+        left = next(r for r in rows if r.startswith("Time remaining"))
+        assert re.fullmatch(r"Time remaining:\s*18 h \d+ min", left), left
     finally:
         browser.close()
         pw.stop()

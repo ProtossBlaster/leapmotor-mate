@@ -16,8 +16,8 @@
                         //         dashed: data drawn dashed on the same scale and kept out of the
                         //         hover box, dashedThin: that copy thin and faint (a reading carried
                         //         across a gap; color must be #rrggbb), zeroLine: a dashed rule at the
-                        //         line's zero, tip: what the hover box gives instead of data, noTip:
-                        //         left out of the hover box,
+                        //         line's zero, tip: what the hover box gives instead of data (a string
+                        //         as written), noTip: left out of the hover box,
                         //         bar: px, a strip instead of a line: a straight bar that thick through
                         //         the middle of its band wherever data is not null, the value at
                         //         category i standing for the time up to i + 1; no scale; named in the
@@ -113,10 +113,10 @@
               + '<span style="width:9px;height:9px;border-radius:2px;background:' + c.color + '"></span>'
               + '<span>' + esc(c.name) + '</span></div>';
           }
-          var value = v == null ? '—' : fix(v, c.dec) + (c.unit === '%' ? '' : ' ') + c.unit;   // "76.0%", like the rest of Mate
+          var value = v == null ? '—' : typeof v === 'string' ? v : fix(v, c.dec) + (c.unit === '%' ? '' : ' ') + c.unit;   // "76.0%", like the rest of Mate
           // A line drawn as a range (its lowest solid, its highest dashed) gives both: "2.40 – 2.55 bar".
           var w = c.rangeHover && c.dashed ? c.dashed[i] : null;
-          if (v != null && w != null && fix(w, c.dec) !== fix(v, c.dec)) {
+          if (typeof v === 'number' && w != null && fix(w, c.dec) !== fix(v, c.dec)) {
             value = fix(v, c.dec) + ' – ' + fix(w, c.dec) + (c.unit === '%' ? '' : ' ') + c.unit;
           }
           return '<div style="display:flex;align-items:center;gap:6px;padding:2px 10px;font-size:12px">'

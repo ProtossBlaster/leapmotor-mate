@@ -59,10 +59,11 @@
   var hoverClock = clock({ hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
   var labels = sp.slots.map(function (ms) { return isNaN(ms) ? '' : axisClock.format(ms); });
   var t0 = sp.slots[0];
-  function since(ms) {
-    var m = Math.max(0, Math.round((ms - t0) / 60000));
+  function dur(min) {
+    var m = Math.max(0, Math.round(min));
     return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min';
   }
+  function since(ms) { return dur((ms - t0) / 60000); }
   function clockAt(i) { var ms = sp.slots[i]; return isNaN(ms) ? '' : hoverClock.format(ms) + ' (' + since(ms) + ')'; }
 
   // Display units (data stays metric); the temperature map is linear (°F = °C × 9/5 + 32).
@@ -82,7 +83,11 @@
   // A power and a countdown start at zero: their scale grows upwards to its least span, never below.
   function top(id) { return present(C[id].data) ? extent(C[id].data)[1] : 0; }
   C.power.scale = C.wallbox.scale = niceScale(0, Math.max(top('power'), top('wallbox'), 4), 4);
-  if (present(C.remaining.data)) C.remaining.scale = niceScale(0, Math.max(top('remaining'), 20), 20);
+  // The countdown is told as a duration; a long one is drawn in hours, so its scale reads as 5 / 10 / 15 h, not 1500 min.
+  C.remaining.tip = C.remaining.data.map(function (m) { return m == null ? null : dur(m); });
+  var remSpan = 20;
+  if (top('remaining') > 120) { C.remaining.data = scaled(C.remaining.data, 1 / 60); C.remaining.unit = 'h'; remSpan = 2; }
+  if (present(C.remaining.data)) C.remaining.scale = niceScale(0, Math.max(top('remaining'), remSpan), remSpan);
   if (present(C.soc.data)) {
     var s = extent(C.soc.data);
     C.soc.scale = niceScale(s[0], s[1], 4);
