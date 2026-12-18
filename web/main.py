@@ -22,7 +22,6 @@ from fastapi.templating import Jinja2Templates
 from fastapi.concurrency import run_in_threadpool
 
 sys.path.insert(0, str(Path(__file__).parent))
-import battery_packs
 import db_reader
 import capability_profile
 import command_client
@@ -7338,10 +7337,10 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
 
 
 # ── Battery options — European models only (verified specs) ──────────────────
-# The packs themselves live in battery_packs.py — a plain table, importable without fastapi,
-# so the minimal CI environment can protect the figures (see
+# The packs themselves live in poller/battery.py, shared with the poller and importable without
+# fastapi, so the minimal CI environment can protect the figures (see
 # tests/test_the_wizard_hint_matches_the_packs_mate_uses.py).
-_EU_BATTERY_MAP = battery_packs.EU_BATTERY_MAP
+_EU_BATTERY_MAP = db_reader.battery.EU_BATTERY_MAP
 
 
 def battery_options_for_build() -> dict[str, list[dict]]:
@@ -7513,7 +7512,7 @@ async def setup_submit(request: Request):
     user     = (form.get("user", "") or "").strip()
     pwd      = (form.get("password", "") or "").strip()
     pin      = (form.get("pin", "") or "").strip()
-    battery  = (form.get("battery", "65.0") or "65.0").strip()
+    battery  = (form.get("battery", "") or str(db_reader.battery.FALLBACK_KWH)).strip()
     lang     = form.get("language", "en")
     car_type = (form.get("car_type", "") or "").strip().upper()
     is_reev  = "1" if form.get("is_reev") in ("1", "on", "true") else "0"
@@ -7540,7 +7539,7 @@ async def setup_submit(request: Request):
     try:
         battery_kwh = float(battery)
     except ValueError:
-        battery_kwh = 65.0
+        battery_kwh = db_reader.battery.FALLBACK_KWH
 
     db_reader.set_setting("leapmotor_user", user)
     db_reader.set_secret("leapmotor_pass", pwd)

@@ -14,6 +14,7 @@ would corrupt the STORED trip/charge energy of the second car. These tests pin:
 """
 import types
 
+import battery
 import db as D
 import db_reader
 
@@ -48,8 +49,8 @@ def test_per_vehicle_isolation_reconstructed_charge(tmp_path):
     db = _fresh(tmp_path)
     v_b10 = db.ensure_vehicle("VINB10", "B10")           # first car, no global → default 65
     v_t03 = db.ensure_vehicle("VINT03", "T03")           # additional car → default 36
-    assert db.get_battery_capacity(v_b10) == D.default_capacity_for("B10") == 65.0
-    assert db.get_battery_capacity(v_t03) == D.default_capacity_for("T03") == 36.0
+    assert db.get_battery_capacity(v_b10) == battery.default_capacity_for("B10") == 65.0
+    assert db.get_battery_capacity(v_t03) == battery.default_capacity_for("T03") == 36.0
 
     data = types.SimpleNamespace(soc=60.0, latitude=45.0, longitude=9.0)
     cid_b10 = db.create_reconstructed_charge(v_b10, 20.0, "2026-06-09T09:00:00+00:00", data)

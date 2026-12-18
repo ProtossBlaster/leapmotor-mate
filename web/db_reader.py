@@ -11669,9 +11669,9 @@ def get_battery_capacity_kwh() -> float:
     except sqlite3.Error:
         pass
     try:
-        return float(get_setting("battery_capacity_kwh", "65.0"))
+        return float(get_setting("battery_capacity_kwh", str(battery.FALLBACK_KWH)))
     except (TypeError, ValueError):
-        return 65.0
+        return battery.FALLBACK_KWH
 
 
 def soc_kwh(points: float, capacity_kwh: Optional[float] = None) -> float:

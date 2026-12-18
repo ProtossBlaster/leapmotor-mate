@@ -17,7 +17,7 @@ import subprocess
 import jinja2
 import pytest
 
-import battery_packs
+import battery
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SETUP = ROOT / "web" / "templates" / "setup.html"
@@ -33,7 +33,7 @@ def _rendered_script(tmp_path: pathlib.Path) -> pathlib.Path:
     env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(ROOT / "web" / "templates")))
     html = env.get_template("setup.html").render(
         request=_Request(),
-        battery_options=battery_packs.EU_BATTERY_MAP,   # what battery_options_for_build() hands over
+        battery_options=battery.EU_BATTERY_MAP,   # what battery_options_for_build() hands over
         tz_options=[], tz_detected="Europe/Rome", prefill=None,
     )
     body = html[html.rindex("<script>") + len("<script>"):html.rindex("</script>")]

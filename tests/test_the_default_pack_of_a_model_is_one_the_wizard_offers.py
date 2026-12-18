@@ -1,15 +1,11 @@
 """A model's default pack must be a pack Mate actually offers for that model — and the A10/B03X
 must have one at all.
 
-Two tables decide a car's kWh, and they are written in two different files:
-
-  * `db.BATTERY_CAPACITY_DEFAULTS` — what a car gets when nobody chose (a second car appearing
-    through `ensure_vehicle`, an install that never reached the wizard's battery step);
-  * `battery_packs.EU_BATTERY_MAP` — what the wizard offers when the cloud's model is recognised.
-
-Nothing held them together. A default that is not in the map is a pack no owner can pick and no
-page ever explains, applied in silence to every kWh, €/kWh and consumption figure that install
-prints. The first test is the seam.
+The default is the pack a car gets when nobody chose (a second car appearing through
+`ensure_vehicle`, an install that never reached the wizard's battery step). It is marked on the
+wizard's own table, `battery.EU_BATTERY_MAP`, so it cannot name a pack the wizard does not offer;
+what can still go wrong is a model with no default, or with two, or with a range-extender pack as its
+default.
 
 🔑 The A10 is why this file exists. @dommi1966's car (#338) reports `A10` from the cloud — the
 CHINESE project name of the car sold in Europe as the **B03X**; Leapmotor renamed it because "A10"
@@ -35,36 +31,32 @@ the cross-check the C10 failed.
 """
 import pytest
 
-import battery_packs
-import db as D
+import battery
 
 
-DEFAULTS = D.BATTERY_CAPACITY_DEFAULTS
-
-
-# ── the seam between the two tables ───────────────────────────────────────────
-@pytest.mark.parametrize("car_type", sorted(DEFAULTS))
-def test_every_model_default_is_a_pack_the_wizard_offers(car_type):
-    """A default outside the map is a pack nobody can choose and nobody can check."""
-    offered = {float(o["v"]) for o in battery_packs.EU_BATTERY_MAP.get(car_type, [])}
-    assert offered, f"{car_type} has a default of {DEFAULTS[car_type]} but the wizard offers nothing"
-    assert DEFAULTS[car_type] in offered, (
-        f"{car_type} defaults to {DEFAULTS[car_type]}, which is not among {sorted(offered)}")
+# ── one default per model ─────────────────────────────────────────────────────
+@pytest.mark.parametrize("car_type", sorted(battery.EU_BATTERY_MAP))
+def test_every_model_has_one_default_pack_and_not_a_range_extender(car_type):
+    """None would hand the model the unknown-model fallback; two would leave it to the table's order."""
+    defaults = [o for o in battery.EU_BATTERY_MAP[car_type] if o.get("default")]
+    assert len(defaults) == 1, f"{car_type} has {len(defaults)} default packs"
+    assert not defaults[0].get("reev"), f"{car_type} defaults to a range-extender pack"
+    assert battery.default_capacity_for(car_type) == float(defaults[0]["v"])
 
 
 # ── the A10 itself ────────────────────────────────────────────────────────────
 def test_a_b03x_is_not_given_the_unknown_model_fallback():
     """65.0 is the fallback for a car Mate has never heard of. The B03X is not one of those, and it
     has never been built with a 65 kWh pack."""
-    assert D.default_capacity_for("A10") != D.BATTERY_CAPACITY_FALLBACK
-    assert D.default_capacity_for("A10") == 52.0
-    assert D.default_capacity_for("a10") == 52.0, "the cloud's case must not decide the pack"
+    assert battery.default_capacity_for("A10") != battery.FALLBACK_KWH
+    assert battery.default_capacity_for("A10") == 52.0
+    assert battery.default_capacity_for("a10") == 52.0, "the cloud's case must not decide the pack"
 
 
 def test_the_a10_packs_are_the_usable_figures_not_the_nameplate():
     """39.0/52.0 (usable), never 39.8/53.0 (gross). Both variants are offered: the wizard has to
     ask, because the cloud sends the model and never the pack."""
-    offered = {o["v"] for o in battery_packs.EU_BATTERY_MAP["A10"]}
+    offered = {o["v"] for o in battery.EU_BATTERY_MAP["A10"]}
     assert offered == {"39.0", "52.0"}
     assert not offered & {"39.8", "53.0"}, "a nameplate figure reached the usable-capacity field"
 
@@ -77,7 +69,7 @@ def test_the_a10_packs_are_never_labelled_b03():
 
     `import re` locally: the guard is the negative lookahead, and it is the whole test."""
     import re
-    for o in battery_packs.EU_BATTERY_MAP["A10"]:
+    for o in battery.EU_BATTERY_MAP["A10"]:
         assert "B03X" in o["label"], f"{o['v']} no longer names the car it belongs to"
         assert not re.search(r"B03(?!X)", o["label"]), \
             f"{o['v']} is labelled for the B03, which is the A05 — a different car"
@@ -92,15 +84,13 @@ def test_no_row_claims_the_b03_under_either_name():
     The two cars share the platform, the wheelbase and — per the press — the packs, which is exactly
     what makes copying the row tempting. `default_capacity_for` answering the fallback for an A05 is
     the CORRECT behaviour today: it is a car we have never seen, and the log says so by name."""
-    assert "A05" not in battery_packs.EU_BATTERY_MAP
-    assert "B03" not in battery_packs.EU_BATTERY_MAP
-    assert "A05" not in D.BATTERY_CAPACITY_DEFAULTS
-    assert "B03" not in D.BATTERY_CAPACITY_DEFAULTS
+    assert "A05" not in battery.EU_BATTERY_MAP
+    assert "B03" not in battery.EU_BATTERY_MAP
 
 
 def test_the_a10_is_not_a_range_extender():
     """No REEV variant exists — the flag would hide the packs from the official build (#141)."""
-    assert not any(o.get("reev") for o in battery_packs.EU_BATTERY_MAP["A10"])
+    assert not any(o.get("reev") for o in battery.EU_BATTERY_MAP["A10"])
 
 
 # ── what the owner actually meets ─────────────────────────────────────────────

@@ -23,20 +23,6 @@ import charging_places
 
 log = logging.getLogger(__name__)
 
-# USABLE (net) capacity, kWh — matches web/main.py _EU_BATTERY_MAP. Used as the
-# first-run fallback if the setup wizard didn't set a per-variant value.
-BATTERY_CAPACITY_DEFAULTS: dict[str, float] = {
-    "T03": 36.0,   # EU only variant (gross 37.3)
-    "A10": 52.0,   # = B03X in Europe (the cloud sends the Chinese project name). 382 km WLTP
-                   # (EU; gross 53.0, 1.0 kWh / 1.9% buffer). The smaller pack is 39.0 (gross 39.8),
-                   # so the wizard ASKS — this is only what an unasked car gets. See #338.
-                   # ⚠️ NOT the B03: that one is the A05, a DIFFERENT car (the hatchback), not on
-                   # sale yet and with no published pack. See the table in web/battery_packs.py.
-    "B05": 65.0,   # Pro Max 482 km WLTP (EU; gross 67.1; shares the B10 pack)
-    "B10": 65.0,   # Pro Max 434 km WLTP (EU; gross 67.1, 3.1% buffer)
-    "C10": 67.0,   # RWD (EU; gross 69.9, 4.1% buffer — see the note in web/main.py)
-}
-BATTERY_CAPACITY_FALLBACK = 65.0
 
 # Physical ceiling for wallbox session energy (GitHub #46). A HOME wallbox can't deliver more
 # energy than its power × time. We cap at a generous 22 kW (3-phase 32 A, the realistic home-AC
@@ -202,10 +188,6 @@ def _odo_or_none(data) -> Optional[float]:
     """
     odo = getattr(data, "odometer_km", None)
     return float(odo) if odo else None
-
-
-def default_capacity_for(car_type: str) -> float:
-    return BATTERY_CAPACITY_DEFAULTS.get(car_type.upper(), BATTERY_CAPACITY_FALLBACK)
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -1396,7 +1378,7 @@ class Database:
                 "SELECT capacity_kwh FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
             if row and row["capacity_kwh"] is not None:
                 return float(row["capacity_kwh"])
-        return float(self.get_setting("battery_capacity_kwh", str(BATTERY_CAPACITY_FALLBACK)))
+        return float(self.get_setting("battery_capacity_kwh", str(battery.FALLBACK_KWH)))
 
     def soc_kwh(self, points: float, vehicle_id: Optional[int] = None) -> float:
         """`points` of SoC in kWh of this car's pack (get_battery_capacity)."""
@@ -1480,7 +1462,7 @@ class Database:
                 return float(g)
             except ValueError:
                 pass
-        return default_capacity_for(car_type or "")
+        return battery.default_capacity_for(car_type)
 
     def _backfill_vehicle_capacity(self) -> None:
         """Seed every vehicle that predates the per-vehicle columns with its own capacity, so the

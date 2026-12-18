@@ -23,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 import jinja2
 import pytest
 
-import battery_packs
+import battery
 import mate_api  # puts poller/mate_api_runtime on sys.path, as the poller process does
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -39,7 +39,7 @@ def _rendered_script(tmp_path):
     html = env.get_template("setup.html").render(
         request=_Request(),
         battery_options={ct: [o for o in opts if not o.get("reev")]
-                         for ct, opts in battery_packs.EU_BATTERY_MAP.items()},
+                         for ct, opts in battery.EU_BATTERY_MAP.items()},
         research=False, tz_options=[], tz_detected="Europe/Rome", prefill=None,
     )
     body = html[html.rindex("<script>") + len("<script>"):html.rindex("</script>")]
