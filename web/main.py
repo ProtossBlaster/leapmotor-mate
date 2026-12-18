@@ -353,7 +353,8 @@ def _charge_finish(status) -> str | None:
     minutes = (status or {}).get("remaining_charge_min")
     if not minutes or minutes <= 0:
         return None
-    read = db_reader._local_dt(status.get("recorded_at"))
+    zone = db_reader._local_tz()   # None is the system's own zone: each instant then gets its own offset
+    read = db_reader._local_dt(status.get("recorded_at"), zone)
     if read is None:
         return None
     at = read
@@ -361,10 +362,11 @@ def _charge_finish(status) -> str | None:
         try:
             frame = datetime.fromtimestamp(int(status["frame_ts"]) / 1000, timezone.utc)
             if frame <= read:
-                at = frame.astimezone(read.tzinfo)
+                at = frame.astimezone(zone)
         except (TypeError, ValueError, OverflowError, OSError):
             pass
-    end = at + timedelta(minutes=minutes)
+    # Added in UTC: added to a local time it moves the wall clock, an hour off across a DST change.
+    end = (at.astimezone(timezone.utc) + timedelta(minutes=minutes)).astimezone(zone)
     if end.date() != at.date():
         return f"{i18n.fmt_day_month(db_reader.get_language(), end)} {end:%H:%M}"
     return f"{end:%H:%M}"
