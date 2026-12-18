@@ -14,6 +14,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple, Optional
 
+import battery
 import crypto
 import events
 import geohash
@@ -565,8 +566,7 @@ class Database:
             else:
                 first = next((p for p in track if _coord_valid(p["latitude"], p["longitude"])), None)
                 lat, lon = (first["latitude"], first["longitude"]) if first else (None, None)
-            energy = ((new_soc or 0) - (t["end_soc"] or 0)) / 100.0 \
-                * self.get_battery_capacity(t["vehicle_id"])
+            energy = self.soc_kwh((new_soc or 0) - (t["end_soc"] or 0), t["vehicle_id"])
             soc_eff = (energy / distance_km * 100) \
                 if (distance_km and distance_km > 0.5 and energy > 0) else None
             if _reev_extender_ran(t["fuel_start_pct"], t["fuel_end_pct"]):
@@ -628,7 +628,7 @@ class Database:
                         (t["id"],))
                     cleared += 1
                 continue
-            energy = ((t["start_soc"] or 0) - (t["end_soc"] or 0)) / 100.0 * self.get_battery_capacity(t["vehicle_id"])
+            energy = self.soc_kwh((t["start_soc"] or 0) - (t["end_soc"] or 0), t["vehicle_id"])
             eff = (energy / gps_km * 100) if energy > 0 else None
             self._conn.execute(
                 "UPDATE trips SET distance_km = ?, efficiency_kwh_100km = ? WHERE id = ?",
@@ -665,7 +665,7 @@ class Database:
             if last is None or last >= c["end_soc"]:
                 continue
             old_e = c["energy_added_kwh"]
-            new_e = round(max((last - c["start_soc"]) / 100.0 * self.get_battery_capacity(c["vehicle_id"]), 0), 3)
+            new_e = round(max(self.soc_kwh(last - c["start_soc"], c["vehicle_id"]), 0), 3)
             if old_e is None or abs(new_e - old_e) < 0.001:
                 continue
             new_cost = c["cost"]
@@ -712,8 +712,7 @@ class Database:
             (_SOC_REFERENCE_MIN_POINTS,)).fetchall()
         fixed = 0
         for t in rows:
-            soc_energy = (t["start_soc"] - t["end_soc"]) / 100.0 \
-                * self.get_battery_capacity(t["vehicle_id"])
+            soc_energy = self.soc_kwh(t["start_soc"] - t["end_soc"], t["vehicle_id"])
             if soc_energy <= 0 or t["ec_kwh"] <= soc_energy * _MAX_EC_SOC_OVERSHOOT:
                 continue
             self._conn.execute(
@@ -768,7 +767,7 @@ class Database:
             # The kWh-per-point scale this row was actually written with, not today's. Nothing
             # records the capacity in force back then; the row itself does.
             capacity = old_e / gained
-            new_e = round(max((last - c["start_soc"]) / 100.0 * capacity, 0), 3)
+            new_e = round(max(battery.soc_kwh(last - c["start_soc"], capacity), 0), 3)
             if abs(new_e - old_e) < 0.001:
                 continue
             new_cost = c["cost"]
@@ -814,7 +813,7 @@ class Database:
             if gained <= 0:
                 continue
             capacity = old_e / gained
-            new_e = round(max((c["end_soc"] - c["start_soc"]) / 100.0 * capacity, 0), 3)
+            new_e = round(max(battery.soc_kwh(c["end_soc"] - c["start_soc"], capacity), 0), 3)
             if abs(new_e - old_e) < 0.001:
                 continue
             new_cost = c["cost"]
@@ -1399,6 +1398,10 @@ class Database:
                 return float(row["capacity_kwh"])
         return float(self.get_setting("battery_capacity_kwh", str(BATTERY_CAPACITY_FALLBACK)))
 
+    def soc_kwh(self, points: float, vehicle_id: Optional[int] = None) -> float:
+        """`points` of SoC in kWh of this car's pack (get_battery_capacity)."""
+        return battery.soc_kwh(points, self.get_battery_capacity(vehicle_id))
+
     def get_abilities(self, vehicle_id: Optional[int] = None) -> Optional[list]:
         """The car's DECLARED ability codes (VehicleAbility ints), or None if not reported yet.
         The MQTT bridge gates ability-dependent command buttons on these (e.g. hide 'Unlock Charge
@@ -1976,8 +1979,7 @@ class Database:
         distance_km = round((odo_end or 0) - (odo_start or 0), 1)
         if distance_km < _OFFLINE_GAP_MIN_KM or (odo_start or 0) <= 0 or (odo_end or 0) <= 0:
             return None
-        energy_kwh = max(((soc_start or 0) - (soc_end or 0)) / 100.0
-                         * self.get_battery_capacity(vehicle_id), 0.0)
+        energy_kwh = max(self.soc_kwh((soc_start or 0) - (soc_end or 0), vehicle_id), 0.0)
         cur = self._conn.execute(
             """INSERT INTO offline_gaps
                (vehicle_id, started_at, ended_at, odometer_start, odometer_end,
@@ -2048,7 +2050,7 @@ class Database:
         if distance_km < 1.0 or distance_km > _RECONSTRUCT_MAX_TRIP_KM:   # sub-1 km blip / odometer glitch
             return None
         end_soc = data.soc
-        energy = max((start_soc - end_soc) / 100.0 * self.get_battery_capacity(vehicle_id), 0)
+        energy = max(self.soc_kwh(start_soc - end_soc, vehicle_id), 0)
         efficiency = round(energy / distance_km * 100, 2) if (distance_km > 0.5 and energy > 0) else None
         ended_at = _now_iso()
         try:
@@ -2254,7 +2256,7 @@ class Database:
                                        trip["start_odometer_km"] or 0, data.odometer_km or 0)
 
         start_soc = trip["start_soc"]
-        energy_used_kwh = (start_soc - data.soc) / 100.0 * self.get_battery_capacity(trip["vehicle_id"])
+        energy_used_kwh = self.soc_kwh(start_soc - data.soc, trip["vehicle_id"])
         # Withhold efficiency when net energy is <= 0 (SOC rose over the trip — regen
         # or a cloud SOC blip): a negative kWh/100km is meaningless, don't store it.
         efficiency = (energy_used_kwh / distance_km * 100) if (distance_km and distance_km > 0.5 and energy_used_kwh > 0) else None
@@ -2348,7 +2350,7 @@ class Database:
         are home AC — DC fast-charging keeps the car awake and reporting). max_power_kw is left
         NULL (unknown) and cost stays NULL until the user confirms the charge type, exactly like a
         live charge."""
-        energy_added = max((data.soc - start_soc) / 100.0 * self.get_battery_capacity(vehicle_id), 0)
+        energy_added = max(self.soc_kwh(data.soc - start_soc, vehicle_id), 0)
         ended_at = _now_iso()
         try:
             duration_min = round(
@@ -2732,7 +2734,7 @@ class Database:
             last = self._last_energising_soc(charge["vehicle_id"], charge["started_at"])
             if last is not None and not self._blind_before_full(charge["vehicle_id"], charge["started_at"]):
                 soc_for_energy = last
-        energy_added = max((soc_for_energy - start_soc) / 100.0 * self.get_battery_capacity(charge["vehicle_id"]), 0)
+        energy_added = max(self.soc_kwh(soc_for_energy - start_soc, charge["vehicle_id"]), 0)
 
         # Phantom-charge guard: a brief plug / charge-state blip — e.g. the car re-evaluating after
         # a charge SCHEDULE is changed, or signal 1149 flicking 0→2→0 — can open+close a "charge"
@@ -2867,7 +2869,7 @@ class Database:
                 distance_km = _gps_track_km(positions)
                 start_soc = trip["start_soc"] or 0
                 end_soc   = float(last_pos["soc"] or start_soc)
-                energy    = (start_soc - end_soc) / 100.0 * self.get_battery_capacity(vehicle_id)
+                energy    = self.soc_kwh(start_soc - end_soc, vehicle_id)
                 # Withhold efficiency when net energy is <= 0 (SoC rose over the trip — e.g. a
                 # window mis-bounded across a charge); a negative value poisons the Stats best/avg.
                 efficiency = (energy / distance_km * 100) if (distance_km > 0.5 and energy > 0) else None
@@ -3031,7 +3033,7 @@ class Database:
             else:
                 end_soc      = float((last_pos["soc"] if last_pos else None) or charge["start_soc"] or 0)
                 ended_at_iso = (last_pos["recorded_at"] if last_pos else None) or next_start or _now_iso()
-            energy_added = max((end_soc - charge["start_soc"]) / 100.0 * self.get_battery_capacity(vehicle_id), 0)
+            energy_added = max(self.soc_kwh(end_soc - charge["start_soc"], vehicle_id), 0)
 
             started_at   = datetime.fromisoformat(charge["started_at"])
             ended_at_dt  = datetime.fromisoformat(ended_at_iso)

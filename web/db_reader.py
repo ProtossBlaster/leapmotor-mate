@@ -29,6 +29,7 @@ import gps_position
 _POLLER_DIR = str(Path(__file__).resolve().parent.parent / "poller")
 sys.path.insert(0, _POLLER_DIR)
 try:
+    import battery
     import charge_kind
     from charge_signals import _sf, _si, is_charging, is_plugged_in
 finally:
@@ -5700,7 +5701,7 @@ def _trip_group_stats(parent: dict, children: list) -> dict:
     if _reev_engine:
         d["efficiency_kwh_100km"] = None
     elif ssoc is not None and esoc is not None and dist > 0:
-        energy = max((ssoc - esoc) / 100.0 * get_battery_capacity_kwh(), 0)
+        energy = max(soc_kwh(ssoc - esoc), 0)
         d["efficiency_kwh_100km"] = round(energy / dist * 100, 1) if energy > 0 else None
     # If the group was converted to the official cloud EC (stored on the parent over the COMBINED
     # distance, e.g. convert-on-merge), prefer it over the SoC estimate so the headline matches the
@@ -7154,7 +7155,7 @@ def _energy_balance_kwh(db, km: float, basis: dict) -> tuple:
     if not counted:
         return None, 0, missing
 
-    net = (soc_to - soc_from) / 100.0 * get_battery_capacity_kwh()
+    net = soc_kwh(soc_to - soc_from)
     consumed = kwh - net
     if consumed <= 0:
         return None, counted, missing
@@ -7830,7 +7831,7 @@ def _paid_stock_replay(events, capacity_kwh: float) -> list[dict]:
             # for those and would leave behind kWh that were paid for but no longer exist.
             ss = e.get("start_soc")
             if ss is not None and capacity_kwh:
-                anchor = max(0.0, ss) / 100.0 * capacity_kwh
+                anchor = soc_kwh(max(0.0, ss), capacity_kwh)
                 if anchor < qp:
                     v = v * (anchor / qp) if qp > 0 else 0.0
                     qp = anchor
@@ -7876,7 +7877,7 @@ def _reev_stock_rows(vehicle_id) -> list[dict]:
         if r["ec_kwh"] and r["ec_stable"]:
             draw = r["ec_kwh"]
         elif r["start_soc"] is not None and r["end_soc"] is not None:
-            draw = (r["start_soc"] - r["end_soc"]) / 100.0 * cap
+            draw = soc_kwh(r["start_soc"] - r["end_soc"], cap)
         else:
             draw = 0.0
         events.append({"kind": "draw", "ts": r["ts"], "id": r["id"], "kwh": max(0.0, draw)})
@@ -8253,7 +8254,7 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     _s0, _s1 = trip_d.get("start_soc"), trip_d.get("end_soc")
     trip_d["battery_net_kwh"] = None
     if _s0 is not None and _s1 is not None and _s1 > _s0:
-        trip_d["battery_net_kwh"] = round((_s0 - _s1) / 100.0 * get_battery_capacity_kwh(), 2)
+        trip_d["battery_net_kwh"] = round(soc_kwh(_s0 - _s1), 2)
 
     # REEV Phase C — per-trip fuel consumption from the fuel-tank % drop (signal 3235). L/100 km is over
     # the generator-on DRIVING distance (across every merged segment), not the whole trip → matches the car.
@@ -11673,6 +11674,11 @@ def get_battery_capacity_kwh() -> float:
         return 65.0
 
 
+def soc_kwh(points: float, capacity_kwh: Optional[float] = None) -> float:
+    """`points` of SoC in kWh of the selected car's pack, or of `capacity_kwh` when a loop read it once."""
+    return battery.soc_kwh(points, get_battery_capacity_kwh() if capacity_kwh is None else capacity_kwh)
+
+
 def selected_is_first_vehicle() -> bool:
     """Whether the car on screen is the install's first car, the one the install-wide settings that
     predate the per-car columns belong to. True before any car is registered."""
@@ -11754,7 +11760,7 @@ def _scan_offline_charge(a, b, capacity_kwh: float) -> bool:
         gap_s = min(elapsed, frame_elapsed)
         if gap_s < _SCAN_OFFLINE_MIN_GAP_S:
             return False
-        energy = rise / 100.0 * capacity_kwh
+        energy = soc_kwh(rise, capacity_kwh)
         regen_budget = (distance + _SCAN_ODOMETER_SLACK_KM) * _SCAN_REGEN_KWH_PER_KM
         return regen_budget < energy <= _SCAN_MAX_KW * gap_s / 3600.0
     except (TypeError, ValueError, OverflowError):
@@ -11872,14 +11878,14 @@ def scan_missed_charges(threshold: float = 2.0, apply: bool = False) -> list[dic
             # Plausibility: a spurious SoC=0/low reading makes a "charge" of impossible power (a full
             # pack in seconds). Skip runs whose implied rate exceeds any real charger; keep when the
             # duration is unknown (start_soc>=1 already filters the zero-start glitch).
-            implied_kw = (rise / 100.0 * cap) / (dur / 60.0) if dur and dur > 0 else None
+            implied_kw = soc_kwh(rise, cap) / (dur / 60.0) if dur and dur > 0 else None
             if implied_kw is not None and implied_kw > _SCAN_MAX_KW:
                 i = j + 1
                 continue
             candidates.append({
                 "started_at": run_start["recorded_at"], "ended_at": run_end["recorded_at"],
                 "start_soc": run_start["soc"], "end_soc": run_end["soc"],
-                "energy_kwh": round(max(rise / 100.0 * cap, 0), 3), "duration_min": dur,
+                "energy_kwh": round(max(soc_kwh(rise, cap), 0), 3), "duration_min": dur,
                 "latitude": run_end["latitude"], "longitude": run_end["longitude"],
             })
         i = j + 1

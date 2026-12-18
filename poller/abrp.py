@@ -13,6 +13,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
+import battery
 from db import _coord_valid
 
 log = logging.getLogger(__name__)
@@ -100,7 +101,7 @@ def _build_tlm(data, facts: CarFacts | None = None) -> dict:
         tlm["hvac_power"] = round(data.climate_power / 1000.0, 3)
     if facts.capacity_kwh and facts.capacity_kwh > 0:
         tlm["capacity"] = facts.capacity_kwh
-        tlm["soe"] = round(data.soc / 100.0 * facts.capacity_kwh, 2)
+        tlm["soe"] = round(battery.soc_kwh(data.soc, facts.capacity_kwh), 2)
     for corner in ("fl", "fr", "rl", "rr"):
         bar = getattr(data, f"tire_{corner}_bar")
         if bar and bar > 0:
