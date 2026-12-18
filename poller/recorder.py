@@ -719,7 +719,8 @@ class Recorder:
             if self._active_charge_id is None:
                 self._max_charge_kw = 0.0
                 if data:
-                    self._active_charge_id = self._db.create_charge(self._vehicle_id, data)
+                    self._active_charge_id = self._db.create_charge(self._vehicle_id, data,
+                                                                started_at=self._polled_at)
                     # A charge known to be far from the learned wallbox (public station) reads the
                     # counter ON THE SIDE: its wallbox columns stay NULL → its idle/standby counter is
                     # never attributed, and it stays eligible for the 📍 station lookup — unless the
