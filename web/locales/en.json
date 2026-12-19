@@ -1702,7 +1702,14 @@
     "ice_overview_month": "This month vs a petrol car",
     "ice_trip_line": "In a petrol car",
     "stats_tab_ice": "Petrol car",
-    "stats_tab_ice_sub": "What the same driving would have cost in a combustion car, month by month."
+    "stats_tab_ice_sub": "What the same driving would have cost in a combustion car, month by month.",
+    "ice_csu_enabled": "Fill in weekly prices from ČSÚ",
+    "ice_csu_diesel": "Diesel",
+    "ice_csu_hint": "Once a day Mate downloads the Czech Statistical Office's weekly average price (valid on each week's Monday) and writes each week into the list above, from the week before your first trip. Lines you typed on other dates stay.",
+    "ice_csu_now": "Sync now",
+    "ice_csu_never": "Not synced yet.",
+    "ice_csu_last_ok": "Last sync",
+    "ice_csu_last_failed": "Last sync failed"
   },
   "months": {
     "full": [

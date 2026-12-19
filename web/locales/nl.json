@@ -1702,7 +1702,14 @@
     "ice_overview_month": "Deze maand vs brandstofauto",
     "ice_trip_line": "Met een brandstofauto",
     "stats_tab_ice": "Brandstofauto",
-    "stats_tab_ice_sub": "Wat hetzelfde rijden met een brandstofauto had gekost, maand per maand."
+    "stats_tab_ice_sub": "Wat hetzelfde rijden met een brandstofauto had gekost, maand per maand.",
+    "ice_csu_enabled": "Weekprijzen van ČSÚ invullen",
+    "ice_csu_diesel": "Diesel",
+    "ice_csu_hint": "Eén keer per dag downloadt Mate de gemiddelde weekprijs van het Tsjechisch Bureau voor de Statistiek (geldig op de maandag van elke week) en zet elke week in de lijst hierboven, vanaf de week vóór je eerste rit. Regels die je met een andere datum typte, blijven staan.",
+    "ice_csu_now": "Nu synchroniseren",
+    "ice_csu_never": "Nog niet gesynchroniseerd.",
+    "ice_csu_last_ok": "Laatste synchronisatie",
+    "ice_csu_last_failed": "Laatste synchronisatie mislukt"
   },
   "months": {
     "full": [

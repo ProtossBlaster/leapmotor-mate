@@ -1702,7 +1702,14 @@
     "ice_overview_month": "Ten miesiąc vs auto spalinowe",
     "ice_trip_line": "Autem spalinowym",
     "stats_tab_ice": "Auto spalinowe",
-    "stats_tab_ice_sub": "Ile kosztowałaby ta sama jazda autem spalinowym, miesiąc po miesiącu."
+    "stats_tab_ice_sub": "Ile kosztowałaby ta sama jazda autem spalinowym, miesiąc po miesiącu.",
+    "ice_csu_enabled": "Uzupełniaj tygodniowe ceny z ČSÚ",
+    "ice_csu_diesel": "Olej napędowy",
+    "ice_csu_hint": "Raz dziennie Mate pobiera tygodniową średnią cenę z Czeskiego Urzędu Statystycznego (ważną w poniedziałek tygodnia) i wpisuje każdy tydzień do listy powyżej, od tygodnia przed pierwszą trasą. Linie wpisane z innymi datami zostają.",
+    "ice_csu_now": "Synchronizuj teraz",
+    "ice_csu_never": "Jeszcze nie zsynchronizowano.",
+    "ice_csu_last_ok": "Ostatnia synchronizacja",
+    "ice_csu_last_failed": "Ostatnia synchronizacja nie powiodła się"
   },
   "months": {
     "full": [

@@ -1702,7 +1702,14 @@
     "ice_overview_month": "Diesen Monat vs. Verbrenner",
     "ice_trip_line": "Mit einem Verbrenner",
     "stats_tab_ice": "Verbrenner",
-    "stats_tab_ice_sub": "Was dieselben Fahrten mit einem Verbrenner gekostet hätten, Monat für Monat."
+    "stats_tab_ice_sub": "Was dieselben Fahrten mit einem Verbrenner gekostet hätten, Monat für Monat.",
+    "ice_csu_enabled": "Wochenpreise vom ČSÚ eintragen",
+    "ice_csu_diesel": "Diesel",
+    "ice_csu_hint": "Einmal täglich lädt Mate den wöchentlichen Durchschnittspreis des Tschechischen Statistikamts (gültig am Montag jeder Woche) und trägt jede Woche in die Liste oben ein, ab der Woche vor Ihrer ersten Fahrt. Selbst eingetragene Zeilen mit anderem Datum bleiben.",
+    "ice_csu_now": "Jetzt abgleichen",
+    "ice_csu_never": "Noch nicht abgeglichen.",
+    "ice_csu_last_ok": "Letzter Abgleich",
+    "ice_csu_last_failed": "Letzter Abgleich fehlgeschlagen"
   },
   "months": {
     "full": [

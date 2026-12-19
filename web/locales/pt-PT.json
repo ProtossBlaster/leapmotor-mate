@@ -1702,7 +1702,14 @@
     "ice_overview_month": "Este mês vs carro a combustão",
     "ice_trip_line": "Num carro a combustão",
     "stats_tab_ice": "Combustão",
-    "stats_tab_ice_sub": "Quanto teria custado a mesma condução num carro a combustão, mês a mês."
+    "stats_tab_ice_sub": "Quanto teria custado a mesma condução num carro a combustão, mês a mês.",
+    "ice_csu_enabled": "Preencher preços semanais do ČSÚ",
+    "ice_csu_diesel": "Gasóleo",
+    "ice_csu_hint": "Uma vez por dia o Mate descarrega o preço médio semanal do Instituto de Estatística checo (válido na segunda-feira de cada semana) e escreve cada semana na lista acima, desde a semana antes da primeira viagem. As linhas escritas com outras datas mantêm-se.",
+    "ice_csu_now": "Sincronizar agora",
+    "ice_csu_never": "Ainda não sincronizado.",
+    "ice_csu_last_ok": "Última sincronização",
+    "ice_csu_last_failed": "A última sincronização falhou"
   },
   "months": {
     "full": [

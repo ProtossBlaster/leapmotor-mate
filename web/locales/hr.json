@@ -1702,7 +1702,14 @@
     "ice_overview_month": "Ovaj mjesec vs auto na gorivo",
     "ice_trip_line": "Autom na gorivo",
     "stats_tab_ice": "Gorivo",
-    "stats_tab_ice_sub": "Koliko bi ista vožnja stajala automobilom na gorivo, mjesec po mjesec."
+    "stats_tab_ice_sub": "Koliko bi ista vožnja stajala automobilom na gorivo, mjesec po mjesec.",
+    "ice_csu_enabled": "Upisuj tjedne cijene iz ČSÚ",
+    "ice_csu_diesel": "Dizel",
+    "ice_csu_hint": "Jednom dnevno Mate preuzme tjednu prosječnu cijenu Češkog statističkog ureda (važeću u ponedjeljak tog tjedna) i upiše svaki tjedan u popis iznad, od tjedna prije prve vožnje. Retci upisani s drugim datumima ostaju.",
+    "ice_csu_now": "Sinkroniziraj sada",
+    "ice_csu_never": "Još nije sinkronizirano.",
+    "ice_csu_last_ok": "Zadnja sinkronizacija",
+    "ice_csu_last_failed": "Zadnja sinkronizacija nije uspjela"
   },
   "months": {
     "full": [

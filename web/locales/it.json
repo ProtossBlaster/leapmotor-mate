@@ -1702,7 +1702,14 @@
     "ice_overview_month": "Questo mese vs auto a benzina",
     "ice_trip_line": "Con un'auto a benzina",
     "stats_tab_ice": "Auto a benzina",
-    "stats_tab_ice_sub": "Quanto sarebbe costata la stessa guida con un'auto a combustione, mese per mese."
+    "stats_tab_ice_sub": "Quanto sarebbe costata la stessa guida con un'auto a combustione, mese per mese.",
+    "ice_csu_enabled": "Inserisci i prezzi settimanali dal ČSÚ",
+    "ice_csu_diesel": "Gasolio",
+    "ice_csu_hint": "Una volta al giorno Mate scarica il prezzo medio settimanale dell'Istituto statistico ceco (valido il lunedì di ogni settimana) e scrive ogni settimana nell'elenco sopra, dalla settimana prima del primo viaggio. Le righe inserite in altre date restano.",
+    "ice_csu_now": "Sincronizza ora",
+    "ice_csu_never": "Non ancora sincronizzato.",
+    "ice_csu_last_ok": "Ultima sincronizzazione",
+    "ice_csu_last_failed": "Ultima sincronizzazione non riuscita"
   },
   "months": {
     "full": [

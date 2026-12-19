@@ -1702,7 +1702,14 @@
     "ice_overview_month": "Tento měsíc oproti spalováku",
     "ice_trip_line": "Spalovákem by stála",
     "stats_tab_ice": "Spalovák",
-    "stats_tab_ice_sub": "Kolik by stejné ježdění stálo se spalovacím autem, měsíc po měsíci."
+    "stats_tab_ice_sub": "Kolik by stejné ježdění stálo se spalovacím autem, měsíc po měsíci.",
+    "ice_csu_enabled": "Doplňovat týdenní ceny z ČSÚ",
+    "ice_csu_diesel": "Nafta",
+    "ice_csu_hint": "Jednou denně Mate stáhne průměrnou týdenní cenu Českého statistického úřadu (platnou v pondělí daného týdne) a každý týden zapíše do seznamu výše, a to od týdne před vaší první jízdou. Řádky, které jste zadali s jiným datem, zůstanou.",
+    "ice_csu_now": "Synchronizovat teď",
+    "ice_csu_never": "Zatím nesynchronizováno.",
+    "ice_csu_last_ok": "Poslední synchronizace",
+    "ice_csu_last_failed": "Poslední synchronizace selhala"
   },
   "months": {
     "full": [

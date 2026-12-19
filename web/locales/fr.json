@@ -1702,7 +1702,14 @@
     "ice_overview_month": "Ce mois-ci vs voiture thermique",
     "ice_trip_line": "En voiture thermique",
     "stats_tab_ice": "Thermique",
-    "stats_tab_ice_sub": "Ce que les mêmes trajets auraient coûté en voiture thermique, mois par mois."
+    "stats_tab_ice_sub": "Ce que les mêmes trajets auraient coûté en voiture thermique, mois par mois.",
+    "ice_csu_enabled": "Remplir les prix hebdomadaires depuis le ČSÚ",
+    "ice_csu_diesel": "Gazole",
+    "ice_csu_hint": "Une fois par jour, Mate télécharge le prix moyen hebdomadaire de l'Office statistique tchèque (valable le lundi de chaque semaine) et inscrit chaque semaine dans la liste ci-dessus, depuis la semaine précédant votre premier trajet. Les lignes saisies à d'autres dates restent.",
+    "ice_csu_now": "Synchroniser",
+    "ice_csu_never": "Pas encore synchronisé.",
+    "ice_csu_last_ok": "Dernière synchronisation",
+    "ice_csu_last_failed": "Dernière synchronisation échouée"
   },
   "months": {
     "full": [

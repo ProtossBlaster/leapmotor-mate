@@ -69,3 +69,41 @@ def test_the_settings_lines_are_parsed_and_bad_ones_named():
     rows, bad = ice_compare.parse_price_lines("2026-12-01 35,9\n2026-01-01;33.5\n\nyesterday 30\n2026-02-01 -1")
     assert rows == [{"from": "2026-01-01", "price": 33.5}, {"from": "2026-12-01", "price": 35.9}]
     assert bad == ["yesterday 30", "2026-02-01 -1"]
+
+
+# ── ČSÚ weekly prices ──────────────────────────────────────────────────────────────────────────────
+_CSU = (
+    '"Ukazatel","IndicatorType","Druh PHM","CENPHM","Území","Uz0","Týdny","CASTPHM","Hodnota","MJ_TEXT","MJ_SYMBOL"\n'
+    '"Průměrná cena","6621T","Natural 95","0722201","Česko","CZ"," 50. týden 2026","2026-W50","37.59","koruna česká","Kč"\n'
+    '"Průměrná cena","6621T","Natural 95","0722201","Česko","CZ"," 51. týden 2026","2026-W51","37.78","koruna česká","Kč"\n'
+    '"Index","6621TI","Natural 95","0722201","Česko","CZ"," 51. týden 2026","2026-W51","100.5","procento","%"\n'
+    '"Průměrná cena","6621T","Motorová nafta","0722101","Česko","CZ"," 51. týden 2026","2026-W51","40.21","koruna česká","Kč"\n'
+)
+
+
+def test_csu_rows_become_monday_prices_for_the_chosen_fuel_only():
+    assert ice_compare.csu_parse(_CSU, "0722201") == [("2026-12-07", 37.59), ("2026-12-14", 37.78)]
+    assert ice_compare.csu_parse(_CSU, "0722101") == [("2026-12-14", 40.21)]
+
+
+def test_csu_weeks_are_written_in_and_hand_typed_lines_kept():
+    merged = ice_compare.csu_merge([("2026-01-01", 33.0), ("2026-12-14", 99.0)],
+                                   [("2026-11-30", 37.0), ("2026-12-07", 37.59), ("2026-12-14", 37.78)],
+                                   since="2026-12-01")
+    assert merged == [{"from": "2026-01-01", "price": 33.0},     # typed by hand: kept
+                      {"from": "2026-12-07", "price": 37.59},    # before `since` (11-30) left out
+                      {"from": "2026-12-14", "price": 37.78}]    # same Monday: ČSÚ wins
+
+
+def test_a_sync_stores_the_list_and_its_result_and_never_raises():
+    store = {"ice_csu_fuel": "0722201"}
+    get, put = (lambda k, d="": store.get(k, d)), store.__setitem__
+    res = ice_compare.csu_sync(get, put, "2026-12-10T08:00:00+00:00", fetch=lambda: _CSU)
+    assert res["ok"] and res["latest"] == {"from": "2026-12-14", "price": 37.78}
+    assert ice_compare.fuel_prices(get) == [("2026-12-07", 37.59), ("2026-12-14", 37.78)]
+
+    def broken():
+        raise OSError("offline")
+    res = ice_compare.csu_sync(get, put, None, fetch=broken)
+    assert not res["ok"] and "offline" in res["error"]
+    assert ice_compare.fuel_prices(get) == [("2026-12-07", 37.59), ("2026-12-14", 37.78)]   # untouched

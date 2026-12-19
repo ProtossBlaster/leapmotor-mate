@@ -152,3 +152,122 @@ def trip_ice_cost(trip: dict, get_setting):
         return None
     l100 = _float(get_setting("ice_l_100km", ""), DEFAULT_L_100KM) or DEFAULT_L_100KM
     return km * l100 / 100 * price_on(prices, started[:10])
+
+
+# ── Weekly fuel prices from the Czech Statistical Office (ČSÚ) ────────────────────────────────────
+# Czech-only, opt-in, and offered in Settings only while the interface is in Czech. ČSÚ publishes the
+# average consumer price of each fuel every week (valid on that week's Monday) as open data:
+# https://data.csu.gov.cz/opendata/sady/CENPHMT — one CSV, ~300 kB, every week since 2016.
+# A sync writes each week as a "Monday price" line into the same list the user edits by hand, from
+# the week before the first recorded trip on; a hand-typed line on any other date stays. So the
+# list stays the one source of truth, readable in Settings, and turning the sync off keeps it.
+#
+# Settings:  ice_csu_enabled "1" · ice_csu_fuel "0722201" (Natural 95) | "0722101" (diesel)
+#            ice_csu_sync_at (unix time of the last attempt) · ice_csu_last (JSON result)
+
+CSU_URL = "https://data.csu.gov.cz/opendata/sady/CENPHMT/distribuce/csv"
+CSU_FUELS = {"0722201": "Natural 95", "0722101": "Motorová nafta"}
+CSU_PRICE_INDICATOR = "6621T"          # průměrná cena v Kč/litr (6621TI is the index in %)
+CSU_TTL_S = 24 * 3600                   # published on Fridays; a daily look is plenty
+
+import threading as _threading
+import time as _time
+
+_csu_lock = _threading.Lock()
+_csu_running = False
+
+
+def csu_parse(text: str, fuel: str) -> list[tuple[str, float]]:
+    """[(Monday YYYY-MM-DD, Kč/l)] for one fuel from the ČSÚ CSV, oldest first."""
+    import csv
+    import io
+    out = []
+    for row in csv.DictReader(io.StringIO(text.lstrip("\ufeff"))):
+        if row.get("CENPHM") != fuel or row.get("IndicatorType") != CSU_PRICE_INDICATOR:
+            continue
+        try:
+            year, week = row["CASTPHM"].split("-W")
+            monday = date.fromisocalendar(int(year), int(week), 1)
+            price = float(row["Hodnota"])
+        except (KeyError, ValueError):
+            continue
+        if price > 0:
+            out.append((monday.isoformat(), price))
+    return sorted(out)
+
+
+def csu_merge(current: list[tuple[str, float]], weekly: list[tuple[str, float]],
+              since: str | None) -> list[dict]:
+    """The user's list with ČSÚ's weeks written in from `since` on (a ČSÚ week replaces a line on
+    the same Monday; every other line is kept)."""
+    rows = dict(current)
+    for day, price in weekly:
+        if not since or day >= since:
+            rows[day] = price
+    return [{"from": d, "price": p} for d, p in sorted(rows.items())]
+
+
+def csu_sync(get_setting, set_setting, first_trip_day: str | None, fetch=None) -> dict:
+    """Download, merge, store. Never raises: the result says what happened."""
+    fuel = get_setting("ice_csu_fuel", "0722201") or "0722201"
+    result = {"ok": False, "at": datetime_now_iso(), "fuel": fuel, "weeks": 0, "latest": None, "error": ""}
+    try:
+        text = (fetch or _csu_download)()
+        weekly = csu_parse(text, fuel)
+        if not weekly:
+            raise ValueError("no prices for this fuel in the ČSÚ file")
+        since = None
+        if first_trip_day:
+            since = (date.fromisoformat(first_trip_day[:10]).toordinal() - 7)
+            since = date.fromordinal(since).isoformat()
+        merged = csu_merge(fuel_prices(get_setting), weekly, since)
+        set_setting("ice_fuel_prices", json.dumps(merged))
+        result.update(ok=True, weeks=sum(1 for d, _ in weekly if not since or d >= since),
+                      latest={"from": weekly[-1][0], "price": weekly[-1][1]})
+    except Exception as e:  # noqa: BLE001 — a sync must never take a page down
+        result["error"] = f"{type(e).__name__}: {e}"[:300]
+    set_setting("ice_csu_last", json.dumps(result, ensure_ascii=False))
+    return result
+
+
+def datetime_now_iso() -> str:
+    from datetime import datetime
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def _csu_download() -> str:
+    import urllib.request
+    req = urllib.request.Request(CSU_URL, headers={"User-Agent": "LeapMotor-Mate (fuel price sync)"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return r.read().decode("utf-8")
+
+
+def csu_last(get_setting) -> dict | None:
+    try:
+        return json.loads(get_setting("ice_csu_last", "") or "null")
+    except ValueError:
+        return None
+
+
+def maybe_csu_sync(get_setting, set_setting, first_trip_day_fn) -> None:
+    """Cheap on every page render: bail unless on and a day has passed; then sync in a thread."""
+    global _csu_running
+    try:
+        if get_setting("ice_csu_enabled", "0") != "1":
+            return
+        now = _time.time()
+        with _csu_lock:
+            if _csu_running or now - float(get_setting("ice_csu_sync_at", "0") or 0) < CSU_TTL_S:
+                return
+            set_setting("ice_csu_sync_at", str(now))
+            _csu_running = True
+    except Exception:  # noqa: BLE001
+        return
+
+    def run():
+        global _csu_running
+        try:
+            csu_sync(get_setting, set_setting, first_trip_day_fn())
+        finally:
+            _csu_running = False
+    _threading.Thread(target=run, daemon=True).start()

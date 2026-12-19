@@ -667,6 +667,9 @@ def _ctx(**kwargs):
     # Same piggyback for the 📍 station labels — settings probe + tiny SELECT per render,
     # the OSM lookups run in a background thread on a TTL (see charger_locator.maybe_sweep).
     charger_locator.maybe_sweep()
+    # Same piggyback for Settings → Petrol car comparison → ČSÚ prices: a setting read per render, a
+    # download at most once a day in a daemon thread, and only while the user turned it on.
+    _ice_compare.maybe_csu_sync(db_reader.get_setting, db_reader.set_setting, _first_trip_day)
     # Same piggyback for per-trip EC (driving) energy enrichment (Phase 2) — no-op unless the
     # feature is enabled; the cloud calls run in a background thread on a TTL.
     ec_enrich.maybe_sweep()
@@ -1965,6 +1968,43 @@ async def ice_month():
         f"{t('ice_overview_month')}: <span class='{colour} font-semibold'>{_money(s)}</span></a>")
 
 
+def _first_trip_day():
+    """The first recorded trip's start (UTC ISO), or None — where the ČSÚ weeks begin."""
+    try:
+        return db_reader._get().execute("SELECT MIN(started_at) FROM trips").fetchone()[0]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _csu_status_html(t) -> str:
+    import ice_compare
+    from html import escape as _esc
+    last = ice_compare.csu_last(db_reader.get_setting)
+    if not last:
+        return f"<div class='text-[11px] text-slate-500'>{t('ice_csu_never')}</div>"
+    when = _esc(str(last.get("at", ""))[:16].replace("T", " "))
+    if last.get("ok"):
+        latest = last.get("latest") or {}
+        return (f"<div class='text-[11px] text-emerald-400'>✓ {t('ice_csu_last_ok')}: {when} · "
+                f"{_esc(str(latest.get('from', '')))} {latest.get('price', '')} Kč/l</div>")
+    return (f"<div class='text-[11px] text-red-400'>⚠️ {t('ice_csu_last_failed')}: {when} · "
+            f"{_esc(last.get('error', ''))}</div>")
+
+
+@app.get("/api/ice-compare/csu-last", response_class=HTMLResponse)
+async def ice_csu_last():
+    return HTMLResponse(_csu_status_html(i18n.get_t(db_reader.get_language())))
+
+
+@app.post("/api/ice-compare/csu-sync", response_class=HTMLResponse)
+async def ice_csu_sync_now():
+    import ice_compare
+    t = i18n.get_t(db_reader.get_language())
+    await run_in_threadpool(ice_compare.csu_sync, db_reader.get_setting, db_reader.set_setting, _first_trip_day())
+    db_reader.set_setting("ice_csu_sync_at", str(time.time()))
+    return HTMLResponse(_csu_status_html(t) + "<script>setTimeout(function(){location.reload()},1500)</script>")
+
+
 @app.post("/api/settings/ice-compare", response_class=HTMLResponse)
 async def save_ice_compare(request: Request):
     """Save Settings → Petrol car comparison: the switch, l/100 km and the dated fuel prices."""
@@ -1977,7 +2017,16 @@ async def save_ice_compare(request: Request):
     if l100 is None or not 0 < l100 < 50:
         return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('ice_bad_consumption')}</span>")
     enabled = form.get("ice_compare_enabled") in ("1", "on", "true")
-    if enabled and not rows:
+    # The ČSÚ fields exist only in the Czech interface; a form without them leaves them as they are.
+    if "ice_csu_fuel" in form:
+        csu_on = form.get("ice_csu_enabled") in ("1", "on", "true")
+        fuel = form.get("ice_csu_fuel") if form.get("ice_csu_fuel") in ice_compare.CSU_FUELS else "0722201"
+        db_reader.set_setting("ice_csu_enabled", "1" if csu_on else "0")
+        db_reader.set_setting("ice_csu_fuel", fuel)
+        if csu_on:
+            db_reader.set_setting("ice_csu_sync_at", "0")       # the next render syncs at once
+    csu_on = db_reader.get_setting("ice_csu_enabled", "0") == "1"
+    if enabled and not rows and not csu_on:
         return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('ice_need_prices')}</span>")
     db_reader.set_setting("ice_compare_enabled", "1" if enabled else "0")
     db_reader.set_setting("ice_l_100km", f"{l100:g}")
