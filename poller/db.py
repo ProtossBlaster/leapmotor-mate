@@ -2567,7 +2567,7 @@ class Database:
         because the BMS snaps the shown SoC from ~99 to 100.0 with no energy behind it. That is
         true only of an end Mate saw. @68pandreas' B03X was last seen charging at 74.5 % and next
         seen, 6 h 45 min later, at 100 %: the 25.5 points in between were charged, not snapped.
-        A car seen again with the cable out was not charging in the gap, and stays on the guard.
+        The cable on that next reading says how the car is now, not whether it charged in the gap.
         → tests/test_a_charge_mate_lost_sight_of_counts_to_full.py"""
         rows = self._conn.execute(
             "SELECT recorded_at, soc, charging, plug_connected, charge_current_a FROM positions"
@@ -2585,8 +2585,7 @@ class Database:
         for prev, cur in zip(rows[last:], rows[last + 1:]):
             gap = datetime.fromisoformat(cur["recorded_at"]) - datetime.fromisoformat(prev["recorded_at"])
             if gap > self._WATCHED_GAP:
-                # Charged in the dark only if the cable was still in when Mate saw the car again.
-                return cur["plug_connected"] != 0
+                return True
             if cur["soc"] >= 100.0:
                 return False
         return False
