@@ -5246,7 +5246,7 @@ async def auto_backup_run():
     if not cfg["dir"]:
         return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('auto_backup_need_dir')}</span>")
     import asyncio
-    result = await asyncio.to_thread(ab.run_backup, db_reader.DB_PATH, cfg)
+    result = await asyncio.to_thread(ab.run_backup, db_reader.DB_PATH, cfg, ab.local_now(db_reader.get_setting))
     ab.record(db_reader.set_setting, result)
     return HTMLResponse(_auto_backup_status_html(t))
 

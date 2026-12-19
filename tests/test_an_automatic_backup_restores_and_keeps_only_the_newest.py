@@ -107,3 +107,17 @@ def test_the_poller_hook_backs_up_once_and_records_it(tmp_path, monkeypatch):
     assert auto_backup.last_result(store.get)["file"] == res["file"]
     # a second loop the same hour does nothing (the in-process gate)
     assert auto_backup.maybe_backup(FakeDb(), str(db), datetime(2026, 12, 20, 4, 1)) is None
+
+
+def test_the_hour_is_mates_own_zone_not_the_process_clock(monkeypatch):
+    """The desktop app's children run on UTC: 12:00 in Prague must mean 12:00 in Prague."""
+    from zoneinfo import ZoneInfo
+    monkeypatch.delenv("TZ", raising=False)
+    now = auto_backup.local_now(lambda k, d="": "Europe/Prague" if k == "timezone" else d)
+    assert now.utcoffset() == datetime.now(ZoneInfo("Europe/Prague")).utcoffset()
+    assert auto_backup.local_now(lambda k, d="": "Not/AZone" if k == "timezone" else d).tzinfo is not None
+    prague = ZoneInfo("Europe/Prague")
+    noon = datetime(2026, 12, 20, 12, 0, tzinfo=prague)
+    # backed up at 00:30 Prague = 23:30 UTC the day before: still today in Prague, so not due again
+    just_after_midnight = datetime(2026, 12, 20, 0, 30, tzinfo=prague).timestamp()
+    assert not auto_backup.is_due(_cfg("x", hour=12), just_after_midnight, noon)

@@ -58,6 +58,20 @@ def config(get_setting) -> dict:
     }
 
 
+def local_now(get_setting) -> datetime:
+    """Now in Mate's own zone — Settings' timezone, else TZ, else the system's. The process clock
+    is not good enough: the desktop app's children and a bare Docker container run on UTC, so a
+    backup set for 12:00 in Prague would have run at 13:00 and been named an hour off."""
+    name = ((get_setting("timezone", "") or "") or os.environ.get("TZ", "")).strip()
+    if name:
+        try:
+            from zoneinfo import ZoneInfo
+            return datetime.now(ZoneInfo(name))
+        except Exception:  # noqa: BLE001 — an unknown zone name falls back, never raises
+            pass
+    return datetime.now().astimezone()
+
+
 def list_backups(folder: str) -> list[str]:
     """This feature's backups in `folder`, oldest first (the names sort by date)."""
     try:
@@ -160,7 +174,7 @@ def is_due(cfg: dict, last_ts: float, now: datetime) -> bool:
         return False
     if not last_ts:
         return True
-    return datetime.fromtimestamp(last_ts).date() < now.date()
+    return datetime.fromtimestamp(last_ts, now.tzinfo).date() < now.date()
 
 
 # The gate inside one poller run, as for the daily prune: a destination that keeps failing (a sync
@@ -176,7 +190,7 @@ def maybe_backup(db, db_path: str | None = None, now: datetime | None = None) ->
         if time.time() - _last_attempt < 3600:
             return None
         cfg = config(db.get_setting)
-        now = now or datetime.now()
+        now = now or local_now(db.get_setting)
         last_ts = float(db.get_setting("auto_backup_last_ts", "0") or 0)
         if not is_due(cfg, last_ts, now):
             return None
