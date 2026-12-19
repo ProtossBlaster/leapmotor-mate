@@ -151,6 +151,20 @@ def test_a_charge_at_home_draws_the_wallbox_beside_the_car(car, monkeypatch):
     assert "data: col([3.1, 3.1, 3.1, 3.1, 3.1])" in _wallbox_line(TestClient(main.app).get("/api/charging-chart").text)
 
 
+def test_the_wallbox_goes_on_while_the_cloud_serves_the_cars_frame_again(car, monkeypatch):
+    """A car out of touch has the cloud serve its last frame at every poll, while the wallbox, read from Home
+    Assistant, still says what it delivers: its line follows every reading Mate kept."""
+    car.db.execute("UPDATE charges SET location_type = 'HOME' WHERE id = 9")
+    for ts in (1000, 2000, 3000, 3000, 3000, 3000):
+        car.frame(charging=1, charge_voltage_v=430, charge_current_a=-17, frame_ts=ts)
+    _wallbox(monkeypatch, car, power_kw=0)
+    for kw, (at,) in zip((7.4, 7.4, 7.4, 5, 3, 0),
+                         car.db.execute("SELECT recorded_at FROM positions ORDER BY recorded_at").fetchall()):
+        car.db.execute("UPDATE ha_samples SET value = ? WHERE recorded_at = ?", (kw, at))
+    car.db.commit()
+    line = _wallbox_line(TestClient(main.app).get("/api/charging-chart").text)
+    assert "data: col([7.4, 7.4, 7.4, 5.0, 3.0, 0.0])" in line, line
+
 def test_a_wallbox_delivering_power_to_the_plugged_in_car_is_home(car, monkeypatch):
     """An untyped charge is at home when the wallbox delivers power while the car is plugged in."""
     car.polls(4)
