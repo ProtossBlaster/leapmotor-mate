@@ -17,17 +17,17 @@
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
   <div class="card">
     <div class="stat-label">{{ t('ice_saved_total') }}</div>
-    <div class="stat-value {% if tot.saving >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ tot.saving | dec(0) }} {{ currency.symbol }}</div>
+    <div class="stat-value {% if tot.saving >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ tot.saving | money }}</div>
     <div class="text-slate-500 text-xs mt-1">{{ tot.saving_pct | dec(0) }} % · {{ tot.km | dist(0) }}</div>
   </div>
   <div class="card">
     <div class="stat-label">{{ t('ice_elec_total') }}</div>
-    <div class="stat-value text-sky-400">{{ tot.elec | dec(0) }} {{ currency.symbol }}</div>
+    <div class="stat-value text-sky-400">{{ tot.elec | money }}</div>
     <div class="text-slate-500 text-xs mt-1">{{ tot.elec_100 | dec(0) }} {{ currency.symbol }}/100 km</div>
   </div>
   <div class="card">
     <div class="stat-label">{{ t('ice_ice_total') }}</div>
-    <div class="stat-value text-amber-400">{{ tot.ice | dec(0) }} {{ currency.symbol }}</div>
+    <div class="stat-value text-amber-400">{{ tot.ice | money }}</div>
     <div class="text-slate-500 text-xs mt-1">{{ tot.ice_100 | dec(0) }} {{ currency.symbol }}/100 km · {{ tot.litres | dec(0) }} L</div>
   </div>
   <div class="card">
@@ -61,15 +61,15 @@
         <td class="py-2 pr-3 whitespace-nowrap">{{ m.label }}</td>
         <td class="py-2 pr-3 text-right">{{ m.trips }}</td>
         <td class="py-2 pr-3 text-right">{{ m.km | dec(0) }}</td>
-        <td class="py-2 pr-3 text-right text-sky-300">{{ m.elec | dec(0) }}{% if m.estimated %}<span class="text-slate-500" title="{{ t('ice_estimated_hint') }}">*</span>{% endif %}</td>
-        <td class="py-2 pr-3 text-right text-amber-300">{{ m.ice | dec(0) }}</td>
-        <td class="py-2 pr-3 text-right {% if m.saving >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ m.saving | dec(0) }}</td>
-        <td class="py-2 text-right text-slate-400">{{ m.cumulative | dec(0) }}</td>
+        <td class="py-2 pr-3 text-right text-sky-300">{{ m.elec | money }}{% if m.estimated %}<span class="text-slate-500" title="{{ t('ice_estimated_hint') }}">*</span>{% endif %}</td>
+        <td class="py-2 pr-3 text-right text-amber-300">{{ m.ice | money }}</td>
+        <td class="py-2 pr-3 text-right {% if m.saving >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ m.saving | money }}</td>
+        <td class="py-2 text-right text-slate-400">{{ m.cumulative | money }}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
-  <div class="text-[11px] text-slate-500 mt-3">{{ currency.symbol }} · {{ t('ice_method') }}{% if tot.estimated %} · * {{ t('ice_estimated_hint') }} ({{ tot.estimated }}){% endif %}</div>
+  <div class="text-[11px] text-slate-500 mt-3">{{ t('ice_method') }}{% if tot.estimated %} · * {{ t('ice_estimated_hint') }} ({{ tot.estimated }}){% endif %}</div>
 </div>
 
 <script src="static/vendor/chart.umd.min.js"></script>
