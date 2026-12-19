@@ -1675,7 +1675,16 @@
     "tyre_from_registry": "Wymiany pochodzą z Dziennika.",
     "last_full_title": "Ostatnie ładowanie do 100%",
     "last_full_none": "Brak zapisanego ładowania do 100%.",
-    "last_full_today": "dziś"
+    "last_full_today": "dziś",
+    "mcp_section": "Serwer MCP (asystent AI)",
+    "mcp_hint": "Pozwala asystentowi AI obsługującemu Model Context Protocol (Claude Code, Claude Desktop, …) czytać trasy, ładowania, stan baterii i stan auta oraz odpowiadać na pytania o nie. Domyślnie wyłączone; każde żądanie wymaga tokenu poniżej.",
+    "mcp_enabled": "Włącz serwer MCP",
+    "mcp_commands": "Zezwól na polecenia do auta",
+    "mcp_commands_hint": "Zamki, klimatyzacja i reszta. Każde polecenie wymaga dwóch wywołań: pierwsze zwraca tylko jednorazowy kod, drugie je wysyła — pomiędzy asystent musi zapytać ciebie.",
+    "mcp_no_token": "Włącz serwer i zapisz, aby utworzyć token.",
+    "mcp_claude_code": "Dodaj do Claude Code",
+    "mcp_new_token": "Nowy token",
+    "mcp_new_token_confirm": "Utworzyć nowy token? Asystenci używający starego przestaną działać, dopóki nie dostaną nowego."
   },
   "months": {
     "full": [

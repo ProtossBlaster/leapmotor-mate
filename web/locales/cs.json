@@ -1675,7 +1675,16 @@
     "tyre_from_registry": "Výměny pocházejí z Deníku.",
     "last_full_title": "Poslední nabití na 100 %",
     "last_full_none": "Zatím žádné nabití na 100 % nezaznamenáno.",
-    "last_full_today": "dnes"
+    "last_full_today": "dnes",
+    "mcp_section": "MCP server (AI asistent)",
+    "mcp_hint": "Umožní AI asistentovi s protokolem Model Context Protocol (Claude Code, Claude Desktop, …) číst vaše jízdy, nabíjení, zdraví baterie a stav auta a odpovídat na otázky o nich. Ve výchozím stavu vypnuto; každý požadavek musí nést token níže.",
+    "mcp_enabled": "Zapnout MCP server",
+    "mcp_commands": "Povolit příkazy do auta",
+    "mcp_commands_hint": "Zámky, klimatizace a další. Každý příkaz potřebuje dvě volání: první jen vrátí jednorázový kód, teprve druhé ho pošle — mezi nimi se vás asistent musí zeptat.",
+    "mcp_no_token": "Zapněte server a uložte, vytvoří se token.",
+    "mcp_claude_code": "Přidání do Claude Code",
+    "mcp_new_token": "Nový token",
+    "mcp_new_token_confirm": "Vytvořit nový token? Asistenti se starým přestanou fungovat, dokud jim nedáte nový."
   },
   "months": {
     "full": [

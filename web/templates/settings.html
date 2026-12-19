@@ -1092,6 +1092,39 @@
       </div>
     {% endcall %}
 
+    <!-- MCP server (opt-in): web/mcp_server.py — Mate's data for an AI assistant -->
+    {% call scard('mcp', '🤖 ' + t('mcp_section'), card_open.get('mcp'), new_badge=(t('badge_new') if 'mcp' in new_sections else '')) %}
+      <p class="text-xs text-slate-400 mb-3">{{ t('mcp_hint') }}</p>
+      <form hx-post="api/settings/mcp" hx-target="#mcp-feedback" hx-swap="innerHTML" class="space-y-3">
+        <label class="flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+          <input type="checkbox" name="mcp_enabled" value="1" class="accent-brand"
+                 {% if settings.get('mcp_enabled') == '1' %}checked{% endif %}>
+          {{ t('mcp_enabled') }}
+        </label>
+        <label class="flex items-start gap-2 text-sm text-slate-200 cursor-pointer">
+          <input type="checkbox" name="mcp_commands_enabled" value="1" class="accent-brand mt-0.5"
+                 {% if settings.get('mcp_commands_enabled') == '1' %}checked{% endif %}>
+          <span>{{ t('mcp_commands') }}<span class="block text-[11px] text-slate-500">{{ t('mcp_commands_hint') }}</span></span>
+        </label>
+        <div class="flex items-center justify-between gap-3">
+          <div id="mcp-feedback" class="text-xs"></div>
+          <button type="submit" class="bg-brand text-white text-sm font-semibold rounded-lg px-4 py-2 flex-shrink-0">
+            {{ t('retention_save') }}
+          </button>
+        </div>
+      </form>
+      <div class="mt-4 pt-3 border-t border-slate-700/60 space-y-2">
+        <div id="mcp-card" hx-get="api/mcp/card" hx-trigger="toggle once from:closest details, revealed once, refresh" hx-swap="innerHTML">
+          <div class="text-xs text-slate-500">…</div>
+        </div>
+        <button type="button" hx-post="api/mcp/token" hx-target="#mcp-card" hx-swap="innerHTML"
+                hx-confirm="{{ t('mcp_new_token_confirm') }}"
+                class="border border-slate-600 text-slate-200 text-xs font-medium rounded-lg px-3 py-1.5 hover:border-brand">
+          {{ t('mcp_new_token') }}
+        </button>
+      </div>
+    {% endcall %}
+
     <!-- Diagnostics / debug -->
     {% call scard('cloud_link', '📡 ' + t('cloud_link_section'), card_open.get('cloud_link')) %}
       <p class="text-xs text-slate-400 mb-3">{{ t('cloud_link_intro') }}</p>

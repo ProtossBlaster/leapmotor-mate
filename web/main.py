@@ -503,6 +503,10 @@ async def setup_check(request: Request, call_next):
     if not security.origin_allowed(request.method, path, request.headers, str(request.base_url),
                                    ingress=ingress):
         return Response("cross-site request refused", status_code=403)
+    # The MCP endpoint authenticates itself with its own bearer token (web/mcp_server.py) — an AI
+    # client has no browser session. It is past the origin guard above, and off unless switched on.
+    if path == "/mcp":
+        return await call_next(request)
     # Always-public: static assets, the liveness probe, and the login page/handler.
     if path.startswith("/static/") or path == "/healthz" or path.startswith("/login"):
         return await call_next(request)
@@ -5266,13 +5270,13 @@ async def test_mqtt(request: Request):
 # open/collapsed map and as the allowlist for the ui-state save endpoint.
 _UI_CARD_KEYS = {"cloud_import", "locale", "vehicle", "battery", "polling", "charge_detect", "trips", "advanced",
                  "abrp", "ntfy", "geocoder", "charger_locator", "wallbox", "mqtt",
-                 "database", "export", "diagnostics"}
+                 "database", "export", "mcp", "diagnostics"}
 
 # Settings sections flagged "new in a recent release": the section shows a NEW badge on its header
 # until the user OPENS it (card_seen_<key>=1, badge never returns — so a new feature isn't missed if
 # buried in the changelog). Maintenance: add a section's key here when you SHIP that new section,
 # then drop it a release or two later. Empty = no section is "new" right now (the mechanism is idle).
-_NEW_SETTINGS_SECTIONS: set[str] = {"trips", "ntfy"}   # #119: trip drive-mode / One-Pedal defaults; D#515 ntfy
+_NEW_SETTINGS_SECTIONS: set[str] = {"trips", "ntfy", "mcp"}   # #119: trip drive-mode / One-Pedal defaults; D#515 ntfy
 
 
 def _card_open(key: str, default: bool) -> bool:
@@ -5971,6 +5975,158 @@ _COMMANDS = {
     "sentry_on":         command_client.sentry_on,
     "sentry_off":        command_client.sentry_off,
 }
+
+# ── MCP server (Settings → MCP server, web/mcp_server.py) ─────────────────────────────────────────
+
+# Wired in _COMMANDS but surfaced in no UI because the car accepts them without acting on them
+# (see the note there) — an assistant must not be offered a button that only looks like it works.
+_MCP_STAGED = {"battery_preheat_off", "sentry_on", "sentry_off"}
+
+
+def _mcp_available_commands() -> list:
+    """The commands this car may be sent — the same ability gate the Commands page and the command
+    endpoint apply, so the assistant is never offered what the page would not offer."""
+    veh, _ = db_reader.get_vehicle()
+    veh = veh or {}
+    abilities = capability_profile.parse_abilities(veh.get("abilities"))
+    vin, ct = veh.get("vin", ""), veh.get("car_type", "")
+    names = [n for n in _COMMANDS if n not in _MCP_STAGED
+             and capability_profile.command_shown(vin, n, abilities=abilities, car_type=ct)]
+    # Positions and levels, offered where the matching plain command is.
+    if "open_windows" in names:
+        names.append("windows")
+    if "open_sunshade" in names:
+        names.append("sunshade")
+    for func in ("heat", "vent"):
+        if capability_profile.is_shown(vin, f"seat_{func}_cmd", car_type=ct):
+            names += [f"seat_{func}_driver", f"seat_{func}_passenger"]
+    return names
+
+
+def _mcp_read_state():
+    """(when the car sent the latest reading, latest status, comfort sensors) — for verifying a command.
+    The time is the car's own frame time, not the row's: right after a command the web inserts an
+    optimistic row and comfort value, and those must never count as the car's answer."""
+    status = db_reader.get_latest_status() or {}
+    frame = status.get("frame_ts")
+    read_at = (float(frame) / 1000.0) if frame else 0.0
+    veh, _ = db_reader.get_vehicle()
+    try:
+        comfort = json.loads(db_reader.get_setting(f"comfort_state_{((veh or {}).get('vin') or '').lower()}", "") or "{}")
+    except ValueError:
+        comfort = {}
+    return read_at, status, comfort
+
+
+def _mcp_run_command(name: str, level, port: int) -> dict:
+    """Send through the real command endpoint — its driving block, cooldown, climate logic and
+    post-command check included — as a JSON client with a session of its own."""
+    import urllib.request
+    import urllib.error
+    headers = {"Accept": "application/json"}
+    if auth.enabled():
+        headers["Cookie"] = f"{auth.COOKIE}={auth.make_token()}"
+    import mcp_server
+    from urllib.parse import urlencode
+    if name in mcp_server.LEVEL_COMMANDS:
+        func, position, _ = mcp_server.LEVEL_COMMANDS[name]
+        url, body = f"/api/seat/{func}/{position}", urlencode({"level": level}).encode()
+    elif name == "windows":
+        url, body = "/api/windows", urlencode({"pct": level}).encode()
+    elif name == "sunshade":
+        ok, msg = command_client.set_sunshade(level)
+        db_reader.boost_selected_car(60)
+        return {"ok": bool(ok), "message": msg}
+    else:
+        url, body = f"/api/command/{name}", b""
+    if body:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+        db_reader.boost_selected_car(60)          # the seat / window endpoints do not boost by themselves
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{url}", data=body,
+                                 headers=headers, method="POST")
+    try:
+        with urllib.request.urlopen(req, timeout=90) as r:
+            text = r.read().decode("utf-8")
+            try:
+                return json.loads(text or "{}")
+            except ValueError:                 # the seat / window endpoints answer with an HTML fragment
+                return {"ok": "✓" in text, "message": re.sub(r"<[^>]+>", "", text).strip()}
+    except urllib.error.HTTPError as e:
+        try:
+            return json.loads(e.read().decode("utf-8") or "{}")
+        except ValueError:
+            return {"ok": False, "error": f"HTTP {e.code}"}
+
+
+@app.post("/mcp")
+async def mcp_endpoint(request: Request):
+    import mcp_server
+    if not mcp_server.enabled(db_reader.get_setting):
+        return Response(status_code=404)
+    if not mcp_server.authorized(request.headers.get("authorization", ""), db_reader.get_setting):
+        return JSONResponse({"error": "unauthorized"}, status_code=401, headers={"WWW-Authenticate": "Bearer"})
+    try:
+        body = await request.json()
+    except Exception:  # noqa: BLE001
+        return JSONResponse(mcp_server._err(None, -32700, "Parse error"), status_code=400)
+    port = request.url.port or 4000
+    env = {"db_reader": db_reader, "command_client": command_client,
+           "available_commands": _mcp_available_commands,
+           "run_command": lambda n, lvl=None: _mcp_run_command(n, lvl, port),
+           "read_state": _mcp_read_state, "window_stops": _wins_stops}
+    batch = body if isinstance(body, list) else [body]
+    answers = await run_in_threadpool(lambda: [mcp_server.handle(m, env, MATE_VERSION) for m in batch])
+    answers = [a for a in answers if a is not None]
+    if not answers:
+        return Response(status_code=202)
+    return JSONResponse(answers if isinstance(body, list) else answers[0])
+
+
+@app.get("/mcp")
+async def mcp_get():
+    return Response(status_code=405, headers={"Allow": "POST"})
+
+
+def _mcp_card_html(t, request: Request) -> str:
+    from html import escape as _esc
+    token = db_reader.get_setting("mcp_token", "")
+    if not token:
+        return f"<div class='text-[11px] text-slate-500'>{t('mcp_no_token')}</div>"
+    url = f"{request.url.scheme}://{request.url.netloc}/mcp"
+    cmd = f'claude mcp add --transport http leapmotor-mate {url} --header "Authorization: Bearer {token}"'
+    return (f"<div class='text-[11px] text-slate-400 space-y-1'>"
+            f"<div>URL: <span class='font-mono text-slate-200 select-all'>{_esc(url)}</span></div>"
+            f"<div>Token: <span class='font-mono text-slate-200 select-all break-all'>{_esc(token)}</span></div>"
+            f"<div>{t('mcp_claude_code')}:</div>"
+            f"<div class='font-mono text-slate-200 select-all break-all bg-slate-900/60 rounded px-2 py-1'>{_esc(cmd)}</div>"
+            f"</div>")
+
+
+@app.get("/api/mcp/card", response_class=HTMLResponse)
+async def mcp_card(request: Request):
+    return HTMLResponse(_mcp_card_html(i18n.get_t(db_reader.get_language()), request))
+
+
+@app.post("/api/settings/mcp", response_class=HTMLResponse)
+async def save_mcp(request: Request):
+    import mcp_server
+    form = await request.form()
+    t = i18n.get_t(db_reader.get_language())
+    on = form.get("mcp_enabled") in ("1", "on", "true")
+    db_reader.set_setting("mcp_enabled", "1" if on else "0")
+    db_reader.set_setting("mcp_commands_enabled", "1" if form.get("mcp_commands_enabled") in ("1", "on", "true") else "0")
+    if on and not db_reader.get_setting("mcp_token", ""):
+        db_reader.set_setting("mcp_token", mcp_server.new_token())
+    return HTMLResponse(f"<span style='color:#22c55e;font-size:13px'>{t('retention_saved')}</span>"
+                        + "<script>htmx.trigger('#mcp-card','refresh')</script>")
+
+
+@app.post("/api/mcp/token", response_class=HTMLResponse)
+async def mcp_new_token(request: Request):
+    import mcp_server
+    db_reader.set_setting("mcp_token", mcp_server.new_token())
+    return HTMLResponse(_mcp_card_html(i18n.get_t(db_reader.get_language()), request))
+
 
 @app.get("/api/cmd-grid", response_class=HTMLResponse)
 async def cmd_grid(request: Request):

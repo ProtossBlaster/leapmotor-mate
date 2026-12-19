@@ -1675,7 +1675,16 @@
     "tyre_from_registry": "Promjene dolaze iz Dnevnika održavanja.",
     "last_full_title": "Zadnje punjenje do 100%",
     "last_full_none": "Još nije zabilježeno nijedno punjenje do 100%.",
-    "last_full_today": "danas"
+    "last_full_today": "danas",
+    "mcp_section": "MCP poslužitelj (AI asistent)",
+    "mcp_hint": "Omogućuje AI asistentu s Model Context Protocolom (Claude Code, Claude Desktop, …) čitanje vožnji, punjenja, zdravlja baterije i stanja auta te odgovaranje na pitanja o njima. Zadano isključeno; svaki zahtjev treba token ispod.",
+    "mcp_enabled": "Uključi MCP poslužitelj",
+    "mcp_commands": "Dopusti naredbe autu",
+    "mcp_commands_hint": "Brave, klima i ostalo. Svaka naredba traži dva poziva: prvi vraća samo jednokratni kod, drugi je šalje — između njih asistent vas mora pitati.",
+    "mcp_no_token": "Uključite poslužitelj i spremite za izradu tokena.",
+    "mcp_claude_code": "Dodaj u Claude Code",
+    "mcp_new_token": "Novi token",
+    "mcp_new_token_confirm": "Izraditi novi token? Asistenti sa starim prestaju raditi dok im ne date novi."
   },
   "months": {
     "full": [
