@@ -1,0 +1,189 @@
+"""Automatic database backup to a folder (Settings → Automatic backup).
+
+The Export button needs someone to press it. On a machine that is also where the data lives — the
+desktop app above all — the one copy is one disk failure away from gone, and "the cloud keeps no
+history to replay". This writes a dated, gzip-compressed snapshot to a folder of the user's choice
+(typically one a sync client already uploads: OneDrive, Dropbox, a NAS share) once a day, and keeps
+the newest N.
+
+The file is the same `leapmotor_mate.db.gz` format the Export button produces, so Settings →
+Restore takes it as it is.
+
+Settings (all strings, in the `settings` table):
+  auto_backup_enabled   "1" to turn it on                        (default off)
+  auto_backup_dir       destination folder                       (required when on)
+  auto_backup_hour      local hour of day 0–23 to back up from    (default 3)
+  auto_backup_keep      how many backups to keep                  (default 14)
+  auto_backup_key       "1" to copy secret.key alongside          (default off)
+  auto_backup_last_ts   unix time of the last attempt
+  auto_backup_last      JSON {ok, at, file, size_kb, check, error} of the last attempt
+
+The poller calls `maybe_backup(db)` once per loop; the web calls `run_backup()` directly for the
+"Back up now" button, so the user sees the result at once.
+"""
+from __future__ import annotations
+
+import gzip
+import json
+import logging
+import os
+import shutil
+import sqlite3
+import time
+from datetime import datetime
+
+log = logging.getLogger(__name__)
+
+PREFIX = "leapmotor_mate-"
+SUFFIX = ".db.gz"
+DEFAULT_HOUR = 3
+DEFAULT_KEEP = 14
+
+
+def _int(value, default: int, lo: int, hi: int) -> int:
+    try:
+        return max(lo, min(hi, int(value)))
+    except (TypeError, ValueError):
+        return default
+
+
+def config(get_setting) -> dict:
+    """The backup settings, read through whichever `get_setting(key, default)` the caller has."""
+    return {
+        "enabled": get_setting("auto_backup_enabled", "0") == "1",
+        "dir": (get_setting("auto_backup_dir", "") or "").strip(),
+        "hour": _int(get_setting("auto_backup_hour", str(DEFAULT_HOUR)), DEFAULT_HOUR, 0, 23),
+        "keep": _int(get_setting("auto_backup_keep", str(DEFAULT_KEEP)), DEFAULT_KEEP, 1, 365),
+        "key": get_setting("auto_backup_key", "0") == "1",
+    }
+
+
+def list_backups(folder: str) -> list[str]:
+    """This feature's backups in `folder`, oldest first (the names sort by date)."""
+    try:
+        return sorted(f for f in os.listdir(folder) if f.startswith(PREFIX) and f.endswith(SUFFIX))
+    except OSError:
+        return []
+
+
+def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
+    """Write one backup now and prune the old ones. Never raises: the result says what happened.
+
+    The snapshot is taken with SQLite's backup API (a consistent point in time even while the poller
+    writes), checked with `quick_check`, and only then compressed into place — so a file with the
+    final name is always complete. Files this feature did not write are never touched."""
+    now = now or datetime.now()
+    result = {"ok": False, "at": now.isoformat(timespec="seconds"), "file": "", "size_kb": 0,
+              "check": "", "error": ""}
+    folder = cfg.get("dir") or ""
+    if not folder:
+        result["error"] = "no folder set"
+        return result
+    tmp = None
+    try:
+        os.makedirs(folder, exist_ok=True)
+        name = f"{PREFIX}{now:%Y%m%d-%H%M}{SUFFIX}"
+        final = os.path.join(folder, name)
+        tmp = os.path.join(folder, f".{name}.tmp")
+        raw = tmp + ".db"
+
+        src = sqlite3.connect(db_path, timeout=30)
+        try:
+            out = sqlite3.connect(raw)
+            try:
+                src.backup(out)
+            finally:
+                out.close()
+        finally:
+            src.close()
+
+        chk = sqlite3.connect(raw)
+        try:
+            result["check"] = str(chk.execute("PRAGMA quick_check").fetchone()[0])[:200]
+        except sqlite3.DatabaseError as e:
+            result["check"] = f"error: {e}"[:200]
+        finally:
+            chk.close()
+
+        with open(raw, "rb") as fin, gzip.open(tmp, "wb", compresslevel=6) as fout:
+            shutil.copyfileobj(fin, fout, 256 * 1024)
+        os.remove(raw)
+        os.replace(tmp, final)
+        tmp = None
+        result.update(file=name, size_kb=os.path.getsize(final) // 1024)
+
+        key_src = os.path.join(os.path.dirname(os.path.abspath(db_path)), "secret.key")
+        key_dst = os.path.join(folder, "secret.key")
+        if cfg.get("key") and os.path.exists(key_src):
+            shutil.copy2(key_src, key_dst)
+
+        for old in list_backups(folder)[:-int(cfg.get("keep") or DEFAULT_KEEP)]:
+            try:
+                os.remove(os.path.join(folder, old))
+            except OSError as e:
+                log.warning("auto backup: could not remove %s: %s", old, e)
+        result["ok"] = result["check"] == "ok"
+        if not result["ok"]:
+            result["error"] = "integrity check: " + result["check"]
+    except Exception as e:  # noqa: BLE001 — a backup must never take the poller down
+        result["error"] = f"{type(e).__name__}: {e}"[:300]
+    finally:
+        for leftover in (tmp, (tmp + ".db") if tmp else None):
+            if leftover and os.path.exists(leftover):
+                try:
+                    os.remove(leftover)
+                except OSError:
+                    pass
+    if result["ok"]:
+        log.info("auto backup: %s (%d kB)", result["file"], result["size_kb"])
+    else:
+        log.warning("auto backup failed: %s", result["error"])
+    return result
+
+
+def record(set_setting, result: dict) -> None:
+    set_setting("auto_backup_last_ts", str(time.time()))
+    set_setting("auto_backup_last", json.dumps(result, ensure_ascii=False))
+
+
+def last_result(get_setting) -> dict | None:
+    try:
+        return json.loads(get_setting("auto_backup_last", "") or "null")
+    except ValueError:
+        return None
+
+
+def is_due(cfg: dict, last_ts: float, now: datetime) -> bool:
+    """Once per local day, from the chosen hour on. A machine that was off at that hour backs up
+    as soon as it is on again the same day — and a day it was off entirely is simply skipped."""
+    if not cfg["enabled"] or not cfg["dir"] or now.hour < cfg["hour"]:
+        return False
+    if not last_ts:
+        return True
+    return datetime.fromtimestamp(last_ts).date() < now.date()
+
+
+# The gate inside one poller run, as for the daily prune: a destination that keeps failing (a sync
+# folder on a drive that went away) must not be retried every poll.
+_last_attempt = 0.0
+
+
+def maybe_backup(db, db_path: str | None = None, now: datetime | None = None) -> dict | None:
+    """Called by the poller once per loop. Backs up when due."""
+    global _last_attempt
+    db_path = db_path or os.environ.get("DB_PATH", "leapmotor_mate.db")
+    try:
+        if time.time() - _last_attempt < 3600:
+            return None
+        cfg = config(db.get_setting)
+        now = now or datetime.now()
+        last_ts = float(db.get_setting("auto_backup_last_ts", "0") or 0)
+        if not is_due(cfg, last_ts, now):
+            return None
+        _last_attempt = time.time()
+        result = run_backup(db_path, cfg, now)
+        record(db.set_setting, result)
+        return result
+    except Exception as exc:  # noqa: BLE001
+        log.warning("auto backup skipped: %s", exc)
+        return None

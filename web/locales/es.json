@@ -1675,7 +1675,23 @@
     "tyre_from_registry": "Los cambios vienen del Registro.",
     "last_full_title": "Última carga al 100 %",
     "last_full_none": "Todavía no hay ninguna carga al 100 % registrada.",
-    "last_full_today": "hoy"
+    "last_full_today": "hoy",
+    "auto_backup_section": "Copia de seguridad automática",
+    "auto_backup_hint": "Una vez al día Mate escribe una copia fechada de la base de datos en la carpeta que elijas — mejor una que ya sube un cliente de sincronización (OneDrive, Dropbox, un NAS). Mismo formato que la exportación, así que Restaurar la acepta tal cual.",
+    "auto_backup_enabled": "Hacer copia automática cada día",
+    "auto_backup_dir": "Carpeta",
+    "auto_backup_dir_placeholder": "p. ej. C:\\Users\\yo\\OneDrive\\Copia Mate",
+    "auto_backup_dir_hint": "Una ruta en la máquina donde se ejecuta Mate (en Docker o Home Assistant: dentro del contenedor, p. ej. un /backup o /share montado).",
+    "auto_backup_hour": "A partir de",
+    "auto_backup_keep": "Copias a conservar",
+    "auto_backup_key": "Copiar también secret.key",
+    "auto_backup_key_hint": "Sin él, una restauración vuelve a pedir la contraseña y el PIN de Leapmotor. Con él, quien pueda abrir la carpeta puede descifrarlos.",
+    "auto_backup_now": "Copiar ahora",
+    "auto_backup_last_ok": "Última copia",
+    "auto_backup_last_failed": "La última copia falló",
+    "auto_backup_never": "Aún no se ha hecho ninguna copia.",
+    "auto_backup_in_folder": "Copias en la carpeta",
+    "auto_backup_need_dir": "Elige primero una carpeta."
   },
   "months": {
     "full": [

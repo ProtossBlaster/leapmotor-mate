@@ -1675,7 +1675,23 @@
     "tyre_from_registry": "I cambi vengono dal Registro.",
     "last_full_title": "Ultima ricarica al 100%",
     "last_full_none": "Nessuna ricarica al 100% registrata.",
-    "last_full_today": "oggi"
+    "last_full_today": "oggi",
+    "auto_backup_section": "Backup automatico",
+    "auto_backup_hint": "Una volta al giorno Mate scrive una copia datata del database in una cartella a tua scelta — meglio una che un client di sincronizzazione carica già (OneDrive, Dropbox, un NAS). Stesso formato dell'Esporta, quindi Ripristina la accetta così com'è.",
+    "auto_backup_enabled": "Esegui il backup automatico ogni giorno",
+    "auto_backup_dir": "Cartella",
+    "auto_backup_dir_placeholder": "es. C:\\Users\\io\\OneDrive\\Backup Mate",
+    "auto_backup_dir_hint": "Un percorso sulla macchina dove gira Mate (in Docker o Home Assistant: dentro il container, es. un /backup o /share montato).",
+    "auto_backup_hour": "Dalle",
+    "auto_backup_keep": "Backup da tenere",
+    "auto_backup_key": "Copia anche secret.key",
+    "auto_backup_key_hint": "Senza, un ripristino richiede di nuovo password e PIN Leapmotor. Con, chiunque possa aprire la cartella può decifrarli.",
+    "auto_backup_now": "Backup ora",
+    "auto_backup_last_ok": "Ultimo backup",
+    "auto_backup_last_failed": "Ultimo backup non riuscito",
+    "auto_backup_never": "Nessun backup ancora.",
+    "auto_backup_in_folder": "Backup nella cartella",
+    "auto_backup_need_dir": "Scegli prima una cartella."
   },
   "months": {
     "full": [

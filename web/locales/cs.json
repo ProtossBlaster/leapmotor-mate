@@ -1675,7 +1675,23 @@
     "tyre_from_registry": "Výměny pocházejí z Deníku.",
     "last_full_title": "Poslední nabití na 100 %",
     "last_full_none": "Zatím žádné nabití na 100 % nezaznamenáno.",
-    "last_full_today": "dnes"
+    "last_full_today": "dnes",
+    "auto_backup_section": "Automatická záloha",
+    "auto_backup_hint": "Jednou denně Mate uloží datovanou kopii databáze do zvolené složky — nejlépe do té, kterou už nahrává synchronizační klient (OneDrive, Dropbox, NAS). Formát je stejný jako u exportu, takže ji Obnovení přijme tak, jak je.",
+    "auto_backup_enabled": "Zálohovat automaticky každý den",
+    "auto_backup_dir": "Složka",
+    "auto_backup_dir_placeholder": "např. C:\\Users\\já\\OneDrive\\Záloha Mate",
+    "auto_backup_dir_hint": "Cesta na počítači, kde Mate běží (v Dockeru nebo Home Assistantu: uvnitř kontejneru, např. připojené /backup nebo /share).",
+    "auto_backup_hour": "Od",
+    "auto_backup_keep": "Ponechat záloh",
+    "auto_backup_key": "Kopírovat i secret.key",
+    "auto_backup_key_hint": "Bez něj obnovení znovu chce heslo a PIN Leapmotoru. S ním je může rozšifrovat každý, kdo složku otevře.",
+    "auto_backup_now": "Zálohovat teď",
+    "auto_backup_last_ok": "Poslední záloha",
+    "auto_backup_last_failed": "Poslední záloha selhala",
+    "auto_backup_never": "Zatím žádná záloha.",
+    "auto_backup_in_folder": "Záloh ve složce",
+    "auto_backup_need_dir": "Nejdřív zadejte složku."
   },
   "months": {
     "full": [

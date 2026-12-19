@@ -12,6 +12,7 @@ _PROJECT_ROOT = pathlib.Path(__file__).parent.parent
 
 import abrp
 import ntfy_push
+import auto_backup
 import energy_snapshots
 import gps_position
 import ready_automation
@@ -1527,6 +1528,7 @@ def main():
             pass
 
         _prune_daily(db)
+        auto_backup.maybe_backup(db)   # Settings → Automatic backup; never raises
 
         # Interruptible sleep: while parked we may be sleeping for minutes, so check the
         # boost flag every few seconds and wake immediately if one is requested.

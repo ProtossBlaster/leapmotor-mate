@@ -5180,6 +5180,77 @@ async def export_database():
         headers={"Content-Disposition": "attachment; filename=leapmotor_mate.db.gz"})
 
 
+def _auto_backup_module():
+    """poller/auto_backup.py — the poller runs the daily backup, the web runs "Back up now"."""
+    poller_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "poller")
+    sys.path.insert(0, poller_dir)
+    try:
+        import auto_backup
+    finally:
+        sys.path.remove(poller_dir)
+    return auto_backup
+
+
+def _auto_backup_status_html(t) -> str:
+    """The last attempt and what is in the folder — the card's status line."""
+    from html import escape as _esc
+    ab = _auto_backup_module()
+    cfg = ab.config(db_reader.get_setting)
+    last = ab.last_result(db_reader.get_setting)
+    parts = []
+    if last:
+        when = _esc(str(last.get("at", "")).replace("T", " "))
+        if last.get("ok"):
+            parts.append(f"<div class='text-emerald-400'>✓ {t('auto_backup_last_ok')}: {when} · "
+                         f"{_esc(last.get('file', ''))} · {last.get('size_kb', 0)} kB</div>")
+        else:
+            parts.append(f"<div class='text-red-400'>⚠️ {t('auto_backup_last_failed')}: {when} · "
+                         f"{_esc(last.get('error', ''))}</div>")
+    else:
+        parts.append(f"<div class='text-slate-500'>{t('auto_backup_never')}</div>")
+    if cfg["dir"]:
+        n = len(ab.list_backups(cfg["dir"]))
+        parts.append(f"<div class='text-slate-500'>{t('auto_backup_in_folder')}: {n}</div>")
+    return "<div class='text-[11px] space-y-0.5'>" + "".join(parts) + "</div>"
+
+
+@app.get("/api/auto-backup/last", response_class=HTMLResponse)
+async def auto_backup_last():
+    return HTMLResponse(_auto_backup_status_html(i18n.get_t(db_reader.get_language())))
+
+
+@app.post("/api/settings/auto-backup", response_class=HTMLResponse)
+async def save_auto_backup(request: Request):
+    """Save Settings → Automatic backup. The poller picks the change up on its next loop."""
+    form = await request.form()
+    t = i18n.get_t(db_reader.get_language())
+    enabled = form.get("auto_backup_enabled") in ("1", "on", "true")
+    folder = (form.get("auto_backup_dir") or "").strip()
+    if enabled and not folder:
+        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('auto_backup_need_dir')}</span>")
+    ab = _auto_backup_module()
+    db_reader.set_setting("auto_backup_enabled", "1" if enabled else "0")
+    db_reader.set_setting("auto_backup_dir", folder)
+    db_reader.set_setting("auto_backup_hour", str(ab._int(form.get("auto_backup_hour"), ab.DEFAULT_HOUR, 0, 23)))
+    db_reader.set_setting("auto_backup_keep", str(ab._int(form.get("auto_backup_keep"), ab.DEFAULT_KEEP, 1, 365)))
+    db_reader.set_setting("auto_backup_key", "1" if form.get("auto_backup_key") in ("1", "on", "true") else "0")
+    return HTMLResponse(f"<span style='color:#22c55e;font-size:13px'>{t('retention_saved')}</span>")
+
+
+@app.post("/api/auto-backup/run", response_class=HTMLResponse)
+async def auto_backup_run():
+    """"Back up now": runs in this process, so the card shows the outcome straight away."""
+    t = i18n.get_t(db_reader.get_language())
+    ab = _auto_backup_module()
+    cfg = ab.config(db_reader.get_setting)
+    if not cfg["dir"]:
+        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('auto_backup_need_dir')}</span>")
+    import asyncio
+    result = await asyncio.to_thread(ab.run_backup, db_reader.DB_PATH, cfg)
+    ab.record(db_reader.set_setting, result)
+    return HTMLResponse(_auto_backup_status_html(t))
+
+
 @app.post("/api/import/database", response_class=HTMLResponse)
 async def import_database(request: Request):
     """Restore a `leapmotor_mate.db` downloaded from Export → replace the current DB with it (losing
@@ -5267,13 +5338,13 @@ async def test_mqtt(request: Request):
 # open/collapsed map and as the allowlist for the ui-state save endpoint.
 _UI_CARD_KEYS = {"cloud_import", "locale", "vehicle", "battery", "polling", "charge_detect", "trips", "advanced",
                  "abrp", "ntfy", "geocoder", "charger_locator", "wallbox", "mqtt",
-                 "database", "export", "diagnostics"}
+                 "database", "export", "auto_backup", "diagnostics"}
 
 # Settings sections flagged "new in a recent release": the section shows a NEW badge on its header
 # until the user OPENS it (card_seen_<key>=1, badge never returns — so a new feature isn't missed if
 # buried in the changelog). Maintenance: add a section's key here when you SHIP that new section,
 # then drop it a release or two later. Empty = no section is "new" right now (the mechanism is idle).
-_NEW_SETTINGS_SECTIONS: set[str] = {"trips", "ntfy"}   # #119: trip drive-mode / One-Pedal defaults; D#515 ntfy
+_NEW_SETTINGS_SECTIONS: set[str] = {"trips", "ntfy", "auto_backup"}   # #119: trip drive-mode / One-Pedal defaults; D#515 ntfy
 
 
 def _card_open(key: str, default: bool) -> bool:

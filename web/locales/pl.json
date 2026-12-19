@@ -1675,7 +1675,23 @@
     "tyre_from_registry": "Wymiany pochodzą z Dziennika.",
     "last_full_title": "Ostatnie ładowanie do 100%",
     "last_full_none": "Brak zapisanego ładowania do 100%.",
-    "last_full_today": "dziś"
+    "last_full_today": "dziś",
+    "auto_backup_section": "Automatyczna kopia zapasowa",
+    "auto_backup_hint": "Raz dziennie Mate zapisuje datowaną kopię bazy do wybranego folderu — najlepiej takiego, który już synchronizuje klient (OneDrive, Dropbox, NAS). Ten sam format co eksport, więc przywracanie przyjmie ją bez zmian.",
+    "auto_backup_enabled": "Twórz kopię automatycznie codziennie",
+    "auto_backup_dir": "Folder",
+    "auto_backup_dir_placeholder": "np. C:\\Users\\ja\\OneDrive\\Kopia Mate",
+    "auto_backup_dir_hint": "Ścieżka na komputerze, na którym działa Mate (w Dockerze lub Home Assistant: wewnątrz kontenera, np. zamontowany /backup lub /share).",
+    "auto_backup_hour": "Od",
+    "auto_backup_keep": "Zachowaj kopii",
+    "auto_backup_key": "Kopiuj też secret.key",
+    "auto_backup_key_hint": "Bez niego przywracanie znowu poprosi o hasło i PIN Leapmotor. Z nim każdy, kto otworzy folder, może je odszyfrować.",
+    "auto_backup_now": "Utwórz kopię teraz",
+    "auto_backup_last_ok": "Ostatnia kopia",
+    "auto_backup_last_failed": "Ostatnia kopia nie powiodła się",
+    "auto_backup_never": "Nie utworzono jeszcze kopii.",
+    "auto_backup_in_folder": "Kopii w folderze",
+    "auto_backup_need_dir": "Najpierw wybierz folder."
   },
   "months": {
     "full": [

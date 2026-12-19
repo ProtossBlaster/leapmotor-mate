@@ -1675,7 +1675,23 @@
     "tyre_from_registry": "Die Wechsel kommen aus dem Fahrtenbuch.",
     "last_full_title": "Letzte Ladung auf 100 %",
     "last_full_none": "Noch keine Ladung auf 100 % erfasst.",
-    "last_full_today": "heute"
+    "last_full_today": "heute",
+    "auto_backup_section": "Automatische Sicherung",
+    "auto_backup_hint": "Einmal täglich schreibt Mate eine datierte Kopie der Datenbank in einen Ordner deiner Wahl — am besten einen, den ein Sync-Client schon hochlädt (OneDrive, Dropbox, ein NAS). Gleiches Format wie der Export, die Wiederherstellung nimmt sie unverändert.",
+    "auto_backup_enabled": "Jeden Tag automatisch sichern",
+    "auto_backup_dir": "Ordner",
+    "auto_backup_dir_placeholder": "z. B. C:\\Users\\ich\\OneDrive\\Mate-Sicherung",
+    "auto_backup_dir_hint": "Ein Pfad auf dem Rechner, auf dem Mate läuft (in Docker oder Home Assistant: im Container, z. B. ein eingebundenes /backup oder /share).",
+    "auto_backup_hour": "Ab",
+    "auto_backup_keep": "Sicherungen behalten",
+    "auto_backup_key": "Auch secret.key kopieren",
+    "auto_backup_key_hint": "Ohne sie fragt eine Wiederherstellung erneut nach Leapmotor-Passwort und PIN. Mit ihr kann jeder, der den Ordner öffnen kann, sie entschlüsseln.",
+    "auto_backup_now": "Jetzt sichern",
+    "auto_backup_last_ok": "Letzte Sicherung",
+    "auto_backup_last_failed": "Letzte Sicherung fehlgeschlagen",
+    "auto_backup_never": "Noch keine Sicherung.",
+    "auto_backup_in_folder": "Sicherungen im Ordner",
+    "auto_backup_need_dir": "Bitte zuerst einen Ordner wählen."
   },
   "months": {
     "full": [

@@ -1675,7 +1675,23 @@
     "tyre_from_registry": "Promjene dolaze iz Dnevnika održavanja.",
     "last_full_title": "Zadnje punjenje do 100%",
     "last_full_none": "Još nije zabilježeno nijedno punjenje do 100%.",
-    "last_full_today": "danas"
+    "last_full_today": "danas",
+    "auto_backup_section": "Automatska sigurnosna kopija",
+    "auto_backup_hint": "Jednom dnevno Mate zapiše datiranu kopiju baze u mapu po izboru — najbolje onu koju već učitava klijent za sinkronizaciju (OneDrive, Dropbox, NAS). Isti format kao izvoz, pa ga vraćanje prihvaća takvog kakav jest.",
+    "auto_backup_enabled": "Automatski izrađuj kopiju svaki dan",
+    "auto_backup_dir": "Mapa",
+    "auto_backup_dir_placeholder": "npr. C:\\Users\\ja\\OneDrive\\Kopija Mate",
+    "auto_backup_dir_hint": "Putanja na računalu na kojem Mate radi (u Dockeru ili Home Assistantu: unutar kontejnera, npr. montirani /backup ili /share).",
+    "auto_backup_hour": "Od",
+    "auto_backup_keep": "Zadrži kopija",
+    "auto_backup_key": "Kopiraj i secret.key",
+    "auto_backup_key_hint": "Bez njega vraćanje ponovno traži Leapmotor lozinku i PIN. S njim ih može dešifrirati svatko tko može otvoriti mapu.",
+    "auto_backup_now": "Izradi kopiju sada",
+    "auto_backup_last_ok": "Zadnja kopija",
+    "auto_backup_last_failed": "Zadnja kopija nije uspjela",
+    "auto_backup_never": "Još nema kopije.",
+    "auto_backup_in_folder": "Kopija u mapi",
+    "auto_backup_need_dir": "Najprije odaberite mapu."
   },
   "months": {
     "full": [
