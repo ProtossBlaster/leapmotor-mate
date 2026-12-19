@@ -2607,9 +2607,9 @@ class Database:
         return row["soc"] if row else None
 
     def _charging_end_in_window(self, vehicle_id: int, started_at: str, before: str | None = None):
-        """(soc, ended_at) from the last position taken WHILE CHARGING in [started_at, before).
+        """(soc, ended_at) from the last charge sample (CHARGE_SAMPLE) in [started_at, before).
 
-        Charging rows only. The rows AFTER a charge belong to whatever the car did next — for
+        Charge samples only. The rows AFTER a charge belong to whatever the car did next — for
         @mikeeeeekoo (#208) a whole morning of driving, which would close his overnight charge at
         92.3 % and half past noon. `ended_at` is the CAR's own clock when the frame carries one:
         while the cloud re-serves a frozen snapshot our `recorded_at` keeps advancing and the car's
@@ -2618,17 +2618,18 @@ class Database:
         # this the search walks forward for as long as no later charge row exists to cap it, and
         # @mikeeeeekoo's overnight charge (#208) closed on the first sample of that EVENING's
         # plug-in — 17:10 at 80.7 %, seventeen hours, for a charge that ended at 06:10 at 100 %.
-        # The first sample that says "not charging" ends the session; a contiguity bound, not a
-        # time one, because that is what "this session" actually means.
+        # The first reading with neither charging nor a cable in ends the session, as in the state
+        # machine (a pause with the cable in holds it); a contiguity bound, not a time one, because
+        # that is what "this session" actually means.
         # NULL is left as not-breaking on purpose: it means "we don't know", and rows old enough to
         # predate the column would otherwise close every historical charge at its own start.
         stop = self._conn.execute(
             "SELECT MIN(recorded_at) AS s FROM positions WHERE vehicle_id=? AND recorded_at>? "
-            "AND charging = 0", (vehicle_id, started_at)).fetchone()
+            "AND charging = 0 AND COALESCE(plug_connected, 0) = 0", (vehicle_id, started_at)).fetchone()
         stop = stop["s"] if stop else None
         if stop and (not before or stop < before):
             before = stop
-        sql = ("SELECT soc, recorded_at, frame_ts FROM positions WHERE vehicle_id=? AND charging=1 "
+        sql = ("SELECT soc, recorded_at, frame_ts FROM positions WHERE vehicle_id=? AND (" + CHARGE_SAMPLE + ") "
                "AND soc IS NOT NULL AND recorded_at>=?")
         args = [vehicle_id, started_at]
         if before:
