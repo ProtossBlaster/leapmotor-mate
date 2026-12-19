@@ -5986,12 +5986,36 @@ def _mcp_available_commands() -> list:
     veh, _ = db_reader.get_vehicle()
     veh = veh or {}
     abilities = capability_profile.parse_abilities(veh.get("abilities"))
-    return [n for n in _COMMANDS if n not in _MCP_STAGED
-            and capability_profile.command_shown(veh.get("vin", ""), n, abilities=abilities,
-                                                car_type=veh.get("car_type", ""))]
+    vin, ct = veh.get("vin", ""), veh.get("car_type", "")
+    names = [n for n in _COMMANDS if n not in _MCP_STAGED
+             and capability_profile.command_shown(vin, n, abilities=abilities, car_type=ct)]
+    # Positions and levels, offered where the matching plain command is.
+    if "open_windows" in names:
+        names.append("windows")
+    if "open_sunshade" in names:
+        names.append("sunshade")
+    for func in ("heat", "vent"):
+        if capability_profile.is_shown(vin, f"seat_{func}_cmd", car_type=ct):
+            names += [f"seat_{func}_driver", f"seat_{func}_passenger"]
+    return names
 
 
-def _mcp_run_command(name: str, port: int) -> dict:
+def _mcp_read_state():
+    """(when the car sent the latest reading, latest status, comfort sensors) — for verifying a command.
+    The time is the car's own frame time, not the row's: right after a command the web inserts an
+    optimistic row and comfort value, and those must never count as the car's answer."""
+    status = db_reader.get_latest_status() or {}
+    frame = status.get("frame_ts")
+    read_at = (float(frame) / 1000.0) if frame else 0.0
+    veh, _ = db_reader.get_vehicle()
+    try:
+        comfort = json.loads(db_reader.get_setting(f"comfort_state_{((veh or {}).get('vin') or '').lower()}", "") or "{}")
+    except ValueError:
+        comfort = {}
+    return read_at, status, comfort
+
+
+def _mcp_run_command(name: str, level, port: int) -> dict:
     """Send through the real command endpoint — its driving block, cooldown, climate logic and
     post-command check included — as a JSON client with a session of its own."""
     import urllib.request
@@ -5999,11 +6023,31 @@ def _mcp_run_command(name: str, port: int) -> dict:
     headers = {"Accept": "application/json"}
     if auth.enabled():
         headers["Cookie"] = f"{auth.COOKIE}={auth.make_token()}"
-    req = urllib.request.Request(f"http://127.0.0.1:{port}/api/command/{name}", data=b"",
+    import mcp_server
+    from urllib.parse import urlencode
+    if name in mcp_server.LEVEL_COMMANDS:
+        func, position, _ = mcp_server.LEVEL_COMMANDS[name]
+        url, body = f"/api/seat/{func}/{position}", urlencode({"level": level}).encode()
+    elif name == "windows":
+        url, body = "/api/windows", urlencode({"pct": level}).encode()
+    elif name == "sunshade":
+        ok, msg = command_client.set_sunshade(level)
+        db_reader.boost_selected_car(60)
+        return {"ok": bool(ok), "message": msg}
+    else:
+        url, body = f"/api/command/{name}", b""
+    if body:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+        db_reader.boost_selected_car(60)          # the seat / window endpoints do not boost by themselves
+    req = urllib.request.Request(f"http://127.0.0.1:{port}{url}", data=body,
                                  headers=headers, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=90) as r:
-            return json.loads(r.read().decode("utf-8") or "{}")
+            text = r.read().decode("utf-8")
+            try:
+                return json.loads(text or "{}")
+            except ValueError:                 # the seat / window endpoints answer with an HTML fragment
+                return {"ok": "✓" in text, "message": re.sub(r"<[^>]+>", "", text).strip()}
     except urllib.error.HTTPError as e:
         try:
             return json.loads(e.read().decode("utf-8") or "{}")
@@ -6025,7 +6069,8 @@ async def mcp_endpoint(request: Request):
     port = request.url.port or 4000
     env = {"db_reader": db_reader, "command_client": command_client,
            "available_commands": _mcp_available_commands,
-           "run_command": lambda n: _mcp_run_command(n, port)}
+           "run_command": lambda n, lvl=None: _mcp_run_command(n, lvl, port),
+           "read_state": _mcp_read_state, "window_stops": _wins_stops}
     batch = body if isinstance(body, list) else [body]
     answers = await run_in_threadpool(lambda: [mcp_server.handle(m, env, MATE_VERSION) for m in batch])
     answers = [a for a in answers if a is not None]

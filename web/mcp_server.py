@@ -90,8 +90,11 @@ def tool_vehicle_status(args, env):
     db = env["db_reader"]
     vehicle, _ = db.get_vehicle()
     status = db.get_latest_status() or {}
-    return {"vehicle": _clean(vehicle or {}, ("car_type", "model", "year", "battery_kwh", "name")),
-            "status": _clean(status)}
+    out = {"vehicle": _clean(vehicle or {}, ("car_type", "model", "year", "battery_kwh", "name")),
+           "status": _clean(status)}
+    if "read_state" in env:
+        out["comfort"] = env["read_state"]()[2] or {}     # seats 0–3, steering, mirrors
+    return out
 
 
 def tool_list_trips(args, env):
@@ -150,30 +153,160 @@ def tool_list_commands(args, env):
                    "confirmation_code) within 2 minutes to send it. Ask the user first."}
 
 
+# Commands that take a level: seat heating/ventilation 0–3 per side (0 = off), as the Commands page's
+# sliders send them. name → (function, position as the seat endpoint names it, comfort-state key).
+LEVEL_COMMANDS = {
+    "seat_heat_driver":    ("heat", "driver",  "seat_heat_driver"),
+    "seat_heat_passenger": ("heat", "copilot", "seat_heat_passenger"),
+    "seat_vent_driver":    ("vent", "driver",  "seat_vent_driver"),
+    "seat_vent_passenger": ("vent", "copilot", "seat_vent_passenger"),
+}
+
+# What the car reports once a command has been carried out: (where, key, test). "status" is the
+# latest position row, "comfort" the seat/steering/mirror sensors. A command missing here (find car,
+# battery preheat, unlock the charge cable…) has nothing the car reports back, so it stays unverified.
+_EXPECT = {
+    "lock":               [("status", "is_locked", lambda v: v == 1)],
+    "unlock":             [("status", "is_locked", lambda v: v == 0)],
+    "open_trunk":         [("status", "trunk_open", lambda v: v == 1)],
+    "close_trunk":        [("status", "trunk_open", lambda v: v == 0)],
+    "open_windows":       [("status", "windows_open", lambda v: v == 1)],
+    "close_windows":      [("status", "windows_open", lambda v: v == 0)],
+    "ac_on":              [("status", "climate_on", lambda v: v == 1)],
+    "ac_off":             [("status", "climate_on", lambda v: v == 0)],
+    "quick_cool":         [("status", "climate_cooling", lambda v: v == 1)],
+    "quick_heat":         [("status", "climate_heating", lambda v: v == 1)],
+    "windshield_defrost": [("status", "climate_defrost", lambda v: v == 1)],
+    "open_sunshade":      [("status", "sunshade_pct", lambda v: (v or 0) > 0)],
+    "close_sunshade":     [("status", "sunshade_pct", lambda v: (v or 0) == 0)],
+    "seat_heat_driver_on":  [("comfort", "seat_heat_driver", lambda v: (v or 0) > 0)],
+    "seat_heat_driver_off": [("comfort", "seat_heat_driver", lambda v: (v or 0) == 0)],
+    "seat_vent_driver_on":  [("comfort", "seat_vent_driver", lambda v: (v or 0) > 0)],
+    "seat_vent_driver_off": [("comfort", "seat_vent_driver", lambda v: (v or 0) == 0)],
+    "steering_heat_on":   [("comfort", "steering_heat", lambda v: (v or 0) > 0)],
+    "steering_heat_off":  [("comfort", "steering_heat", lambda v: (v or 0) == 0)],
+    "mirror_heat_on":     [("comfort", "mirror_heat_left", lambda v: (v or 0) > 0)],
+    "mirror_heat_off":    [("comfort", "mirror_heat_left", lambda v: (v or 0) == 0)],
+}
+# Commands that take a position in percent. Windows snap to the stops the car actuates (the B10
+# only 0/20/50/100 — see main._WINDOWS_STOPS); the sunshade takes tenths (cmd 240, value 0–10), so
+# its percent is rounded to 10 %. The B10 cannot report a window's position, only open/closed;
+# the shade reports its opening in percent, which is what tells whether a middle position was taken.
+PERCENT_COMMANDS = ("windows", "sunshade")
+
+
+def snap_percent(name: str, pct: float, window_stops=None) -> int:
+    pct = max(0.0, min(100.0, float(pct)))
+    if name == "windows":
+        stops = window_stops or list(range(0, 101))
+        return min(stops, key=lambda s: (abs(s - pct), s))
+    return int(round(pct / 10.0)) * 10
+
+
+VERIFY_TIMEOUT_S = 75
+VERIFY_STEP_S = 5
+
+
+def expectation(name: str, level=None):
+    if name == "windows":
+        want = 1 if int(level or 0) > 0 else 0
+        return [("status", "windows_open", lambda v, w=want: int(v or 0) == w)]
+    if name == "sunshade":
+        pct = int(level or 0)
+        return [("status", "sunshade_pct",
+                 lambda v, p=pct: int(v or 0) == 0 if p == 0 else abs(int(v or 0) - p) <= 15)]
+    if name in LEVEL_COMMANDS:
+        key, lvl = LEVEL_COMMANDS[name][2], int(level or 0)
+        return [("comfort", key, lambda v, lvl=lvl: int(v or 0) == lvl)]
+    return _EXPECT.get(name)
+
+
+def verify(name: str, level, sent_at: float, read_state, sleep=time.sleep, clock=time.time) -> dict:
+    """Wait for the first reading the car sent AFTER the command, then check it.
+
+    Right after a command the web writes an optimistic comfort value so the page does not look
+    stuck — reading it at once would only confirm itself. A reading is taken as the car's own only
+    when its timestamp is later than the moment the command was sent."""
+    checks = expectation(name, level)
+    if not checks:
+        return {"verified": None, "note": "The car reports nothing that shows this command."}
+    deadline = clock() + VERIFY_TIMEOUT_S
+    observed = {}
+    while True:
+        read_at, status, comfort = read_state()
+        if read_at and read_at > sent_at + 1:
+            src = {"status": status or {}, "comfort": comfort or {}}
+            observed = {k: src[w].get(k) for w, k, _ in checks}
+            if all(test(src[w].get(k)) for w, k, test in checks):
+                return {"verified": True, "observed": observed,
+                        "after_s": round(read_at - sent_at)}
+        if clock() >= deadline:
+            return {"verified": False, "observed": observed,
+                    "note": "No reading from the car showed the change within "
+                            f"{VERIFY_TIMEOUT_S} s (asleep, out of signal, or not carried out)."}
+        sleep(VERIFY_STEP_S)
+
+
 def tool_send_command(args, env):
     db = env["db_reader"]
-    name = str((args or {}).get("name") or "")
+    args = args or {}
+    name = str(args.get("name") or "")
+    level = args.get("level")
     if not commands_enabled(db.get_setting):
         return {"sent": False, "error": "Commands are switched off in Settings → MCP server."}
     if name not in env["available_commands"]():
         return {"sent": False, "error": f"Unknown or unavailable command: {name!r}."}
+    asked = None
+    if name in LEVEL_COMMANDS:
+        try:
+            level = int(level)
+        except (TypeError, ValueError):
+            return {"sent": False, "error": "This command needs level 0–3 (0 = off)."}
+        if not 0 <= level <= 3:
+            return {"sent": False, "error": "level must be 0–3 (0 = off)."}
+    elif name in PERCENT_COMMANDS:
+        try:
+            asked = float(args.get("percent"))
+        except (TypeError, ValueError):
+            return {"sent": False, "error": "This command needs percent 0–100 (0 = closed)."}
+        stops = env["window_stops"]() if "window_stops" in env else None
+        level = snap_percent(name, asked, stops)
+    else:
+        level = None
     now = time.time()
     for code, (_, exp) in list(_pending.items()):
         if exp < now:
             _pending.pop(code, None)
-    code = str((args or {}).get("confirmation_code") or "")
+    what = f"{name}:{level}" if level is not None else name
+    code = str(args.get("confirmation_code") or "")
     if not code:
         code = secrets.token_hex(3).upper()
-        _pending[code] = (name, now + CONFIRM_TTL_S)
-        return {"sent": False, "needs_confirmation": True, "command": name,
-                "confirmation_code": code, "expires_in_s": CONFIRM_TTL_S,
-                "note": "Nothing was sent. Confirm with the user, then call send_command again "
-                        "with this confirmation_code. Cloud acceptance is not proof the car acted."}
+        _pending[code] = (what, now + CONFIRM_TTL_S)
+        out = {"sent": False, "needs_confirmation": True, "command": name, "level": level,
+               "confirmation_code": code, "expires_in_s": CONFIRM_TTL_S,
+               "note": "Nothing was sent. Confirm with the user, then call send_command again "
+                       "with the same name (and level/percent) and this confirmation_code."}
+        if asked is not None:
+            out.update(percent_asked=asked, percent_sent=level)
+            if name == "sunshade" and 0 < level < 100:
+                out["warning"] = ("Middle shade positions are untested on this car; the car's own "
+                                  "reading after sending will show the position it really took.")
+        return out
     entry = _pending.pop(code, None)
-    if not entry or entry[0] != name or entry[1] < now:
-        return {"sent": False, "error": "Confirmation code invalid, used or expired — start again."}
-    result = env["run_command"](name)
-    return {"sent": True, "command": name, "result": result}
+    if not entry or entry[0] != what or entry[1] < now:
+        return {"sent": False, "error": "Confirmation code invalid, used, expired or for another "
+                                        "command — start again."}
+    sent_at = time.time()
+    result = env["run_command"](name, level)
+    out = {"sent": True, "command": name, "level": level, "result": result}
+    if name in PERCENT_COMMANDS:
+        out["percent_sent"] = level
+    if isinstance(result, dict) and result.get("ok") is False:
+        out["verified"] = False
+        return out
+    if args.get("wait_for_car", True) is not False and "read_state" in env:
+        out.update(verify(name, level, sent_at, env["read_state"]))
+    return out
 
 
 TOOLS = {
@@ -191,8 +324,14 @@ TOOLS = {
                      "(read from the Leapmotor cloud).", {"limit": "1-100"}, True),
     "list_commands": (tool_list_commands, "Commands this car accepts and whether sending is allowed.", {}, True),
     "send_command": (tool_send_command, "Send a remote command to the car (two steps: the first call "
-                     "returns a confirmation code, the second sends). Only with the user's explicit "
-                     "consent.", {"name": "command name", "confirmation_code": "from the first call"}, False),
+                     "returns a confirmation code, the second sends it and then waits up to 75 s for the "
+                     "car's next reading to confirm it was carried out). Seat heat/vent commands "
+                     "(seat_heat_driver, seat_vent_passenger, …) take a level 0–3; windows and sunshade take a "
+                     "percent (windows snap to the stops the car can do). Only with the user's "
+                     "explicit consent.", {"name": "command name", "level": "0-3 for seat heat/vent",
+                                            "percent": "0-100 for windows / sunshade",
+                                            "confirmation_code": "from the first call",
+                                            "wait_for_car": "false to skip waiting for confirmation"}, False),
 }
 
 
@@ -207,7 +346,9 @@ def tools_list() -> list[dict]:
     for name, (_, desc, params, read_only) in TOOLS.items():
         props = {}
         for p, hint in params.items():
-            props[p] = {"type": "integer" if p == "limit" else "string", "description": hint}
+            kind = ("integer" if p in ("limit", "level") else "number" if p == "percent"
+                    else "boolean" if p == "wait_for_car" else "string")
+            props[p] = {"type": kind, "description": hint}
         schema = {"type": "object", "properties": props}
         if name == "send_command":
             schema["required"] = ["name"]

@@ -21,8 +21,9 @@ def _env(store, sent):
         def get_setting(k, d=""):
             return store.get(k, d)
     return {"db_reader": DB, "command_client": None,
-            "available_commands": lambda: ["lock", "find_car"],
-            "run_command": lambda n: sent.append(n) or {"ok": True}}
+            "available_commands": lambda: ["lock", "find_car", "seat_heat_driver", "windows", "sunshade"],
+            "run_command": lambda n, lvl=None: sent.append(n if lvl is None else (n, lvl)) or {"ok": True},
+            "window_stops": lambda: [0, 20, 50, 100]}
 
 
 def _call(env, name, args=None, mid=1):
@@ -133,3 +134,63 @@ def test_reading_works_and_staged_commands_are_never_offered(client):
     assert json.loads(r.json()["result"]["content"][0]["text"]) == {"trips": []}
     for staged in ("sentry_on", "sentry_off", "battery_preheat_off"):
         assert staged not in main._mcp_available_commands()
+
+
+# ── Levels, positions and checking that the car did it ───────────────────────────────────────────
+
+def test_a_seat_level_is_sent_and_bound_to_its_code():
+    sent = []
+    env = _env({"mcp_commands_enabled": "1"}, sent)
+    code = _call(env, "send_command", {"name": "seat_heat_driver", "level": 1})[0]["confirmation_code"]
+    _, err = _call(env, "send_command", {"name": "seat_heat_driver", "level": 3, "confirmation_code": code})
+    assert err and not sent                                  # a code for level 1 does not send level 3
+    code = _call(env, "send_command", {"name": "seat_heat_driver", "level": 1})[0]["confirmation_code"]
+    out, err = _call(env, "send_command", {"name": "seat_heat_driver", "level": 1,
+                                           "confirmation_code": code, "wait_for_car": False})
+    assert not err and sent == [("seat_heat_driver", 1)]
+    _, err = _call(env, "send_command", {"name": "seat_heat_driver", "level": 7})
+    assert err
+
+
+def test_positions_snap_to_what_the_car_can_do():
+    env = _env({"mcp_commands_enabled": "1"}, [])
+    first, _ = _call(env, "send_command", {"name": "windows", "percent": 56})
+    assert first["percent_sent"] == 50
+    first, _ = _call(env, "send_command", {"name": "sunshade", "percent": 33.3})
+    assert first["percent_sent"] == 30 and "warning" in first
+    assert mcp_server.snap_percent("windows", 10, [0, 20, 50, 100]) == 0     # a tie goes to the lower
+    assert mcp_server.snap_percent("sunshade", 100) == 100
+
+
+def test_the_check_waits_for_a_reading_newer_than_the_command():
+    """The optimistic value written right after a command must not confirm it: only a frame the car
+    sent after the command counts."""
+    sent_at = 1000.0
+    readings = iter([
+        (990.0, {}, {"seat_heat_driver": 2}),     # older frame, already showing the optimistic 2
+        (1010.0, {}, {"seat_heat_driver": 0}),    # the car's first answer: not yet
+        (1015.0, {}, {"seat_heat_driver": 2}),    # now it is
+    ])
+    clock = iter(range(0, 1000, 5))
+    res = mcp_server.verify("seat_heat_driver", 2, sent_at, lambda: next(readings),
+                            sleep=lambda s: None, clock=lambda: next(clock))
+    assert res["verified"] is True and res["observed"] == {"seat_heat_driver": 2}
+
+
+def test_a_car_that_never_answers_is_reported_not_confirmed():
+    clock = iter(range(0, 10000, 5))
+    res = mcp_server.verify("lock", None, 1000.0, lambda: (900.0, {"is_locked": 1}, {}),
+                            sleep=lambda s: None, clock=lambda: next(clock))
+    assert res["verified"] is False
+
+
+def test_a_command_with_nothing_to_read_back_says_so():
+    res = mcp_server.verify("find_car", None, 0, lambda: (1, {}, {}))
+    assert res["verified"] is None
+
+
+def test_the_shade_counts_as_moved_near_the_asked_position():
+    ok = mcp_server.expectation("sunshade", 30)[0][2]
+    assert ok(28) and ok(40) and not ok(100) and not ok(0)
+    closed = mcp_server.expectation("sunshade", 0)[0][2]
+    assert closed(0) and not closed(5)
