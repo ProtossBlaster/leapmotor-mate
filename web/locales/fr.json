@@ -1675,7 +1675,16 @@
     "tyre_from_registry": "Les changements viennent du Carnet.",
     "last_full_title": "Dernière charge à 100 %",
     "last_full_none": "Aucune charge à 100 % enregistrée.",
-    "last_full_today": "aujourd'hui"
+    "last_full_today": "aujourd'hui",
+    "mcp_section": "Serveur MCP (assistant IA)",
+    "mcp_hint": "Permet à un assistant IA compatible Model Context Protocol (Claude Code, Claude Desktop, …) de lire vos trajets, recharges, la santé de la batterie et l'état de la voiture, et de répondre à vos questions. Désactivé par défaut ; chaque requête exige le jeton ci-dessous.",
+    "mcp_enabled": "Activer le serveur MCP",
+    "mcp_commands": "Autoriser les commandes vers la voiture",
+    "mcp_commands_hint": "Verrouillage, climatisation et le reste. Chaque commande demande deux appels : le premier ne renvoie qu'un code à usage unique, le second l'envoie — l'assistant doit vous demander entre les deux.",
+    "mcp_no_token": "Activez le serveur et enregistrez pour créer un jeton.",
+    "mcp_claude_code": "Ajouter à Claude Code",
+    "mcp_new_token": "Nouveau jeton",
+    "mcp_new_token_confirm": "Créer un nouveau jeton ? Les assistants qui utilisent l'ancien cessent de fonctionner jusqu'à ce que vous leur donniez le nouveau."
   },
   "months": {
     "full": [

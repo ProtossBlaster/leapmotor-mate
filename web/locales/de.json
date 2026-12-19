@@ -1675,7 +1675,16 @@
     "tyre_from_registry": "Die Wechsel kommen aus dem Fahrtenbuch.",
     "last_full_title": "Letzte Ladung auf 100 %",
     "last_full_none": "Noch keine Ladung auf 100 % erfasst.",
-    "last_full_today": "heute"
+    "last_full_today": "heute",
+    "mcp_section": "MCP-Server (KI-Assistent)",
+    "mcp_hint": "Lässt einen KI-Assistenten mit Model Context Protocol (Claude Code, Claude Desktop, …) Fahrten, Ladungen, Batteriezustand und Fahrzeugstatus lesen und Fragen dazu beantworten. Standardmäßig aus; jede Anfrage braucht das Token unten.",
+    "mcp_enabled": "MCP-Server aktivieren",
+    "mcp_commands": "Befehle an das Auto erlauben",
+    "mcp_commands_hint": "Schlösser, Klima und der Rest. Jeder Befehl braucht zwei Aufrufe: der erste liefert nur einen Einmalcode, der zweite sendet — dazwischen muss der Assistent Sie fragen.",
+    "mcp_no_token": "Server aktivieren und speichern, um ein Token zu erzeugen.",
+    "mcp_claude_code": "Zu Claude Code hinzufügen",
+    "mcp_new_token": "Neues Token",
+    "mcp_new_token_confirm": "Neues Token erzeugen? Assistenten mit dem alten funktionieren erst wieder mit dem neuen."
   },
   "months": {
     "full": [

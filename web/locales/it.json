@@ -1675,7 +1675,16 @@
     "tyre_from_registry": "I cambi vengono dal Registro.",
     "last_full_title": "Ultima ricarica al 100%",
     "last_full_none": "Nessuna ricarica al 100% registrata.",
-    "last_full_today": "oggi"
+    "last_full_today": "oggi",
+    "mcp_section": "Server MCP (assistente IA)",
+    "mcp_hint": "Permette a un assistente IA che parla il Model Context Protocol (Claude Code, Claude Desktop, …) di leggere viaggi, ricariche, salute della batteria e stato dell'auto e di rispondere a domande su di essi. Spento di default; ogni richiesta richiede il token qui sotto.",
+    "mcp_enabled": "Attiva il server MCP",
+    "mcp_commands": "Consenti comandi all'auto",
+    "mcp_commands_hint": "Serrature, clima e il resto. Ogni comando richiede due chiamate: la prima restituisce solo un codice monouso, la seconda lo invia — in mezzo l'assistente deve chiedertelo.",
+    "mcp_no_token": "Attiva il server e salva per creare un token.",
+    "mcp_claude_code": "Aggiungi a Claude Code",
+    "mcp_new_token": "Nuovo token",
+    "mcp_new_token_confirm": "Creare un nuovo token? Gli assistenti con quello vecchio smettono di funzionare finché non ricevono il nuovo."
   },
   "months": {
     "full": [

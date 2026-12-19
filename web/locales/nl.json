@@ -1675,7 +1675,16 @@
     "tyre_from_registry": "De wissels komen uit het Logboek.",
     "last_full_title": "Laatste lading tot 100%",
     "last_full_none": "Nog geen lading tot 100% vastgelegd.",
-    "last_full_today": "vandaag"
+    "last_full_today": "vandaag",
+    "mcp_section": "MCP-server (AI-assistent)",
+    "mcp_hint": "Laat een AI-assistent die Model Context Protocol spreekt (Claude Code, Claude Desktop, …) je ritten, laadbeurten, batterijgezondheid en de status van de auto lezen en er vragen over beantwoorden. Standaard uit; elk verzoek heeft het token hieronder nodig.",
+    "mcp_enabled": "MCP-server inschakelen",
+    "mcp_commands": "Opdrachten naar de auto toestaan",
+    "mcp_commands_hint": "Sloten, klimaat en de rest. Elke opdracht vraagt twee aanroepen: de eerste geeft alleen een eenmalige code, de tweede verstuurt — daartussen moet de assistent het jou vragen.",
+    "mcp_no_token": "Zet de server aan en sla op om een token te maken.",
+    "mcp_claude_code": "Toevoegen aan Claude Code",
+    "mcp_new_token": "Nieuw token",
+    "mcp_new_token_confirm": "Nieuw token maken? Assistenten met het oude werken niet meer tot ze het nieuwe krijgen."
   },
   "months": {
     "full": [

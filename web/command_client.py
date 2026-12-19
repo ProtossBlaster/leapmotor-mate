@@ -671,6 +671,23 @@ class LeapmotorSession:
             return None
 
 
+    def get_messages(self, page_size: int = 20) -> dict | None:
+        """The official app's inbox — title, text and time of each message — for the MCP server.
+        A read against the cloud with the session Mate already holds; nothing is sent to the car."""
+        with self._lock:
+            for attempt in range(2):
+                try:
+                    self._connect()
+                    r = self._api.get_message_list(page_no=1, page_size=page_size)
+                    return {"count": r.count,
+                            "messages": [{"title": m.title, "message": m.message, "send_time": m.send_time}
+                                         for m in (r.messages or [])]}
+                except Exception as e:
+                    log.warning("Message list fetch (attempt %d): %s", attempt + 1, e)
+                    self._reset()
+            return None
+
+
     def get_energy_breakdown_range(self, begin_ts: int, end_ts: int) -> dict | None:
         """Energy split (driving / A/C / other) for an ARBITRARY interval, via the same cloud
         endpoint as last-week (getEC) but with custom epoch-second bounds — the library only
@@ -953,6 +970,10 @@ def get_cumulative_summary() -> dict | None:
 
 def get_consumption_rank() -> dict | None:
     return _session.get_consumption_rank()
+
+
+def get_messages(page_size: int = 20) -> dict | None:
+    return _session.get_messages(page_size)
 
 
 def get_energy_breakdown_range(begin_ts: int, end_ts: int) -> dict | None:
