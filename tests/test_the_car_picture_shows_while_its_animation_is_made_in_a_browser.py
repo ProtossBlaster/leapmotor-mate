@@ -119,6 +119,7 @@ def test_the_animation_shows_where_the_still_picture_failed(page):
 
 def test_a_refresh_of_the_card_brings_no_still_frame_back(page):
     _animation_comes(page)
+    page.unroute("**/api/car-picture*")    # while routed, Chromium 161 asks again for a picture it has loaded
     page.evaluate(_FRAMES)
     page.evaluate("new Promise(ok => { document.addEventListener('htmx:afterSettle', ok, {once: true});"
                   " refreshHero(); })")
