@@ -297,6 +297,9 @@
       <h2 class="font-semibold text-white">{{ t('recent_trips') }}</h2>
       <a href="trips" class="text-brand text-sm hover:underline">{{ t('view_all') }}</a>
     </div>
+    {# Settings → Petrol car comparison: this month's saving. Empty while the comparison is off;
+       fetched after the page, so pricing the month's trips never holds the Overview up. #}
+    <div hx-get="api/ice-month" hx-trigger="load" hx-swap="outerHTML"></div>
     {% if recent_trips %}
     {# The rows of the Trips page, without their route. #}
     <div class="space-y-2" data-recent-trips>

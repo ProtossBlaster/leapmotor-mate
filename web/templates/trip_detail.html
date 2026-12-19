@@ -193,6 +193,11 @@
         <div class="text-xs text-slate-400 text-right whitespace-nowrap">{{ cost100_val(trip.cost_total / trip.distance_km * 100) | money }}/{{ dist100_unit() }}</div>
         {% endif %}
       </div>
+      {# Settings → Petrol car comparison (opt-in): the same trip in a combustion car, at the fuel price
+         of the trip's own day. None while the comparison is off or has no price. #}
+      {% if ice_cost is not none %}
+      <div class="text-xs text-slate-400 px-1 -mt-1">⛽ {{ t('ice_trip_line') }}: <span class="text-amber-300">{{ ice_cost | money }}</span></div>
+      {% endif %}
 
       {% if is_reev and trip.engine_ran %}
       <!-- REEV Phase C+D — the range-extender ran. Dual energy for this trip: 🔋 electric from the

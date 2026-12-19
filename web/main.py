@@ -378,6 +378,10 @@ import units
 for _name in ("dist", "speed", "temp", "temp_range", "pressure", "elev"):
     templates.env.filters[_name] = getattr(units, _name)
 templates.env.filters["eff"] = units.efficiency
+
+# Settings → Petrol car comparison is opt-in: the Statistics tab only exists while it is on.
+import ice_compare as _ice_compare
+templates.env.globals["ice_compare_on"] = lambda: _ice_compare.enabled(db_reader.get_setting)
 def _eff_cls(e) -> str:
     """Efficiency → pill colour class — shared by trip_row.html wherever a trip is rendered
     (day-drawer, search results, merge candidates), not just the old trips.html-local macro."""
@@ -1308,6 +1312,7 @@ async def trip_detail(request: Request, trip_id: int, back: str = ""):
         page="trips", vehicle=vehicle, trip=trip,
         prev_trip_id=adjacent["prev_id"], next_trip_id=adjacent["next_id"],
         back_link=_back_link(back), **_trip_place_lines(trip),
+        ice_cost=_ice_compare.trip_ice_cost(trip, db_reader.get_setting),
     ))
 
 
@@ -1913,6 +1918,75 @@ async def statistics_energy(request: Request):
     if _IS_DEMO:   # every card on this tab asks the cloud, which the demo does not have
         return RedirectResponse(request.headers.get("x-ingress-path", "") + "/statistics")
     return _stats_tab(request, "statistics_energy.html", "energy", {})
+
+
+def _ice_figures() -> dict:
+    """Settings → Petrol car comparison, priced over every trip (web/ice_compare.py)."""
+    import ice_compare
+    lang = db_reader.get_language()
+    res = ice_compare.compare(db_reader._localized_trips(db_reader.get_trips(limit=1_000_000)),
+                              db_reader.get_setting)
+    for m in res["months"]:
+        m["label"] = i18n.fmt_month_year(lang, m["_dt"])
+    return {"ice": res}
+
+
+@app.get("/statistics/ice", response_class=HTMLResponse)
+async def statistics_ice(request: Request):
+    import ice_compare
+    if not ice_compare.enabled(db_reader.get_setting):
+        return RedirectResponse(request.headers.get("x-ingress-path", "") + "/statistics")
+    figures = await run_in_threadpool(_ice_figures)       # prices every trip: not on the event loop
+    return _stats_tab(request, "statistics_ice.html", "ice", figures)
+
+
+@app.get("/api/ice-month", response_class=HTMLResponse)
+async def ice_month():
+    """The Overview's one line: this month against a petrol car. Empty when the comparison is off,
+    and fetched after the page so pricing the month's trips never slows the Overview down."""
+    import ice_compare
+    from datetime import datetime as _dt
+    if not ice_compare.enabled(db_reader.get_setting):
+        return HTMLResponse("")
+    t = i18n.get_t(db_reader.get_language())
+    first = _dt.now().strftime("%Y-%m-01")
+
+    def month():
+        trips = db_reader._localized_trips(db_reader.get_trips(limit=100_000, since=first))
+        return ice_compare.compare(trips, db_reader.get_setting)
+
+    res = await run_in_threadpool(month)
+    if not res["ready"] or not res["total"]["km"]:
+        return HTMLResponse("")
+    s = res["total"]["saving"]
+    colour = "text-emerald-400" if s >= 0 else "text-red-400"
+    return HTMLResponse(
+        f"<a href='statistics/ice' class='block text-xs text-slate-400 hover:text-white mb-3'>⛽ "
+        f"{t('ice_overview_month')}: <span class='{colour} font-semibold'>{_money(s)}</span></a>")
+
+
+@app.post("/api/settings/ice-compare", response_class=HTMLResponse)
+async def save_ice_compare(request: Request):
+    """Save Settings → Petrol car comparison: the switch, l/100 km and the dated fuel prices."""
+    import ice_compare
+    from html import escape as _esc
+    form = await request.form()
+    t = i18n.get_t(db_reader.get_language())
+    rows, bad = ice_compare.parse_price_lines(form.get("ice_fuel_prices") or "")
+    l100 = ice_compare._float(form.get("ice_l_100km"), None)
+    if l100 is None or not 0 < l100 < 50:
+        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('ice_bad_consumption')}</span>")
+    enabled = form.get("ice_compare_enabled") in ("1", "on", "true")
+    if enabled and not rows:
+        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('ice_need_prices')}</span>")
+    db_reader.set_setting("ice_compare_enabled", "1" if enabled else "0")
+    db_reader.set_setting("ice_l_100km", f"{l100:g}")
+    db_reader.set_setting("ice_fuel_prices", json.dumps(rows))
+    msg = f"<span style='color:#22c55e;font-size:13px'>{t('retention_saved')}</span>"
+    if bad:
+        msg += (f"<div class='text-amber-400 text-xs mt-1'>{t('ice_bad_lines')}: "
+                + _esc(" · ".join(bad[:5])) + "</div>")
+    return HTMLResponse(msg)
 
 
 @app.get("/statistics/months", response_class=HTMLResponse)
@@ -3562,7 +3636,7 @@ async def settings_page(request: Request):
     new_sections = {k for k in _NEW_SETTINGS_SECTIONS
                     if db_reader.get_setting(f"card_seen_{k}", "") != "1"}
     return templates.TemplateResponse(request, "settings.html", _ctx(
-        page="settings", vehicle=vehicle, settings=settings, card_open=card_open,
+        page="settings", vehicle=vehicle, settings=settings, card_open=card_open, ice_price_lines=_ice_compare.price_lines(db_reader.get_setting),
         new_sections=new_sections,
         charge_types=db_reader.charge_types_localised(),
         ha_url=db_reader.get_setting("ha_url", ""),
@@ -5263,13 +5337,13 @@ async def test_mqtt(request: Request):
 # open/collapsed map and as the allowlist for the ui-state save endpoint.
 _UI_CARD_KEYS = {"cloud_import", "locale", "vehicle", "battery", "polling", "charge_detect", "trips", "advanced",
                  "abrp", "ntfy", "geocoder", "charger_locator", "wallbox", "mqtt",
-                 "database", "export", "diagnostics"}
+                 "database", "export", "ice_compare", "diagnostics"}
 
 # Settings sections flagged "new in a recent release": the section shows a NEW badge on its header
 # until the user OPENS it (card_seen_<key>=1, badge never returns — so a new feature isn't missed if
 # buried in the changelog). Maintenance: add a section's key here when you SHIP that new section,
 # then drop it a release or two later. Empty = no section is "new" right now (the mechanism is idle).
-_NEW_SETTINGS_SECTIONS: set[str] = {"trips", "ntfy"}   # #119: trip drive-mode / One-Pedal defaults; D#515 ntfy
+_NEW_SETTINGS_SECTIONS: set[str] = {"trips", "ntfy", "ice_compare"}   # #119: trip drive-mode / One-Pedal defaults; D#515 ntfy
 
 
 def _card_open(key: str, default: bool) -> bool:

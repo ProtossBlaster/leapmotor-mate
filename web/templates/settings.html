@@ -1092,6 +1092,36 @@
       </div>
     {% endcall %}
 
+    <!-- Petrol car comparison (opt-in): web/ice_compare.py, Statistics → Petrol car -->
+    {% call scard('ice_compare', '⛽ ' + t('ice_section'), card_open.get('ice_compare'), new_badge=(t('badge_new') if 'ice_compare' in new_sections else '')) %}
+      <p class="text-xs text-slate-400 mb-3">{{ t('ice_hint') }}</p>
+      <form hx-post="api/settings/ice-compare" hx-target="#ice-feedback" hx-swap="innerHTML" class="space-y-3">
+        <label class="flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+          <input type="checkbox" name="ice_compare_enabled" value="1" class="accent-brand"
+                 {% if settings.get('ice_compare_enabled') == '1' %}checked{% endif %}>
+          {{ t('ice_enabled') }}
+        </label>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">{{ t('ice_consumption') }}</label>
+          <input type="text" inputmode="decimal" name="ice_l_100km" value="{{ settings.get('ice_l_100km', '6.5') }}"
+                 class="w-32 px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm focus:outline-none focus:border-brand">
+          <span class="text-xs text-slate-500 ml-1">L/100 km</span>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">{{ t('ice_prices') }} ({{ currency.symbol }}/L)</label>
+          <textarea name="ice_fuel_prices" rows="4" placeholder="2026-01-01 35.90&#10;2026-12-01 36.50"
+                    class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm font-mono focus:outline-none focus:border-brand">{{ ice_price_lines }}</textarea>
+          <div class="text-[11px] text-slate-500 mt-1">{{ t('ice_prices_hint') }}</div>
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <div id="ice-feedback" class="text-xs"></div>
+          <button type="submit" class="bg-brand text-white text-sm font-semibold rounded-lg px-4 py-2 flex-shrink-0">
+            {{ t('retention_save') }}
+          </button>
+        </div>
+      </form>
+    {% endcall %}
+
     <!-- Diagnostics / debug -->
     {% call scard('cloud_link', '📡 ' + t('cloud_link_section'), card_open.get('cloud_link')) %}
       <p class="text-xs text-slate-400 mb-3">{{ t('cloud_link_intro') }}</p>

@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{# 0 = no idle reload, as on every Statistics tab (see statistics.html). #}
+{% block autorefresh %}0{% endblock %}
+{% block title %}{{ t('stats_tab_ice') }} · {{ t('nav_statistics') }} — LeapMotor Mate{% endblock %}
+
+{% block content %}
+{% include 'partials/statistics/_tabs.html' %}
+
+{% if not ice.ready %}
+<div class="card mb-6 text-sm text-slate-300">
+  {{ t('ice_need_prices') }} <a href="settings" class="text-brand underline">{{ t('nav_settings') }}</a>
+</div>
+{% elif not ice.months %}
+<div class="card mb-6 text-sm text-slate-400">{{ t('ice_no_trips') }}</div>
+{% else %}
+{% set tot = ice.total %}
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="card">
+    <div class="stat-label">{{ t('ice_saved_total') }}</div>
+    <div class="stat-value {% if tot.saving >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ tot.saving | dec(0) }} {{ currency.symbol }}</div>
+    <div class="text-slate-500 text-xs mt-1">{{ tot.saving_pct | dec(0) }} % · {{ tot.km | dist(0) }}</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">{{ t('ice_elec_total') }}</div>
+    <div class="stat-value text-sky-400">{{ tot.elec | dec(0) }} {{ currency.symbol }}</div>
+    <div class="text-slate-500 text-xs mt-1">{{ tot.elec_100 | dec(0) }} {{ currency.symbol }}/100 km</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">{{ t('ice_ice_total') }}</div>
+    <div class="stat-value text-amber-400">{{ tot.ice | dec(0) }} {{ currency.symbol }}</div>
+    <div class="text-slate-500 text-xs mt-1">{{ tot.ice_100 | dec(0) }} {{ currency.symbol }}/100 km · {{ tot.litres | dec(0) }} L</div>
+  </div>
+  <div class="card">
+    <div class="stat-label">{{ t('ice_assumption') }}</div>
+    <div class="stat-value text-slate-200">{{ ice.l_100km | nice }} L/100 km</div>
+    <div class="text-slate-500 text-xs mt-1">{{ t('ice_price_now') }}: {{ ice.prices[-1][1] | dec(2) }} {{ currency.symbol }}/L</div>
+  </div>
+</div>
+
+<div class="card mb-6">
+  <div class="stat-label mb-2">{{ t('ice_chart_title') }}</div>
+  <div style="height:260px"><canvas id="iceChart"></canvas></div>
+</div>
+
+<div class="card mb-6 overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead class="text-slate-400 text-xs">
+      <tr class="text-left">
+        <th class="py-2 pr-3">{{ t('ice_col_month') }}</th>
+        <th class="py-2 pr-3 text-right">{{ t('trips_title') }}</th>
+        <th class="py-2 pr-3 text-right">km</th>
+        <th class="py-2 pr-3 text-right">{{ t('ice_col_elec') }}</th>
+        <th class="py-2 pr-3 text-right">{{ t('ice_col_ice') }}</th>
+        <th class="py-2 pr-3 text-right">{{ t('ice_col_saving') }}</th>
+        <th class="py-2 text-right">{{ t('ice_col_cumulative') }}</th>
+      </tr>
+    </thead>
+    <tbody class="text-slate-200">
+      {% for m in ice.months %}
+      <tr class="border-t border-slate-700/60">
+        <td class="py-2 pr-3 whitespace-nowrap">{{ m.label }}</td>
+        <td class="py-2 pr-3 text-right">{{ m.trips }}</td>
+        <td class="py-2 pr-3 text-right">{{ m.km | dec(0) }}</td>
+        <td class="py-2 pr-3 text-right text-sky-300">{{ m.elec | dec(0) }}{% if m.estimated %}<span class="text-slate-500" title="{{ t('ice_estimated_hint') }}">*</span>{% endif %}</td>
+        <td class="py-2 pr-3 text-right text-amber-300">{{ m.ice | dec(0) }}</td>
+        <td class="py-2 pr-3 text-right {% if m.saving >= 0 %}text-emerald-400{% else %}text-red-400{% endif %}">{{ m.saving | dec(0) }}</td>
+        <td class="py-2 text-right text-slate-400">{{ m.cumulative | dec(0) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="text-[11px] text-slate-500 mt-3">{{ currency.symbol }} · {{ t('ice_method') }}{% if tot.estimated %} · * {{ t('ice_estimated_hint') }} ({{ tot.estimated }}){% endif %}</div>
+</div>
+
+<script src="static/vendor/chart.umd.min.js"></script>
+<script>
+(function () {
+  var months = {{ ice.months | reverse | map(attribute='label') | list | tojson }};
+  var elec = {{ ice.months | reverse | map(attribute='elec') | map('round', 0) | list | tojson }};
+  var ice = {{ ice.months | reverse | map(attribute='ice') | map('round', 0) | list | tojson }};
+  function draw() {
+    if (typeof Chart === 'undefined') { return; }
+    new Chart(document.getElementById('iceChart'), {
+      type: 'bar',
+      data: { labels: months, datasets: [
+        { label: {{ t('ice_col_elec') | tojson }}, data: elec, backgroundColor: 'rgba(56,189,248,.7)' },
+        { label: {{ t('ice_col_ice') | tojson }}, data: ice, backgroundColor: 'rgba(251,191,36,.7)' }
+      ] },
+      options: { responsive: true, maintainAspectRatio: false,
+                 plugins: { legend: { labels: { color: '#cbd5e1' } } },
+                 scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#94a3b8' } } } }
+    });
+  }
+  draw();
+})();
+</script>
+{% endif %}
+{% endblock %}
