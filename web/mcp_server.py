@@ -196,11 +196,13 @@ _EXPECT = {
 PERCENT_COMMANDS = ("windows", "sunshade")
 
 
-def snap_percent(name: str, pct: float, window_stops=None) -> int:
+def snap_percent(name: str, pct: float, window_stops=None, shade_timed=False) -> int:
     pct = max(0.0, min(100.0, float(pct)))
     if name == "windows":
         stops = window_stops or list(range(0, 101))
         return min(stops, key=lambda s: (abs(s - pct), s))
+    if shade_timed:                       # sunshade_timing.py: any position, in the car's 5 % steps
+        return int(round(pct / 5.0)) * 5
     return 100 if pct >= 50 else 0
 
 
@@ -271,7 +273,7 @@ def tool_send_command(args, env):
         except (TypeError, ValueError):
             return {"sent": False, "error": "This command needs percent 0–100 (0 = closed)."}
         stops = env["window_stops"]() if "window_stops" in env else None
-        level = snap_percent(name, asked, stops)
+        level = snap_percent(name, asked, stops, shade_timed=bool(env.get("shade_timed")))
     else:
         level = None
     now = time.time()
@@ -289,8 +291,11 @@ def tool_send_command(args, env):
                        "with the same name (and level/percent) and this confirmation_code."}
         if asked is not None:
             out.update(percent_asked=asked, percent_sent=level)
-            if name == "sunshade" and asked not in (0, 100):
+            if name == "sunshade" and not env.get("shade_timed") and asked not in (0, 100):
                 out["note_position"] = "The shade only closes or opens fully (from 50 % it opens)."
+            elif name == "sunshade" and 0 < level < 100:
+                out["note_position"] = ("A middle position is reached by timing (open/close, then "
+                                        "stop): usually within ±5 %; the car's reading shows where it is.")
             elif name == "windows" and asked != level:
                 out["note_position"] = f"The car only does these window positions: {stops}."
         return out
@@ -307,7 +312,12 @@ def tool_send_command(args, env):
         out["verified"] = False
         return out
     if args.get("wait_for_car", True) is not False and "read_state" in env:
-        out.update(verify(name, level, sent_at, env["read_state"]))
+        if name == "sunshade" and isinstance(result, dict) and result.get("moved"):
+            pos = result.get("position")              # read by sunshade_timing.goto from the car
+            out.update(position=pos, passes=len(result.get("passes") or []),
+                       verified=pos is not None and abs(int(pos) - int(level)) <= 10)
+        else:
+            out.update(verify(name, level, sent_at, env["read_state"]))
     return out
 
 

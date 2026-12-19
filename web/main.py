@@ -6034,9 +6034,20 @@ def _mcp_run_command(name: str, level, port: int) -> dict:
     elif name == "windows":
         url, body = "/api/windows", urlencode({"pct": level}).encode()
     elif name == "sunshade":
-        ok, msg = command_client.set_sunshade(level)
-        db_reader.boost_selected_car(60)
-        return {"ok": bool(ok), "message": msg}
+        import sunshade_timing
+        db_reader.boost_selected_car(90)
+        veh, _ = db_reader.get_vehicle()
+        ct = (veh or {}).get("car_type", "")
+        target = int(level or 0)
+        if 0 < target < 100 and sunshade_timing.supported(ct):
+            current = (db_reader.get_latest_status() or {}).get("sunshade_pct") or 0
+            out = sunshade_timing.goto(
+                ct, current, target, command_client.set_sunshade,
+                lambda after: sunshade_timing.settled_position(_shade_reading, after))
+        else:
+            ok, msg = command_client.set_sunshade(target)
+            out = {"ok": bool(ok), "message": msg}
+        return out
     else:
         url, body = f"/api/command/{name}", b""
     if body:
@@ -6073,7 +6084,9 @@ async def mcp_endpoint(request: Request):
     env = {"db_reader": db_reader, "command_client": command_client,
            "available_commands": _mcp_available_commands,
            "run_command": lambda n, lvl=None: _mcp_run_command(n, lvl, port),
-           "read_state": _mcp_read_state, "window_stops": _wins_stops}
+           "read_state": _mcp_read_state, "window_stops": _wins_stops,
+           "shade_timed": __import__("sunshade_timing").supported(
+               ((db_reader.get_vehicle()[0] or {}).get("car_type") or ""))}
     batch = body if isinstance(body, list) else [body]
     answers = await run_in_threadpool(lambda: [mcp_server.handle(m, env, MATE_VERSION) for m in batch])
     answers = [a for a in answers if a is not None]

@@ -196,3 +196,8 @@ def test_the_shade_counts_as_moved_near_the_asked_position():
     assert ok(28) and ok(40) and not ok(100) and not ok(0)
     closed = mcp_server.expectation("sunshade", 0)[0][2]
     assert closed(0) and not closed(5)
+
+
+def test_a_timed_shade_keeps_its_percent():
+    assert mcp_server.snap_percent("sunshade", 33.3, shade_timed=True) == 35
+    assert mcp_server.snap_percent("sunshade", 33.3, shade_timed=False) == 0
