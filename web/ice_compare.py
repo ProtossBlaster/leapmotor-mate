@@ -210,7 +210,7 @@ def csu_merge(current: list[tuple[str, float]], weekly: list[tuple[str, float]],
 def csu_sync(get_setting, set_setting, first_trip_day: str | None, fetch=None) -> dict:
     """Download, merge, store. Never raises: the result says what happened."""
     fuel = get_setting("ice_csu_fuel", "0722201") or "0722201"
-    result = {"ok": False, "at": datetime_now_iso(), "fuel": fuel, "weeks": 0, "latest": None, "error": ""}
+    result = {"ok": False, "at": datetime_now_iso(get_setting), "fuel": fuel, "weeks": 0, "latest": None, "error": ""}
     try:
         text = (fetch or _csu_download)()
         weekly = csu_parse(text, fuel)
@@ -230,8 +230,18 @@ def csu_sync(get_setting, set_setting, first_trip_day: str | None, fetch=None) -
     return result
 
 
-def datetime_now_iso() -> str:
+def datetime_now_iso(get_setting=None) -> str:
+    """Now in Mate's own zone (Settings, else TZ, else the system's): the web process of the desktop
+    app runs on UTC, and "last sync 22:16" an hour off was what the first version showed."""
+    import os
     from datetime import datetime
+    name = (((get_setting("timezone", "") if get_setting else "") or "") or os.environ.get("TZ", "")).strip()
+    if name:
+        try:
+            from zoneinfo import ZoneInfo
+            return datetime.now(ZoneInfo(name)).isoformat(timespec="seconds")
+        except Exception:  # noqa: BLE001 — an unknown zone falls back
+            pass
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
 

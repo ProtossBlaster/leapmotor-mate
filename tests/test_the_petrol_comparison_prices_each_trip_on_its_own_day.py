@@ -107,3 +107,12 @@ def test_a_sync_stores_the_list_and_its_result_and_never_raises():
     res = ice_compare.csu_sync(get, put, None, fetch=broken)
     assert not res["ok"] and "offline" in res["error"]
     assert ice_compare.fuel_prices(get) == [("2026-12-07", 37.59), ("2026-12-14", 37.78)]   # untouched
+
+
+def test_the_sync_time_is_in_mates_own_zone(monkeypatch):
+    from datetime import datetime as _dt
+    from zoneinfo import ZoneInfo
+    monkeypatch.delenv("TZ", raising=False)
+    store = {"timezone": "Europe/Prague"}
+    res = ice_compare.csu_sync(lambda k, d="": store.get(k, d), store.__setitem__, None, fetch=lambda: _CSU)
+    assert _dt.fromisoformat(res["at"]).utcoffset() == _dt.now(ZoneInfo("Europe/Prague")).utcoffset()
