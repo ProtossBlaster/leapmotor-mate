@@ -1,5 +1,6 @@
 """While a charge runs, the Charges page carries its chart among the cards at its top: the chart a
-finished charge gets under its card, live, with the time the charge began and its SoC so far. The
+finished charge gets under its card, live, with the time the charge began, how long it has run and
+when the car says it ends, and its SoC and energy so far. The
 card is there only for a charge in progress,
 and only once it has two readings to draw; a finished charge leaves the panel empty, and its chart is
 where it always was, under the card. The wallbox's line is drawn while the charge runs when the charge
@@ -72,6 +73,10 @@ def test_the_page_draws_the_charge_in_progress(car):
     assert "LIVE" in live and "Charging data" in live
     assert PLUGGED_IN.strftime("%H:%M") in live and "77.1%" in live and "77.5%" in live and "+0.4%" in live, \
         "when it began, the SoC it began from, the SoC now and the gain so far"
+    kwh = 0.4 / 100 * db_reader.get_battery_capacity_kwh()
+    assert "⏱ 2 min" in live and f"+{kwh:.1f} kWh" in live, "how long it has run and the energy it gained so far"
+    ends = (PLUGGED_IN + dt.timedelta(minutes=2 + 196)).strftime("%H:%M")
+    assert re.search(rf"Est\. end (\S+ \S+ )?{ends}<", live), "when the car says it ends, as the charging status panel says it"
 
 
 def test_the_chart_says_its_readings_in_a_line_as_a_finished_charge_does(car):
@@ -118,7 +123,25 @@ def test_readings_that_stopped_coming_take_live_down_too(car):
     card = TestClient(main.app).get("/api/charging-chart").text.split("<script>")[0]
     assert 'id="pc-9"' in card and "LIVE" not in card
     assert re.search(r"2\dm ago</span>", card), "the age of the last reading where LIVE was"
+    assert "⏱ 2 min" in card, "the time it has run counts to the last reading, not to now"
     assert "reaching the cloud" not in card, "nothing says the car lost the cloud: nobody knows why the rows stopped"
+
+
+def _card():
+    return TestClient(main.app).get("/api/charging-chart").text.split("<script>")[0]
+
+
+def test_the_card_rounds_as_the_finished_charge_will(car):
+    """The row a closing charge writes keeps 3 decimals of kWh and 1 of a minute, and the card rounds as it does:
+    52 → 59 % of 65 kWh is 4.55 kWh, 42 min 31 s is 42.5 min, so +4.5 kWh and 42 min, not 4.6 and 43."""
+    car.polls(2)
+    last = car.db.execute("SELECT id, recorded_at FROM positions ORDER BY id DESC LIMIT 1").fetchone()
+    car.db.execute("UPDATE positions SET soc = 59 WHERE id = ?", (last[0],))
+    began = dt.datetime.fromisoformat(last[1]) - dt.timedelta(minutes=42, seconds=31)
+    car.db.execute("UPDATE charges SET started_at = ?, start_soc = 52 WHERE id = 9", (began.isoformat(),))
+    car.db.commit()
+    card = _card()
+    assert "⏱ 42 min" in card and "+4.5 kWh" in card
 
 
 def test_a_finished_charge_leaves_the_panel_empty(car):

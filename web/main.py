@@ -5645,14 +5645,22 @@ def _charging_chart() -> dict | None:
     if len(curve["power"]) < 2:
         return None
     socs = [s for s in curve["soc"] if s is not None]
+    soc_now = socs[-1] if socs else None
+    # So far, as a finished charge's card gives them: up to the last reading, at the precision its row stores
+    # (finalize_charge). In UTC, as two local times of one zone subtract as wall-clock times.
+    elapsed = db_reader._utc(curve["times"][-1]) - db_reader._utc(ch["started_at"])
+    battery_kwh = None
+    if soc_now is not None and ch["start_soc"] is not None:
+        battery_kwh = round(max(db_reader.soc_kwh(soc_now - ch["start_soc"]), 0), 3)
     # At home while it runs: a type set at its start (a place recognised by GPS, or the
     # always-at-home setting) decides; untyped, the wallbox delivering power to the plugged-in car does.
     if ch["location_type"]:
         home = ch["location_type"] == "HOME"
     else:
         home = bool(status.get("plug_connected")) and (ha_client.get_live().get("power_kw") or 0) > 0
-    return dict(ch, cid=ch["id"], soc_now=socs[-1] if socs else None, wb_power=_wallbox_overlay(curve, home),
-                facts=_charge_facts(curve), **_live_age(status), **curve)
+    return dict(ch, cid=ch["id"], soc_now=soc_now, wb_power=_wallbox_overlay(curve, home),
+                facts=_charge_facts(curve), elapsed_min=round(elapsed.total_seconds() / 60, 1), battery_kwh=battery_kwh,
+                finish=_charge_finish(status), **_live_age(status), **curve)
 
 
 def _live_age(status: dict) -> dict:
