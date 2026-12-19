@@ -1557,9 +1557,8 @@ def battery_preheat_off():return _session.execute(lambda api, vin: api.battery_p
 def open_sunshade():     return _session.execute(lambda api, vin: api.open_sunshade(vin))
 def close_sunshade():    return _session.execute(lambda api, vin: api.close_sunshade(vin))
 def set_sunshade(pct):
-    """Move the shade to a percent, in the tenths cmd 240 takes (open = 10, closed = 0). Middle
-    positions are untested on-car; the car's own 1724 reading shows what it really did."""
-    try: value = max(0, min(10, round(int(pct) / 10)))
+    """Open (from 50 %) or close the shade: cmd 240's contract accepts only 0 or 10."""
+    try: value = 10 if int(pct) >= 50 else 0
     except (TypeError, ValueError): value = 0
     return _session.execute(lambda api, vin: api.control_sunshade(vin, value=value))
 # Charge-port cable unlock (right 192; promised on mate#19). Exposed on the Charges page

@@ -190,8 +190,9 @@ _EXPECT = {
 }
 # Commands that take a position in percent. Windows snap to the stops the car actuates (the B10
 # only 0/20/50/100 — see main._WINDOWS_STOPS); the sunshade takes tenths (cmd 240, value 0–10), so
-# its percent is rounded to 10 %. The B10 cannot report a window's position, only open/closed;
-# the shade reports its opening in percent, which is what tells whether a middle position was taken.
+# the shade only closed or fully open: cmd 240's contract accepts value 0 or 10, nothing between
+# (command_contracts.py), so its percent snaps to 0/100 — from 50 % up it opens. The B10 cannot report
+# a window's position, only open/closed; the shade reports its opening in percent.
 PERCENT_COMMANDS = ("windows", "sunshade")
 
 
@@ -200,7 +201,7 @@ def snap_percent(name: str, pct: float, window_stops=None) -> int:
     if name == "windows":
         stops = window_stops or list(range(0, 101))
         return min(stops, key=lambda s: (abs(s - pct), s))
-    return int(round(pct / 10.0)) * 10
+    return 100 if pct >= 50 else 0
 
 
 VERIFY_TIMEOUT_S = 75
@@ -288,9 +289,10 @@ def tool_send_command(args, env):
                        "with the same name (and level/percent) and this confirmation_code."}
         if asked is not None:
             out.update(percent_asked=asked, percent_sent=level)
-            if name == "sunshade" and 0 < level < 100:
-                out["warning"] = ("Middle shade positions are untested on this car; the car's own "
-                                  "reading after sending will show the position it really took.")
+            if name == "sunshade" and asked not in (0, 100):
+                out["note_position"] = "The shade only closes or opens fully (from 50 % it opens)."
+            elif name == "windows" and asked != level:
+                out["note_position"] = f"The car only does these window positions: {stops}."
         return out
     entry = _pending.pop(code, None)
     if not entry or entry[0] != what or entry[1] < now:
@@ -327,7 +329,7 @@ TOOLS = {
                      "returns a confirmation code, the second sends it and then waits up to 75 s for the "
                      "car's next reading to confirm it was carried out). Seat heat/vent commands "
                      "(seat_heat_driver, seat_vent_passenger, …) take a level 0–3; windows and sunshade take a "
-                     "percent (windows snap to the stops the car can do). Only with the user's "
+                     "percent (windows snap to the stops the car can do; the shade only closes or opens fully). Only with the user's "
                      "explicit consent.", {"name": "command name", "level": "0-3 for seat heat/vent",
                                             "percent": "0-100 for windows / sunshade",
                                             "confirmation_code": "from the first call",

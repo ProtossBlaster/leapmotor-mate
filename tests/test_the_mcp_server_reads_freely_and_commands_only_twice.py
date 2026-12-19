@@ -157,7 +157,9 @@ def test_positions_snap_to_what_the_car_can_do():
     first, _ = _call(env, "send_command", {"name": "windows", "percent": 56})
     assert first["percent_sent"] == 50
     first, _ = _call(env, "send_command", {"name": "sunshade", "percent": 33.3})
-    assert first["percent_sent"] == 30 and "warning" in first
+    assert first["percent_sent"] == 0 and "note_position" in first      # the shade: closed or open only
+    first, _ = _call(env, "send_command", {"name": "sunshade", "percent": 60})
+    assert first["percent_sent"] == 100
     assert mcp_server.snap_percent("windows", 10, [0, 20, 50, 100]) == 0     # a tie goes to the lower
     assert mcp_server.snap_percent("sunshade", 100) == 100
 
