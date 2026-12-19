@@ -1535,6 +1535,11 @@ def battery_preheat():   return _session.execute(lambda api, vin: api.battery_pr
 def battery_preheat_off():return _session.execute(lambda api, vin: api.battery_preheat_off(vin))
 def open_sunshade():     return _session.execute(lambda api, vin: api.open_sunshade(vin))
 def close_sunshade():    return _session.execute(lambda api, vin: api.close_sunshade(vin))
+def set_sunshade(pct):
+    """Open (from 50 %) or close the shade: cmd 240's contract accepts only 0 or 10."""
+    try: value = 10 if int(pct) >= 50 else 0
+    except (TypeError, ValueError): value = 0
+    return _session.execute(lambda api, vin: api.control_sunshade(vin, value=value))
 # Charge-port cable unlock (right 192; promised on mate#19). Exposed on the Charges page
 # (charge-limit card) and over MQTT. Confirmed actuating on a real B10 (2026-06-08).
 def unlock_charger():    return _session.execute(lambda api, vin: api.unlock_charger(vin))

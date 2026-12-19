@@ -306,5 +306,13 @@ function winsSet(i, el) {
   // being the line after the `if`.
   if (WINS_STOPS[i] > 0) { mateConfirm(WINS_CONFIRM, send, revert); } else { send(); }
 }
+// Sunshade to a percent (cars whose shade movement is timed — see web/sunshade_timing.py). The move
+// runs on the server for 10–40 s; the grid's refresh then shows where the car reports it stopped.
+function shadeLbl(v) { var l = document.getElementById('shade-pct'); if (l) l.textContent = v + '%'; }
+function shadeSet(v, el) {
+  if (sending || isBusy()) { el.value = el.defaultValue; shadeLbl(el.value); return; }
+  var r = document.getElementById('shade-res'); if (r) r.textContent = '⏳';
+  htmx.ajax('POST', 'api/sunshade', {source: el, values: {pct: v}, target: '#shade-res', swap: 'innerHTML'});
+}
 </script>
 {% endblock %}
