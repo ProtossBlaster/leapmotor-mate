@@ -1948,14 +1948,18 @@ async def ice_month():
     """The Overview's one line: this month against a petrol car. Empty when the comparison is off,
     and fetched after the page so pricing the month's trips never slows the Overview down."""
     import ice_compare
-    from datetime import datetime as _dt
+    from datetime import datetime as _dt, timedelta
     if not ice_compare.enabled(db_reader.get_setting):
         return HTMLResponse("")
     t = i18n.get_t(db_reader.get_language())
-    first = _dt.now().strftime("%Y-%m-01")
+    # This month in Mate's own zone (the desktop app's process clock is UTC): read from a day
+    # before its first, then keep the trips whose local start falls in it.
+    month_key = ice_compare.local_now(db_reader.get_setting).strftime("%Y-%m")
+    first = (_dt.fromisoformat(month_key + "-01") - timedelta(days=1)).strftime("%Y-%m-%d")
 
     def month():
         trips = db_reader._localized_trips(db_reader.get_trips(limit=100_000, since=first))
+        trips = [t for t in trips if t.get("_dt") is not None and t["_dt"].strftime("%Y-%m") == month_key]
         return ice_compare.compare(trips, db_reader.get_setting)
 
     res = await run_in_threadpool(month)
