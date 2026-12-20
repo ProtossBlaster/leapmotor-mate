@@ -1684,7 +1684,11 @@
     "mcp_no_token": "Activez le serveur et enregistrez pour créer un jeton.",
     "mcp_claude_code": "Ajouter à Claude Code",
     "mcp_new_token": "Nouveau jeton",
-    "mcp_new_token_confirm": "Créer un nouveau jeton ? Les assistants qui utilisent l'ancien cessent de fonctionner jusqu'à ce que vous leur donniez le nouveau."
+    "mcp_new_token_confirm": "Créer un nouveau jeton ? Les assistants qui utilisent l'ancien cessent de fonctionner jusqu'à ce que vous leur donniez le nouveau.",
+    "mcp_risky": "Autoriser aussi le déverrouillage et l'ouverture (serrures, coffre, vitres, câble de charge)",
+    "mcp_risky_hint": "Via MCP, l'assistant lit lui-même le code de confirmation : le vrai contrôle est la demande d'autorisation de votre client (Claude). Laissez désactivé si inutile.",
+    "token_shown_once": "Le jeton n'est affiché que maintenant. Mate n'en garde que l'empreinte : copiez-le tout de suite.",
+    "token_is_set": "Un jeton est défini (Mate n'en connaît que l'empreinte). Si vous ne l'avez pas, créez-en un nouveau."
   },
   "months": {
     "full": [

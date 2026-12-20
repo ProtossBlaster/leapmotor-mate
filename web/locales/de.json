@@ -1684,7 +1684,11 @@
     "mcp_no_token": "Server aktivieren und speichern, um ein Token zu erzeugen.",
     "mcp_claude_code": "Zu Claude Code hinzufügen",
     "mcp_new_token": "Neues Token",
-    "mcp_new_token_confirm": "Neues Token erzeugen? Assistenten mit dem alten funktionieren erst wieder mit dem neuen."
+    "mcp_new_token_confirm": "Neues Token erzeugen? Assistenten mit dem alten funktionieren erst wieder mit dem neuen.",
+    "mcp_risky": "Auch Entriegeln und Öffnen erlauben (Schlösser, Kofferraum, Fenster, Ladekabel)",
+    "mcp_risky_hint": "Über MCP liest der Assistent den Bestätigungscode selbst; die eigentliche Kontrolle ist die Werkzeug-Freigabe Ihres Clients (Claude). Ausgeschaltet lassen, wenn nicht nötig.",
+    "token_shown_once": "Der Token wird nur jetzt angezeigt. Mate speichert nur seinen Fingerabdruck – jetzt kopieren.",
+    "token_is_set": "Ein Token ist gesetzt (Mate kennt nur seinen Fingerabdruck). Nicht gespeichert? Neuen erstellen."
   },
   "months": {
     "full": [

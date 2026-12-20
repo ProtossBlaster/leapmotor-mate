@@ -1684,7 +1684,11 @@
     "mcp_no_token": "Uključite poslužitelj i spremite za izradu tokena.",
     "mcp_claude_code": "Dodaj u Claude Code",
     "mcp_new_token": "Novi token",
-    "mcp_new_token_confirm": "Izraditi novi token? Asistenti sa starim prestaju raditi dok im ne date novi."
+    "mcp_new_token_confirm": "Izraditi novi token? Asistenti sa starim prestaju raditi dok im ne date novi.",
+    "mcp_risky": "Dopusti i otključavanje i otvaranje (brave, prtljažnik, prozori, kabel za punjenje)",
+    "mcp_risky_hint": "Preko MCP-a asistent sam čita potvrdni kod, pa je stvarna provjera samo upit vašeg klijenta (Claude) za dopuštenje alata. Ostavite isključeno ako ne treba.",
+    "token_shown_once": "Token se prikazuje samo sada. Mate čuva samo njegov otisak, pa ga odmah kopirajte.",
+    "token_is_set": "Token je postavljen (Mate zna samo njegov otisak). Ako ga nemate spremljenog, napravite novi."
   },
   "months": {
     "full": [

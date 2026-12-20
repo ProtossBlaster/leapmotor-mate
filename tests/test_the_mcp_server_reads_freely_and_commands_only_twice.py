@@ -153,7 +153,7 @@ def test_a_seat_level_is_sent_and_bound_to_its_code():
 
 
 def test_positions_snap_to_what_the_car_can_do():
-    env = _env({"mcp_commands_enabled": "1"}, [])
+    env = {**_env({"mcp_commands_enabled": "1"}, []), "risky_allowed": True}
     first, _ = _call(env, "send_command", {"name": "windows", "percent": 56})
     assert first["percent_sent"] == 50
     first, _ = _call(env, "send_command", {"name": "sunshade", "percent": 33.3})
@@ -201,3 +201,65 @@ def test_the_shade_counts_as_moved_near_the_asked_position():
 def test_a_timed_shade_keeps_its_percent():
     assert mcp_server.snap_percent("sunshade", 33.3, shade_timed=True) == 35
     assert mcp_server.snap_percent("sunshade", 33.3, shade_timed=False) == 0
+
+
+# ── Security fixes (review, 20. 12. 2026) ─────────────────────────────────────────────────────────
+
+def test_opening_the_car_needs_its_own_switch_on_mcp():
+    sent = []
+    env = _env({"mcp_commands_enabled": "1"}, sent)
+    env["available_commands"] = lambda: ["lock", "unlock", "windows", "unlock_charger"]
+    for name, args in (("unlock", {}), ("unlock_charger", {}), ("windows", {"percent": 50})):
+        out, err = _call(env, "send_command", {"name": name, **args})
+        assert err and "confirmation_code" not in out, name
+    out, err = _call(env, "send_command", {"name": "windows", "percent": 0})    # closing is not opening
+    assert not err and out["confirmation_code"]
+    env["risky_allowed"] = True
+    out, err = _call(env, "send_command", {"name": "unlock"})
+    assert not err and out["confirmation_code"] and not sent
+
+
+def test_a_command_the_car_already_shows_is_not_sent():
+    """The command endpoint toggles: "A/C on" sent to a car whose A/C is on would switch it off."""
+    sent = []
+    env = _env({"mcp_commands_enabled": "1"}, sent)
+    env["read_state"] = lambda: (1000.0, {"is_locked": True}, {})
+    out, err = _call(env, "send_command", {"name": "lock"})
+    assert out.get("already") and "confirmation_code" not in out and not sent
+
+
+def test_only_a_hash_of_the_token_is_kept():
+    store = {"mcp_token": "plain"}
+    get, put = (lambda k, d="": store.get(k, d)), store.__setitem__
+    assert mcp_server.authorized("Bearer plain", get, put)
+    assert store["mcp_token"] == "" and store["mcp_token_hash"] == mcp_server.token_hash("plain")
+    assert mcp_server.authorized("Bearer plain", get, put)
+    assert not mcp_server.authorized("Bearer other", get, put)
+
+
+def test_a_bad_params_value_is_a_jsonrpc_error_not_a_crash():
+    r = mcp_server.handle({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": [1]},
+                          _env({}, []), "test")
+    assert r["error"]["code"] == -32602
+
+
+def test_a_shade_near_but_not_at_the_target_is_still_moved():
+    env = _env({"mcp_commands_enabled": "1"}, [])
+    env.update(shade_timed=True, read_state=lambda: (1000.0, {"sunshade_pct": 65, "windows_open": 1}, {}))
+    out, _ = _call(env, "send_command", {"name": "sunshade", "percent": 50})
+    assert out.get("confirmation_code") and not out.get("already")
+    env["risky_allowed"] = True
+    out, _ = _call(env, "send_command", {"name": "windows", "percent": 50})
+    assert out.get("confirmation_code")
+    env["read_state"] = lambda: (1000.0, {"sunshade_pct": 50}, {})
+    out, _ = _call(env, "send_command", {"name": "sunshade", "percent": 50})
+    assert out.get("already")
+
+
+def test_a_timed_shade_answers_at_once_and_moves_in_the_background():
+    env = _env({"mcp_commands_enabled": "1"}, [])
+    env.update(shade_timed=True, read_state=lambda: (1000.0, {"sunshade_pct": 0}, {}),
+               run_command=lambda n, lvl=None: {"ok": True, "moved": True, "background": True, "target": lvl})
+    code = _call(env, "send_command", {"name": "sunshade", "percent": 40})[0]["confirmation_code"]
+    out, err = _call(env, "send_command", {"name": "sunshade", "percent": 40, "confirmation_code": code})
+    assert not err and out["sent"] and out["moving"] and out["verified"] is None

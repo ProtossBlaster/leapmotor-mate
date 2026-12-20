@@ -1684,7 +1684,11 @@
     "mcp_no_token": "Zapněte server a uložte, vytvoří se token.",
     "mcp_claude_code": "Přidání do Claude Code",
     "mcp_new_token": "Nový token",
-    "mcp_new_token_confirm": "Vytvořit nový token? Asistenti se starým přestanou fungovat, dokud jim nedáte nový."
+    "mcp_new_token_confirm": "Vytvořit nový token? Asistenti se starým přestanou fungovat, dokud jim nedáte nový.",
+    "mcp_risky": "Povolit i odemknutí a otevírání (zámky, kufr, okna, kabel)",
+    "mcp_risky_hint": "Na MCP si asistent kód k potvrzení přečte sám, takže skutečnou kontrolou je jen dotaz vašeho klienta (Claude) na povolení nástroje. Nechte vypnuté, pokud to nepotřebujete.",
+    "token_shown_once": "Token se zobrazí jen teď. Mate si ukládá jen jeho otisk, takže si ho hned zkopírujte.",
+    "token_is_set": "Token je nastavený (Mate zná jen jeho otisk). Pokud ho nemáte uložený, vytvořte nový."
   },
   "months": {
     "full": [

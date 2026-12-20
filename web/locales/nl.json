@@ -1684,7 +1684,11 @@
     "mcp_no_token": "Zet de server aan en sla op om een token te maken.",
     "mcp_claude_code": "Toevoegen aan Claude Code",
     "mcp_new_token": "Nieuw token",
-    "mcp_new_token_confirm": "Nieuw token maken? Assistenten met het oude werken niet meer tot ze het nieuwe krijgen."
+    "mcp_new_token_confirm": "Nieuw token maken? Assistenten met het oude werken niet meer tot ze het nieuwe krijgen.",
+    "mcp_risky": "Ook ontgrendelen en openen toestaan (sloten, kofferbak, ramen, laadkabel)",
+    "mcp_risky_hint": "Via MCP leest de assistent de bevestigingscode zelf; de echte controle is de toestemmingsvraag van je client (Claude). Laat uit tenzij nodig.",
+    "token_shown_once": "Het token wordt alleen nu getoond. Mate bewaart alleen de vingerafdruk, kopieer het nu.",
+    "token_is_set": "Er is een token ingesteld (Mate kent alleen de vingerafdruk). Niet bewaard? Maak een nieuw."
   },
   "months": {
     "full": [

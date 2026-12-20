@@ -1684,7 +1684,11 @@
     "mcp_no_token": "Ative o servidor e guarde para criar um token.",
     "mcp_claude_code": "Adicionar ao Claude Code",
     "mcp_new_token": "Novo token",
-    "mcp_new_token_confirm": "Criar um novo token? Os assistentes com o antigo deixam de funcionar até receberem o novo."
+    "mcp_new_token_confirm": "Criar um novo token? Os assistentes com o antigo deixam de funcionar até receberem o novo.",
+    "mcp_risky": "Permitir também desbloquear e abrir (fechaduras, bagageira, vidros, cabo de carga)",
+    "mcp_risky_hint": "Via MCP o assistente lê sozinho o código de confirmação; o verdadeiro controlo é o pedido de permissão do seu cliente (Claude). Deixe desligado se não precisar.",
+    "token_shown_once": "O token só é mostrado agora. O Mate guarda apenas a impressão dele: copie-o já.",
+    "token_is_set": "Há um token definido (o Mate só conhece a impressão). Se não o guardou, crie um novo."
   },
   "months": {
     "full": [

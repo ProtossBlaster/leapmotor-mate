@@ -1684,7 +1684,11 @@
     "mcp_no_token": "Turn the server on and save to create a token.",
     "mcp_claude_code": "Add to Claude Code",
     "mcp_new_token": "New token",
-    "mcp_new_token_confirm": "Create a new token? Assistants using the old one stop working until you give them the new one."
+    "mcp_new_token_confirm": "Create a new token? Assistants using the old one stop working until you give them the new one.",
+    "mcp_risky": "Also allow unlocking and opening (locks, trunk, windows, charging cable)",
+    "mcp_risky_hint": "On MCP the assistant reads the confirmation code itself, so the real check is your client's (Claude's) tool-permission prompt. Leave this off unless you need it.",
+    "token_shown_once": "The token is shown only now. Mate keeps only its fingerprint, so copy it now.",
+    "token_is_set": "A token is set (Mate keeps only its fingerprint). If you don't have it saved, make a new one."
   },
   "months": {
     "full": [

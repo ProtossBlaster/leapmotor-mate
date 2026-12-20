@@ -1106,6 +1106,11 @@
                  {% if settings.get('mcp_commands_enabled') == '1' %}checked{% endif %}>
           <span>{{ t('mcp_commands') }}<span class="block text-[11px] text-slate-500">{{ t('mcp_commands_hint') }}</span></span>
         </label>
+        <label class="flex items-start gap-2 text-sm text-slate-200 cursor-pointer">
+          <input type="checkbox" name="mcp_risky_commands" value="1" class="accent-brand mt-0.5"
+                 {% if settings.get('mcp_risky_commands') == '1' %}checked{% endif %}>
+          <span>{{ t('mcp_risky') }}<span class="block text-[11px] text-slate-500">{{ t('mcp_risky_hint') }}</span></span>
+        </label>
         <div class="flex items-center justify-between gap-3">
           <div id="mcp-feedback" class="text-xs"></div>
           <button type="submit" class="bg-brand text-white text-sm font-semibold rounded-lg px-4 py-2 flex-shrink-0">
