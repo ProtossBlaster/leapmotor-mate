@@ -263,3 +263,94 @@ def test_a_timed_shade_answers_at_once_and_moves_in_the_background():
     code = _call(env, "send_command", {"name": "sunshade", "percent": 40})[0]["confirmation_code"]
     out, err = _call(env, "send_command", {"name": "sunshade", "percent": 40, "confirmation_code": code})
     assert not err and out["sent"] and out["moving"] and out["verified"] is None
+
+
+def test_the_charge_limit_is_a_percent_from_50_to_100_checked_on_the_car():
+    sent = []
+    env = _env({"mcp_commands_enabled": "1"}, sent)
+    env["available_commands"] = lambda: ["charge_limit"]
+    env["read_state"] = lambda: (1000.0, {}, {"charge_limit": 90})
+    for bad in (40, 101, None):
+        out, err = _call(env, "send_command", {"name": "charge_limit", "percent": bad})
+        assert err, bad
+    out, _ = _call(env, "send_command", {"name": "charge_limit", "percent": 90})
+    assert out.get("already")                               # the car already stops at 90
+    code = _call(env, "send_command", {"name": "charge_limit", "percent": 80})[0]["confirmation_code"]
+    out, err = _call(env, "send_command", {"name": "charge_limit", "percent": 80, "confirmation_code": code,
+                                           "wait_for_car": False})
+    assert not err and sent == [("charge_limit", 80)]
+    checks = mcp_server.expectation("charge_limit", 80)
+    assert checks[0][2](80) and not checks[0][2](90) and not checks[0][2](None)
+
+
+# ── Climate, navigation, preparation, schedules, wallbox ──────────────────────────────────────────
+
+def _ext_env(sent, **extra):
+    env = _env({"mcp_commands_enabled": "1"}, sent)
+    env["available_commands"] = lambda: list(mcp_server.EXT_ROUTES)
+    env.update(extra)
+    return env
+
+
+def _send(env, args):
+    first, err = _call(env, "send_command", args)
+    if err or "confirmation_code" not in first:
+        return first, err
+    return _call(env, "send_command", {**args, "confirmation_code": first["confirmation_code"],
+                                       "wait_for_car": False})
+
+
+def test_each_new_command_is_normalised_into_its_pages_form():
+    sent = []
+    env = _ext_env(sent, geocode=lambda a: {"lat": 50.1, "lon": 14.4, "label": "Václavské náměstí, Praha"})
+    _send(env, {"name": "climate_temp", "temperature": 22.4})
+    _send(env, {"name": "fan_level", "level": 3})
+    _send(env, {"name": "recirculation", "on": False})
+    _send(env, {"name": "navigate_to", "address": "Václavák"})
+    _send(env, {"name": "prepare_car_now", "preset": "heat", "temperature": 23, "seat_heat": "both",
+                "steering": True})
+    _send(env, {"name": "prepare_car_off"})
+    _send(env, {"name": "charge_schedule", "start_time": "1:00", "end_time": "6:00", "percent": 80,
+                "days": "weekdays"})
+    _send(env, {"name": "climate_schedule", "preset": "heat", "start_time": "7:15", "days": "mon,sun"})
+    _send(env, {"name": "prepare_car_schedule", "start_time": "06:45", "preset": "defrost", "days": "sat"})
+    _send(env, {"name": "delete_prepare_schedule", "set_id": "abc"})
+    _send(env, {"name": "wallbox_current", "amps": 16})
+    got = dict(sent)
+    assert got["climate_temp"] == {"temp": "22"} and got["fan_level"] == {"level": "3"}
+    assert got["recirculation"] == {"on": "0"}
+    assert got["navigate_to"]["address"] == "Václavské náměstí, Praha" and got["navigate_to"]["lat"] == "50.1"
+    assert got["prepare_car_now"] == {"ac_mode": "heat", "ac_temperature": "23", "seat_driver": "heat",
+                                      "seat_copilot": "heat", "steering": "1"}
+    assert got["prepare_car_off"] == {}
+    assert got["charge_schedule"] == {"enabled": "1", "soc_limit": "80", "start_time": "01:00",
+                                      "end_time": "06:00", "days": ["0", "1", "2", "3", "4"]}
+    assert got["climate_schedule"]["days"] == ["1", "0"] and got["climate_schedule"]["start_time"] == "07:15"
+    assert got["prepare_car_schedule"] == {"ac_mode": "defrost", "start_time": "06:45", "days": ["6"]}
+    assert got["delete_prepare_schedule"] == {"set_id": "abc"}
+    assert got["wallbox_current"] == {"max_current": "16"}
+
+
+def test_bad_arguments_are_refused_before_a_code_is_given():
+    env = _ext_env([], geocode=lambda a: None)
+    for args in ({"name": "climate_temp", "temperature": 40}, {"name": "fan_level", "level": 0},
+                 {"name": "recirculation"}, {"name": "navigate_to", "address": "nowhere"},
+                 {"name": "prepare_car_now"}, {"name": "charge_schedule", "start_time": "25:00", "end_time": "6:00"},
+                 {"name": "climate_schedule", "start_time": "7:00", "days": "someday"},
+                 {"name": "wallbox_current", "amps": 64}):
+        out, err = _call(env, "send_command", args)
+        assert err and "confirmation_code" not in out, args
+
+
+def test_a_code_binds_the_exact_arguments():
+    sent = []
+    env = _ext_env(sent)
+    code = _call(env, "send_command", {"name": "climate_temp", "temperature": 22})[0]["confirmation_code"]
+    out, err = _call(env, "send_command", {"name": "climate_temp", "temperature": 32, "confirmation_code": code})
+    assert err and not sent
+
+
+def test_the_schedules_are_readable():
+    env = _ext_env([], read_schedules=lambda: {"charge": {"chargeEnable": "1"}, "climate": [], "prepare_car": []})
+    out, err = _call(env, "schedules")
+    assert not err and out["charge"] == {"chargeEnable": "1"}

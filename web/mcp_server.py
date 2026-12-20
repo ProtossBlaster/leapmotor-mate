@@ -218,6 +218,12 @@ def tool_cloud_history(args, env):
     return state
 
 
+def tool_schedules(args, env):
+    if "read_schedules" not in env:
+        return {"error": "Schedules are not available here."}
+    return env["read_schedules"]()
+
+
 def tool_app_messages(args, env):
     msgs = env["command_client"].get_messages(page_size=_limit(args, 20, 100))
     if msgs is None:
@@ -274,6 +280,198 @@ _EXPECT = {
 # a window's position, only open/closed; the shade reports its opening in percent.
 PERCENT_COMMANDS = ("windows", "sunshade")
 
+# Climate, navigation, preparation, schedules and the wallbox: each takes its own arguments, is
+# normalised here into the form the matching Mate endpoint takes (EXT_ROUTES), and the normalised
+# form is what the confirmation code is bound to — so a yes to "22 °C" never sends 32.
+EXT_ROUTES = {
+    "climate_temp": "/api/climate-temp", "fan_level": "/api/climate-fan",
+    "recirculation": "/api/climate-recirc", "navigate_to": "/api/nav/send",
+    "prepare_car_now": "/api/prepare-car/now", "prepare_car_off": "/api/prepare-car/off",
+    "charge_schedule": "/api/charge-schedule", "climate_schedule": "/api/climate-schedule",
+    "prepare_car_schedule": "/api/prepare-car/schedule",
+    "delete_prepare_schedule": "/api/prepare-car/schedule/delete",
+    "wallbox_current": None,                      # through Home Assistant, in-process
+}
+PRESETS = ("cool", "heat", "vent", "defrost")
+_DAY_NAMES = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def _flag(v, default=None):
+    if v is None or v == "":
+        return default
+    if isinstance(v, bool):
+        return v
+    return str(v).strip().lower() in ("1", "true", "on", "yes", "ano")
+
+
+def _hhmm(v) -> str | None:
+    import re
+    m = re.match(r"^\s*(\d{1,2})[:.](\d{2})\s*$", str(v or ""))
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        return None
+    return f"{int(m.group(1)):02d}:{m.group(2)}"
+
+
+def _days(v) -> list[str] | None:
+    """Day names Monday-first ("mon".."sun"); "daily", "weekdays", "weekend" or a comma list.
+    None when a name is not understood; [] when none were given."""
+    if v is None or v == "":
+        return []
+    if isinstance(v, (list, tuple)):
+        words = [str(x).strip().lower()[:3] for x in v]
+    else:
+        s = str(v).strip().lower()
+        if s in ("daily", "every day", "all"):
+            return list(_DAY_NAMES)
+        if s in ("weekdays", "workdays"):
+            return list(_DAY_NAMES[:5])
+        if s in ("weekend", "weekends"):
+            return list(_DAY_NAMES[5:])
+        words = [w.strip()[:3] for w in s.replace(";", ",").split(",") if w.strip()]
+    if any(w not in _DAY_NAMES for w in words):
+        return None
+    return [d for d in _DAY_NAMES if d in words]
+
+
+def _mon_first(days):                 # charge schedule: 0 = Monday
+    return [str(_DAY_NAMES.index(d)) for d in days]
+
+
+def _sun_first(days):                 # climate and preparation schedules: 0 = Sunday
+    return [str((_DAY_NAMES.index(d) + 1) % 7) for d in days]
+
+
+def _bundle_form(args) -> tuple[dict | None, str | None]:
+    """The preparation fields: preset + temperature, seat heating/ventilation, wheel, mirrors."""
+    form = {}
+    preset = str(args.get("preset") or "").strip().lower()
+    if preset:
+        if preset not in PRESETS:
+            return None, f"preset must be one of {', '.join(PRESETS)}."
+        form["ac_mode"] = preset
+        if preset in ("cool", "heat"):
+            try:
+                t = int(round(float(args.get("temperature") or (22 if preset == "heat" else 20))))
+            except (TypeError, ValueError):
+                return None, "temperature must be a number 18–32."
+            if not 18 <= t <= 32:
+                return None, "temperature must be 18–32 °C."
+            form["ac_temperature"] = str(t)
+    for key, mode in (("seat_heat", "heat"), ("seat_vent", "vent")):
+        who = str(args.get(key) or "").strip().lower()
+        if who in ("", "none", "off"):
+            continue
+        if who not in ("driver", "passenger", "both"):
+            return None, f"{key} must be driver, passenger, both or none."
+        if who in ("driver", "both"):
+            form["seat_driver"] = mode
+        if who in ("passenger", "both"):
+            form["seat_copilot"] = mode
+    if _flag(args.get("steering"), False):
+        form["steering"] = "1"
+    if _flag(args.get("mirror"), False):
+        form["mirror"] = "1"
+    if not form:
+        return None, "Say what to prepare: preset, seat_heat/seat_vent, steering or mirror."
+    return form, None
+
+
+def normalize_ext(name: str, args: dict, env: dict) -> tuple[dict | None, str | None]:
+    """The arguments of an EXT_ROUTES command → the endpoint's form fields (or an error)."""
+    if name == "climate_temp":
+        try:
+            t = int(round(float(args.get("temperature"))))
+        except (TypeError, ValueError):
+            return None, "climate_temp needs temperature 18–32 (°C)."
+        if not 18 <= t <= 32:
+            return None, "The temperature can be 18–32 °C."
+        return {"temp": str(t)}, None
+    if name == "fan_level":
+        try:
+            lvl = int(args.get("level"))
+        except (TypeError, ValueError):
+            return None, "fan_level needs level 1–7."
+        if not 1 <= lvl <= 7:
+            return None, "The fan level can be 1–7."
+        return {"level": str(lvl)}, None
+    if name == "recirculation":
+        on = _flag(args.get("on"))
+        if on is None:
+            return None, "recirculation needs on: true (recirculate) or false (fresh air)."
+        return {"on": "1" if on else "0"}, None
+    if name == "navigate_to":
+        address = str(args.get("address") or "").strip()[:200]
+        if not address:
+            return None, "navigate_to needs an address."
+        found = env["geocode"](address) if "geocode" in env else None
+        if not found:
+            return None, f"Address not found: {address!r}."
+        label = str(found.get("label") or address)
+        return {"lat": str(found["lat"]), "lon": str(found["lon"]), "address": label,
+                "name": label[:30]}, None
+    if name == "prepare_car_now":
+        return _bundle_form(args)
+    if name == "prepare_car_off":
+        return {}, None
+    if name == "charge_schedule":
+        enabled = _flag(args.get("enabled"), True)
+        start, end = _hhmm(args.get("start_time")), _hhmm(args.get("end_time"))
+        if enabled and (not start or not end):
+            return None, "charge_schedule needs start_time and end_time as HH:MM."
+        try:
+            soc = int(round(float(args.get("percent") or 100)))
+        except (TypeError, ValueError):
+            return None, "percent must be 50–100."
+        if not 50 <= soc <= 100:
+            return None, "The charge target can be 50–100 %."
+        days = _days(args.get("days") or "daily")
+        if days is None:
+            return None, "days: mon..sun, comma separated, or daily / weekdays / weekend."
+        return {"enabled": "1" if enabled else "0", "soc_limit": str(soc),
+                "start_time": start or "00:00", "end_time": end or "06:00", "days": _mon_first(days)}, None
+    if name == "climate_schedule":
+        enabled = _flag(args.get("enabled"), True)
+        preset = str(args.get("preset") or "heat").strip().lower()
+        if preset not in PRESETS:
+            return None, f"preset must be one of {', '.join(PRESETS)}."
+        start = _hhmm(args.get("start_time"))
+        if enabled and not start:
+            return None, "climate_schedule needs start_time as HH:MM."
+        try:
+            t = int(round(float(args.get("temperature") or 22)))
+        except (TypeError, ValueError):
+            return None, "temperature must be 18–32."
+        days = _days(args.get("days"))
+        if days is None:
+            return None, "days: mon..sun, comma separated, or daily / weekdays / weekend (none = once)."
+        return {"enabled": "1" if enabled else "0", "preset": preset, "start_time": start or "07:00",
+                "temperature": str(max(18, min(t, 32))), "days": _sun_first(days)}, None
+    if name == "prepare_car_schedule":
+        start = _hhmm(args.get("start_time"))
+        if not start:
+            return None, "prepare_car_schedule needs start_time as HH:MM."
+        days = _days(args.get("days"))
+        if days is None:
+            return None, "days: mon..sun, comma separated, or daily / weekdays / weekend (none = once)."
+        form, err = _bundle_form(args)
+        if err:
+            return None, err
+        return {**form, "start_time": start, "days": _sun_first(days)}, None
+    if name == "delete_prepare_schedule":
+        set_id = str(args.get("set_id") or "").strip()
+        if not set_id:
+            return None, "delete_prepare_schedule needs set_id (from the schedules tool)."
+        return {"set_id": set_id}, None
+    if name == "wallbox_current":
+        try:
+            amps = float(args.get("amps"))
+        except (TypeError, ValueError):
+            return None, "wallbox_current needs amps."
+        if not 6 <= amps <= 32:
+            return None, "The wallbox current can be 6–32 A."
+        return {"max_current": f"{amps:g}"}, None
+    return None, f"Unknown command {name!r}."
+
 
 def snap_percent(name: str, pct: float, window_stops=None, shade_timed=False) -> int:
     pct = max(0.0, min(100.0, float(pct)))
@@ -297,6 +495,19 @@ def expectation(name: str, level=None):
         pct = int(level or 0)
         return [("status", "sunshade_pct",
                  lambda v, p=pct: int(v or 0) == 0 if p == 0 else abs(int(v or 0) - p) <= 15)]
+    if name == "charge_limit":
+        return [("comfort", "charge_limit", lambda v, p=int(level or 0): v is not None and int(v) == p)]
+    if name == "climate_temp" and isinstance(level, dict):
+        t = int(level["temp"])
+        return [("status", "climate_on", lambda v: int(v or 0) == 1),
+                ("status", "climate_target_temp", lambda v, t=t: v is not None and int(float(v)) == t)]
+    if name == "fan_level" and isinstance(level, dict):
+        f = int(level["level"])
+        return [("status", "climate_on", lambda v: int(v or 0) == 1),
+                ("status", "fan_level", lambda v, f=f: v is not None and int(v) == f)]
+    if name == "recirculation" and isinstance(level, dict):
+        on = int(level["on"])
+        return [("status", "recirculation", lambda v, on=on: v is not None and int(v) == on)]
     if name in LEVEL_COMMANDS:
         key, lvl = LEVEL_COMMANDS[name][2], int(level or 0)
         return [("comfort", key, lambda v, lvl=lvl: int(v or 0) == lvl)]
@@ -346,6 +557,17 @@ def tool_send_command(args, env):
             return {"sent": False, "error": "This command needs level 0–3 (0 = off)."}
         if not 0 <= level <= 3:
             return {"sent": False, "error": "level must be 0–3 (0 = off)."}
+    elif name in EXT_ROUTES:
+        level, err = normalize_ext(name, args, env)
+        if err:
+            return {"sent": False, "error": err}
+    elif name == "charge_limit":
+        try:
+            level = int(round(float(args.get("percent"))))
+        except (TypeError, ValueError):
+            return {"sent": False, "error": "charge_limit needs percent 50–100."}
+        if not 50 <= level <= 100:
+            return {"sent": False, "error": "The charge limit can be 50–100 %."}
     elif name in PERCENT_COMMANDS:
         try:
             asked = float(args.get("percent"))
@@ -362,7 +584,8 @@ def tool_send_command(args, env):
     for code, (_, exp) in list(_pending.items()):
         if exp < now:
             _pending.pop(code, None)
-    what = f"{name}:{level}" if level is not None else name
+    what = (f"{name}:{json.dumps(level, sort_keys=True)}" if isinstance(level, dict)
+            else f"{name}:{level}" if level is not None else name)
     code = str(args.get("confirmation_code") or "")
     if not code:
         done = already_done(name, level, env.get("read_state"))
@@ -427,6 +650,9 @@ TOOLS = {
     "battery_health": (tool_battery_health, "Estimated usable capacity / state of health from charges.", {}, True),
     "petrol_comparison": (tool_petrol_comparison, "What the same driving would have cost in a petrol "
                           "car, per month (when switched on in Settings).", {}, True),
+    "schedules": (tool_schedules, "The car's stored schedules: charging window, climate "
+                  "pre-conditioning and one-touch preparations (with the set_id each can be deleted by).",
+                  {}, True),
     "app_messages": (tool_app_messages, "Messages from the official Leapmotor app's inbox "
                      "(read from the Leapmotor cloud).", {"limit": "1-100"}, True),
     "cloud_history": (tool_cloud_history, "How Mate's sync of the Leapmotor cloud's trip and charge "
@@ -437,9 +663,30 @@ TOOLS = {
                      "car's next reading to confirm it was carried out). Seat heat/vent commands "
                      "(seat_heat_driver, seat_vent_passenger, …) take a level 0–3; windows and sunshade take a "
                      "percent (windows snap to the stops the car can do; on a B10 the shade goes to any percent in 5 % "
-                     "steps by timing, within about ±5 %; on other models it only closes or opens fully). Only with the user's "
+                     "steps by timing, within about ±5 %; on other models it only closes or opens fully); charge_limit takes "
+                     "a percent 50–100 (the SoC charging stops at). "
+                     "Also: climate_temp (temperature 18–32 °C; switches the climate on), fan_level (level 1–7), "
+                     "recirculation (on true/false), navigate_to (address: sent to the car's navigation), "
+                     "prepare_car_now / prepare_car_schedule (preset cool|heat|vent|defrost with temperature, "
+                     "seat_heat or seat_vent driver|passenger|both, steering, mirror; the schedule also takes "
+                     "start_time HH:MM and days), prepare_car_off, delete_prepare_schedule (set_id from the "
+                     "schedules tool), charge_schedule (start_time, end_time, percent, days, enabled), "
+                     "climate_schedule (preset, start_time, temperature, days, enabled) and wallbox_current "
+                     "(amps 6–32, through Home Assistant). days: mon..sun comma separated, or daily, "
+                     "weekdays, weekend. Only with the user's "
                      "explicit consent.", {"name": "command name", "level": "0-3 for seat heat/vent",
-                                            "percent": "0-100 for windows / sunshade",
+                                            "percent": "0-100 for windows / sunshade, 50-100 for charge_limit / charge_schedule",
+                                            "temperature": "18-32 °C", "on": "true/false (recirculation)",
+                                            "address": "destination for navigate_to",
+                                            "preset": "cool | heat | vent | defrost",
+                                            "seat_heat": "driver | passenger | both | none",
+                                            "seat_vent": "driver | passenger | both | none",
+                                            "steering": "true to heat the steering wheel",
+                                            "mirror": "true to heat the mirrors",
+                                            "start_time": "HH:MM", "end_time": "HH:MM",
+                                            "days": "mon..sun comma separated, daily, weekdays or weekend",
+                                            "enabled": "false to switch a schedule off",
+                                            "set_id": "a preparation schedule's id", "amps": "6-32 A",
                                             "confirmation_code": "from the first call",
                                             "wait_for_car": "false to skip waiting for confirmation"}, False),
 }
@@ -456,8 +703,8 @@ def tools_list() -> list[dict]:
     for name, (_, desc, params, read_only) in TOOLS.items():
         props = {}
         for p, hint in params.items():
-            kind = ("integer" if p in ("limit", "level") else "number" if p == "percent"
-                    else "boolean" if p == "wait_for_car" else "string")
+            kind = ("integer" if p in ("limit", "level") else "number" if p in ("percent", "temperature", "amps")
+                    else "boolean" if p in ("wait_for_car", "on", "steering", "mirror", "enabled") else "string")
             props[p] = {"type": kind, "description": hint}
         schema = {"type": "object", "properties": props}
         if name == "send_command":

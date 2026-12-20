@@ -6000,7 +6000,38 @@ def _mcp_available_commands() -> list:
     for func in ("heat", "vent"):
         if capability_profile.is_shown(vin, f"seat_{func}_cmd", car_type=ct):
             names += [f"seat_{func}_driver", f"seat_{func}_passenger"]
+    names.append("charge_limit")                    # the Charges page's Set-limit, 50–100 %
+    # Climate settings, navigation, preparation and the schedules — what the Commands, Navigation
+    # and Scheduling pages offer. The fan, temperature and recirculation where the A/C is.
+    if "ac_on" in names:
+        names += ["climate_temp", "fan_level", "recirculation"]
+    names += ["navigate_to", "prepare_car_now", "prepare_car_off", "charge_schedule",
+              "climate_schedule", "prepare_car_schedule", "delete_prepare_schedule"]
+    try:
+        if ha_client.get_max_current_config():          # a wallbox wired up through Home Assistant
+            names.append("wallbox_current")
+    except Exception:  # noqa: BLE001
+        pass
     return names
+
+
+def _mcp_geocode(address: str):
+    """An address → {"lat","lon","label"} with the geocoder the Navigation page uses."""
+    return geocode.geocode(address, "", db_reader.get_setting("geocoder_provider", ""),
+                           db_reader.get_secret("geocoder_key", "") or None)
+
+
+def _mcp_schedules() -> dict:
+    """The car's stored schedules, as the Scheduling page reads them."""
+    out = {}
+    for key, fn in (("charge", command_client.get_charge_schedule),
+                    ("climate", command_client.get_climate_schedule),
+                    ("prepare_car", command_client.get_prepare_car_schedule)):
+        try:
+            out[key] = fn()
+        except Exception as e:  # noqa: BLE001
+            out[key] = {"error": f"unavailable ({type(e).__name__})"}
+    return out
 
 
 def _mcp_read_state():
@@ -6015,6 +6046,8 @@ def _mcp_read_state():
         comfort = json.loads(db_reader.get_setting(f"comfort_state_{((veh or {}).get('vin') or '').lower()}", "") or "{}")
     except ValueError:
         comfort = {}
+    # The limit as the CAR reports it (the poll loop writes it on every change), never Mate's typed one.
+    comfort["charge_limit"] = db_reader.configured_charge_limit((veh or {}).get("vin") or "")
     return read_at, status, comfort
 
 
@@ -6041,6 +6074,13 @@ def _mcp_run_command(name: str, level, port: int) -> dict:
         url, body = f"/api/seat/{func}/{position}", urlencode({"level": level}).encode()
     elif name == "windows":
         url, body = "/api/windows", urlencode({"pct": level}).encode()
+    elif name == "charge_limit":
+        url, body = "/api/charge-limit", urlencode({"percent": int(level)}).encode()
+    elif name == "wallbox_current":
+        ok = bool(ha_client.set_max_current(float(level["max_current"])))
+        return {"ok": ok, "message": "" if ok else "Home Assistant did not accept the value"}
+    elif name in mcp_server.EXT_ROUTES:
+        url, body = mcp_server.EXT_ROUTES[name], urlencode(level or {}, doseq=True).encode()
     elif name == "sunshade":
         import sunshade_timing
         veh, _ = db_reader.get_vehicle()
@@ -6138,6 +6178,7 @@ def _mcp_env(port: int) -> dict:
     commands, risky = get("mcp_commands_enabled", "0") == "1", get("mcp_risky_commands", "0") == "1"
     return {"db_reader": db_reader, "command_client": command_client,
             "commands_enabled": commands, "risky_allowed": risky,
+            "geocode": _mcp_geocode, "read_schedules": _mcp_schedules,
             "available_commands": _mcp_available_commands,
             "run_command": lambda n, lvl=None: _mcp_run_command(n, lvl, port),
             "read_state": _mcp_read_state, "window_stops": _wins_stops,
