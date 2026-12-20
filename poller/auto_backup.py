@@ -156,7 +156,10 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
 
 
 def record(set_setting, result: dict) -> None:
-    set_setting("auto_backup_last_ts", str(time.time()))
+    """The result is always kept for Settings to show; the day counts as done only on success, so a
+    failed run (folder offline, OneDrive holding the file) is tried again an hour later."""
+    if result.get("ok"):
+        set_setting("auto_backup_last_ts", str(time.time()))
     set_setting("auto_backup_last", json.dumps(result, ensure_ascii=False))
 
 

@@ -121,3 +121,12 @@ def test_the_hour_is_mates_own_zone_not_the_process_clock(monkeypatch):
     # backed up at 00:30 Prague = 23:30 UTC the day before: still today in Prague, so not due again
     just_after_midnight = datetime(2026, 12, 20, 0, 30, tzinfo=prague).timestamp()
     assert not auto_backup.is_due(_cfg("x", hour=12), just_after_midnight, noon)
+
+
+def test_a_failed_backup_does_not_mark_the_day_done():
+    """Folder offline or the sync client holding the file: tried again an hour later, not tomorrow."""
+    store = {}
+    auto_backup.record(store.__setitem__, {"ok": False, "error": "WinError 32"})
+    assert "auto_backup_last_ts" not in store and "WinError" in store["auto_backup_last"]
+    auto_backup.record(store.__setitem__, {"ok": True})
+    assert store["auto_backup_last_ts"]
