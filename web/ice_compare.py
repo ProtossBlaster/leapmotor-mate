@@ -113,9 +113,12 @@ def compare(trips: list[dict], get_setting) -> dict:
             continue
         litres = km * l100 / 100
         ice = litres * price_on(prices, dt.date().isoformat())
-        elec = t.get("cost") or 0
+        # The electric side as the other pages count it: the charge price, plus on a range-extender
+        # the petrol it bought (`fuel_cost`). Estimated at the home price only when no charge
+        # priced the trip at all: a free charge or a generator-only drive costs 0, not "unknown".
+        elec = (t.get("cost") or 0) + (t.get("fuel_cost") or 0)
         estimated = 0
-        if not elec:
+        if not elec and not t.get("cost_priced", False):
             elec = _energy(t) * home
             estimated = 1 if elec else 0
         m = months.setdefault(dt.strftime("%Y-%m"), {"key": dt.strftime("%Y-%m"), "_dt": dt, "km": 0.0,
@@ -151,4 +154,38 @@ def trip_ice_cost(trip: dict, get_setting):
     if not prices or not started or km <= 0:
         return None
     l100 = _float(get_setting("ice_l_100km", ""), DEFAULT_L_100KM) or DEFAULT_L_100KM
-    return km * l100 / 100 * price_on(prices, started[:10])
+    return km * l100 / 100 * price_on(prices, local_day(started, get_setting))
+
+
+def _zone(get_setting=None):
+    """Mate's zone: Settings, else TZ; None means the system's own. The web process of the
+    desktop app runs on UTC, so the process clock alone files things under the wrong day."""
+    import os
+    name = (((get_setting("timezone", "") if get_setting else "") or "") or os.environ.get("TZ", "")).strip()
+    if name:
+        try:
+            from zoneinfo import ZoneInfo
+            return ZoneInfo(name)
+        except Exception:  # noqa: BLE001 — an unknown zone falls back
+            pass
+    return None
+
+
+def local_now(get_setting=None):
+    from datetime import datetime
+    zone = _zone(get_setting)
+    return datetime.now(zone) if zone else datetime.now().astimezone()
+
+
+def local_day(utc_iso: str, get_setting=None) -> str:
+    """The local date of a UTC timestamp, in Mate's zone — the day Statistics files the trip under,
+    so a trip just after midnight is priced the same on its own page as in the month table."""
+    from datetime import datetime, timezone
+    try:
+        dt = datetime.fromisoformat(utc_iso.replace("Z", "+00:00"))
+    except ValueError:
+        return utc_iso[:10]
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    zone = _zone(get_setting)
+    return (dt.astimezone(zone) if zone else dt.astimezone()).date().isoformat()

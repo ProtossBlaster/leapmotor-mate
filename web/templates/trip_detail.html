@@ -195,7 +195,7 @@
       </div>
       {# Settings → Petrol car comparison (opt-in): the same trip in a combustion car, at the fuel price
          of the trip's own day. None while the comparison is off or has no price. #}
-      {% if ice_cost is not none %}
+      {% if ice_cost is defined and ice_cost is not none %}
       <div class="text-xs text-slate-400 px-1 -mt-1">⛽ {{ t('ice_trip_line') }}: <span class="text-amber-300">{{ ice_cost | money }}</span></div>
       {% endif %}
 

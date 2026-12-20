@@ -69,3 +69,22 @@ def test_the_settings_lines_are_parsed_and_bad_ones_named():
     rows, bad = ice_compare.parse_price_lines("2026-12-01 35,9\n2026-01-01;33.5\n\nyesterday 30\n2026-02-01 -1")
     assert rows == [{"from": "2026-01-01", "price": 33.5}, {"from": "2026-12-01", "price": 35.9}]
     assert bad == ["yesterday 30", "2026-02-01 -1"]
+
+
+
+def test_a_trip_priced_at_zero_is_not_re_estimated():
+    """A free charge or a generator-only drive costs 0, not "unknown"; a range-extender's petrol
+    counts on the electric side, as cost_total does."""
+    free = {**_trip("2026-12-01T08:00", 100, cost=0, kwh=20), "cost_priced": True}
+    unknown = _trip("2026-12-01T08:00", 100, cost=0, kwh=20)
+    reev = {**free, "fuel_cost": 120.0}
+    assert ice_compare.compare([free], _settings())["total"]["elec"] == 0
+    assert round(ice_compare.compare([unknown], _settings())["total"]["elec"], 2) == 80
+    assert ice_compare.compare([reev], _settings())["total"]["elec"] == 120.0
+
+
+def test_a_trip_page_prices_on_the_local_day():
+    # 23:30 UTC on 14 December is 00:30 on the 15th in Prague: the 40 price, as Statistics files it.
+    trip = {"started_at": "2026-12-14T23:30:00+00:00", "distance_km": 100}
+    assert ice_compare.trip_ice_cost(trip, _settings(timezone="Europe/Prague")) == 6 * 40
+    assert ice_compare.trip_ice_cost(trip, _settings(timezone="UTC")) == 6 * 30
