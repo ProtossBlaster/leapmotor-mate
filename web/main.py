@@ -2034,7 +2034,8 @@ async def save_ice_compare(request: Request):
         return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('ice_need_prices')}</span>")
     db_reader.set_setting("ice_compare_enabled", "1" if enabled else "0")
     db_reader.set_setting("ice_l_100km", f"{l100:g}")
-    db_reader.set_setting("ice_fuel_prices", json.dumps(rows))
+    with ice_compare._prices_lock:
+        db_reader.set_setting("ice_fuel_prices", json.dumps(rows))
     msg = f"<span style='color:#22c55e;font-size:13px'>{t('retention_saved')}</span>"
     if bad:
         msg += (f"<div class='text-amber-400 text-xs mt-1'>{t('ice_bad_lines')}: "

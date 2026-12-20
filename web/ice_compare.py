@@ -211,6 +211,7 @@ import threading as _threading
 import time as _time
 
 _csu_lock = _threading.Lock()
+_prices_lock = _threading.Lock()     # the price list: the sync's merge and a Settings save
 _csu_running = False
 
 
@@ -257,8 +258,9 @@ def csu_sync(get_setting, set_setting, first_trip_day: str | None, fetch=None) -
         if first_trip_day:
             since = (date.fromisoformat(first_trip_day[:10]).toordinal() - 7)
             since = date.fromordinal(since).isoformat()
-        merged = csu_merge(fuel_prices(get_setting), weekly, since)
-        set_setting("ice_fuel_prices", json.dumps(merged))
+        with _prices_lock:        # re-read under the lock: a Settings save meanwhile is kept
+            merged = csu_merge(fuel_prices(get_setting), weekly, since)
+            set_setting("ice_fuel_prices", json.dumps(merged))
         result.update(ok=True, weeks=sum(1 for d, _ in weekly if not since or d >= since),
                       latest={"from": weekly[-1][0], "price": weekly[-1][1]})
     except Exception as e:  # noqa: BLE001 — a sync must never take a page down
