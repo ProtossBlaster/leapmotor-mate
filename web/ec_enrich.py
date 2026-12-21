@@ -68,7 +68,7 @@ def _soc_energy_kwh(d: dict, dist: float):
     efficiency_kwh_100km = the SoC value before conversion)."""
     ss, es = d.get("start_soc"), d.get("end_soc")
     if ss is not None and es is not None and ss > es:
-        return (ss - es) / 100.0 * db_reader.get_battery_capacity_kwh()
+        return db_reader.soc_kwh(ss - es)
     soc_eff = d.get("efficiency_soc") or d.get("efficiency_kwh_100km")
     return (soc_eff / 100 * dist) if (soc_eff and dist and dist > 0) else None
 

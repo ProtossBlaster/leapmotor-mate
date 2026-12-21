@@ -38,7 +38,8 @@ def test_the_form_is_fed_the_capacity_the_app_actually_uses():
 
 def test_there_is_still_exactly_one_default_in_the_code():
     """If a second literal reappears anywhere, the two can drift apart again."""
-    assert DB_READER.count('get_setting("battery_capacity_kwh", "65.0")') == 1
+    assert DB_READER.count('get_setting("battery_capacity_kwh", str(battery.FALLBACK_KWH))') == 1
+    assert '"battery_capacity_kwh", "65.0"' not in DB_READER
 
 
 # ── 2. reported in the diagnostics ───────────────────────────────────────────

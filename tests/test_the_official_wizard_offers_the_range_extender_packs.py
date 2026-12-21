@@ -15,11 +15,11 @@ pytest.importorskip("fastapi", reason="web/main.py needs fastapi (absent in the 
 pytest.importorskip("uvicorn", reason="the page has to be SERVED, not rendered in-process")
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs playwright + `playwright install chromium`")
 
-import battery_packs  # noqa: E402
+import battery  # noqa: E402
 from web_in_a_browser import chromium, seed_database, served  # noqa: E402
 
 _REEV = {ct: [o["label"] for o in opts if o.get("reev")]
-         for ct, opts in battery_packs.EU_BATTERY_MAP.items() if any(o.get("reev") for o in opts)}
+         for ct, opts in battery.EU_BATTERY_MAP.items() if any(o.get("reev") for o in opts)}
 
 # The packs each of the page's two pickers draws for a model: the one-car selector and a car's card.
 _DRAWN = """car_type => {
@@ -52,6 +52,6 @@ def test_the_models_with_a_range_extender_are_the_ones_this_file_checks():
 @pytest.mark.parametrize("car_type", sorted(_REEV))
 def test_the_official_wizard_offers_the_range_extender_pack(wizard, car_type):
     shown = wizard.evaluate(_DRAWN, car_type)
-    every = [o["label"] for o in battery_packs.EU_BATTERY_MAP[car_type]]
+    every = [o["label"] for o in battery.EU_BATTERY_MAP[car_type]]
     assert shown["one"] == every
     assert shown["card"] == every

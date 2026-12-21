@@ -1,7 +1,7 @@
 """The wizard's manual-entry hint must quote the packs Mate actually uses, in every language.
 
 The field it sits under decides every kWh, €/kWh and consumption figure that install will ever
-print, and it wants the **usable (net)** capacity — the number `battery_packs.EU_BATTERY_MAP`
+print, and it wants the **usable (net)** capacity — the number `battery.EU_BATTERY_MAP`
 offers when the model is recognised. The hint under it listed something else:
 
   * `B10 Pro: 56.2 · B10 Pro Max: 67.1 · T03: 37.3` are the **gross** nameplate figures, while
@@ -23,7 +23,7 @@ import re
 
 import pytest
 
-import battery_packs
+import battery
 
 SETUP = pathlib.Path(__file__).resolve().parent.parent / "web" / "templates" / "setup.html"
 LANGS = ("en", "it", "fr", "de", "pl", "pt-PT", "nl", "es", "cs", "hr")
@@ -40,7 +40,7 @@ def _numbers(s):
     return {n.replace(",", ".") for n in re.findall(r"\d+[.,]\d+", s)}
 
 
-ALL_PACKS = {o["v"] for opts in battery_packs.EU_BATTERY_MAP.values() for o in opts}
+ALL_PACKS = {o["v"] for opts in battery.EU_BATTERY_MAP.values() for o in opts}
 
 
 def test_the_hint_exists_in_every_language():
@@ -80,7 +80,7 @@ def test_the_packs_are_the_usable_figures_measured_or_published():
     """#246 settled the C10 RWD on real charges: at 69.9 the battery took 100.8% of what the
     charger delivered. The rest are the published usable figures. Asserted here because the file
     that used to hold them skips itself in CI."""
-    got = {ct: {o["v"] for o in opts} for ct, opts in battery_packs.EU_BATTERY_MAP.items()}
+    got = {ct: {o["v"] for o in opts} for ct, opts in battery.EU_BATTERY_MAP.items()}
     assert got["C10"] == {"67.0", "81.9", "28.4"}
     assert got["B10"] == {"55.0", "65.0", "18.8"}
     assert got["B05"] == {"55.0", "65.0"}
@@ -90,5 +90,5 @@ def test_the_packs_are_the_usable_figures_measured_or_published():
 
 def test_the_reev_packs_are_marked_as_such():
     """The flag is what keeps them out of the official build's wizard (#141)."""
-    reev = {o["v"] for opts in battery_packs.EU_BATTERY_MAP.values() for o in opts if o.get("reev")}
+    reev = {o["v"] for opts in battery.EU_BATTERY_MAP.values() for o in opts if o.get("reev")}
     assert reev == {"28.4", "18.8"}

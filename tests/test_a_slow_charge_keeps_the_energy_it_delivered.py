@@ -87,7 +87,7 @@ def test_current_flowing_after_the_cable_is_out_is_not_counted(tmp_path):
     """Whatever the car reports once unplugged is not this charge's energy."""
     db = _charge(tmp_path, start_soc=90.0)
     _pos(db, "2026-09-21T20:00:00+00:00", 95.0, 1, plug=1, current=-2.5)
-    _pos(db, "2026-09-21T20:30:00+00:00", 100.0, 0, plug=0, current=-1.5)
+    _pos(db, "2026-09-21T20:10:00+00:00", 100.0, 0, plug=0, current=-1.5)
     db.finalize_charge(1, types.SimpleNamespace(soc=100.0), max_power_kw=1.7)
     assert _row(db)["energy_added_kwh"] == round((95.0 - 90.0) / 100 * CAPACITY, 3)
 

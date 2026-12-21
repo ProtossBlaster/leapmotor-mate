@@ -1,9 +1,11 @@
-"""The battery packs Mate offers, per model — and nothing else.
+"""The car's battery: the packs Mate knows per model, the one a car gets when nobody chose, and what a
+share of a pack holds. These decide every kWh, €/kWh and consumption figure an install will ever print.
 
-A plain data table, deliberately in a module of its own rather than inside `main.py`: importing
-main needs fastapi, which the minimal CI environment does not have, so the only file that asserted
-these figures (`test_reev_variant_setup.py`) skipped itself there and the numbers travelled
-unprotected. They decide every kWh, €/kWh and consumption figure an install will ever print.
+Shared by the poller, which gives a new car its capacity and records energies, and by the web, whose
+wizard offers the packs and whose pages show energies. So it imports nothing: the web loads it from
+poller/ for the length of one import, since the two directories share module names. Outside
+`main.py` also because importing main needs fastapi, which the minimal CI environment does not have,
+and the tests that hold these figures must run there.
 
 T03: single EU variant → auto-set (no user selection needed).
 C10/B10/B05/A10: two EU variants → selector shown.
@@ -61,29 +63,48 @@ car actually uses.
 they used to disagree, mixing gross and net inside one line.
 """
 
+# The capacity of a model Mate has no row for: the log names the model, and its row is added below.
+FALLBACK_KWH = 65.0
+
+# Every pack the wizard offers per model, as the cloud names the model. `default` marks the one a car
+# gets when nobody chose: a second car appearing on the account, an install that never reached the
+# wizard's battery step. Where a model has several, the wizard asks.
 EU_BATTERY_MAP: dict[str, list[dict]] = {
     "T03": [
-        {"v": "36.0", "label": "36.0 kWh usable"},
+        {"v": "36.0", "label": "36.0 kWh usable", "default": True},
     ],
     "C10": [
-        {"v": "67.0", "label": "67.0 kWh usable — RWD"},
+        {"v": "67.0", "label": "67.0 kWh usable — RWD", "default": True},
         {"v": "81.9", "label": "81.9 kWh usable — AWD"},
         {"v": "28.4", "label": "28.4 kWh — REEV (range-extender)", "reev": True},
     ],
     "B10": [
         {"v": "55.0", "label": "55.0 kWh usable — Pro · 361 km WLTP"},
-        {"v": "65.0", "label": "65.0 kWh usable — Pro Max · 434 km WLTP"},
+        {"v": "65.0", "label": "65.0 kWh usable — Pro Max · 434 km WLTP", "default": True},
         {"v": "18.8", "label": "18.8 kWh — REEV (range-extender)", "reev": True},
     ],
     "B05": [
         {"v": "55.0", "label": "55.0 kWh usable — Pro · 401 km WLTP"},
-        {"v": "65.0", "label": "65.0 kWh usable — Pro Max · 482 km WLTP"},
+        {"v": "65.0", "label": "65.0 kWh usable — Pro Max · 482 km WLTP", "default": True},
     ],
     # The cloud calls it A10; the car is a B03X. Both figures are the USABLE ones: their owner's
     # spec sheet quotes the gross 39.8 / 53.0, which is what the first B03X to reach us typed into
     # the manual field by hand (#338) — right car, wrong side of the ~2% buffer.
     "A10": [
         {"v": "39.0", "label": "39.0 kWh usable — B03X · 292 km WLTP"},
-        {"v": "52.0", "label": "52.0 kWh usable — B03X · 382 km WLTP"},
+        {"v": "52.0", "label": "52.0 kWh usable — B03X · 382 km WLTP", "default": True},
     ],
 }
+
+
+def default_capacity_for(car_type: str) -> float:
+    """The usable kWh of the model's default pack, or FALLBACK_KWH for a model with no row."""
+    for pack in EU_BATTERY_MAP.get((car_type or "").upper(), []):
+        if pack.get("default"):
+            return float(pack["v"])
+    return FALLBACK_KWH
+
+
+def soc_kwh(points: float, capacity_kwh: float) -> float:
+    """`points` of SoC, one reading or the difference of two, in kWh of a pack of `capacity_kwh`."""
+    return points / 100.0 * capacity_kwh

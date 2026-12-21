@@ -7,21 +7,29 @@
     <span class="font-semibold text-white">{{ t('charge_profile') }}</span>
     {% include "partials/_live_badge.html" %}
   </div>
-  {# When it began and the SoC so far, written as the card of a finished charge writes them. #}
-  <div class="flex justify-between text-xs mb-3">
-    <span class="text-slate-500">{{ t('sched_start') }} {{ live.started_at[11:16] }}</span>
+  {# When it began, how long it has run, when the car says it ends, and the SoC and energy so far, written
+     as the card of a finished charge and the charging status panel write them. #}
+  <div class="flex justify-between gap-3 text-xs mb-3">
+    <div class="text-slate-500">
+      <div>{{ t('sched_start') }} {{ live.started_at[11:16] }} · ⏱ {{ fmt_dur(live.elapsed_min) }}</div>
+      {% if live.finish %}<div>{{ t('charge_ends_at').format(time=live.finish) }}</div>{% endif %}
+    </div>
     {% if live.start_soc is not none and live.soc_now is not none %}
     {% set d = live.soc_now - live.start_soc %}
-    <span class="text-white font-medium">
-      {{ live.start_soc|dec(1) }}%
-      <span class="text-slate-600 mx-1">→</span>
-      {{ live.soc_now|dec(1) }}%
-      <span class="text-yellow-400 ml-1 font-bold">{{ '+' if d > 0 else '' }}{{ d|dec(1) }}%</span>
-    </span>
+    <div class="text-right">
+      <div class="text-white font-medium">
+        {{ live.start_soc|dec(1) }}%
+        <span class="text-slate-600 mx-1">→</span>
+        {{ live.soc_now|dec(1) }}%
+        <span class="text-yellow-400 ml-1 font-bold">{{ '+' if d > 0 else '' }}{{ d|dec(1) }}%</span>
+      </div>
+      <div class="text-yellow-400 font-bold">+{{ live.battery_kwh|dec(1) }} kWh</div>
+    </div>
     {% endif %}
   </div>
   {% with cid=live.cid, wb_power=live.wb_power, power=live.power, soc=live.soc, times=live.times,
-          battery_temp=live.battery_temp, outside_temp=live.outside_temp, remaining_min=live.remaining_min %}
+          battery_temp=live.battery_temp, outside_temp=live.outside_temp, remaining_min=live.remaining_min,
+          facts=live.facts %}
   {% include "partials/charge_power_chart.html" %}
   {% endwith %}
 </div>

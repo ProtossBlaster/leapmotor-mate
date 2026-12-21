@@ -22,7 +22,6 @@ from fastapi.templating import Jinja2Templates
 from fastapi.concurrency import run_in_threadpool
 
 sys.path.insert(0, str(Path(__file__).parent))
-import battery_packs
 import db_reader
 import capability_profile
 import command_client
@@ -353,7 +352,8 @@ def _charge_finish(status) -> str | None:
     minutes = (status or {}).get("remaining_charge_min")
     if not minutes or minutes <= 0:
         return None
-    read = db_reader._local_dt(status.get("recorded_at"))
+    zone = db_reader._local_tz()   # None is the system's own zone: each instant then gets its own offset
+    read = db_reader._local_dt(status.get("recorded_at"), zone)
     if read is None:
         return None
     at = read
@@ -361,10 +361,11 @@ def _charge_finish(status) -> str | None:
         try:
             frame = datetime.fromtimestamp(int(status["frame_ts"]) / 1000, timezone.utc)
             if frame <= read:
-                at = frame.astimezone(read.tzinfo)
+                at = frame.astimezone(zone)
         except (TypeError, ValueError, OverflowError, OSError):
             pass
-    end = at + timedelta(minutes=minutes)
+    # Added in UTC: added to a local time it moves the wall clock, an hour off across a DST change.
+    end = (at.astimezone(timezone.utc) + timedelta(minutes=minutes)).astimezone(zone)
     if end.date() != at.date():
         return f"{i18n.fmt_day_month(db_reader.get_language(), end)} {end:%H:%M}"
     return f"{end:%H:%M}"
@@ -5644,14 +5645,22 @@ def _charging_chart() -> dict | None:
     if len(curve["power"]) < 2:
         return None
     socs = [s for s in curve["soc"] if s is not None]
+    soc_now = socs[-1] if socs else None
+    # So far, as a finished charge's card gives them: up to the last reading, at the precision its row stores
+    # (finalize_charge). In UTC, as two local times of one zone subtract as wall-clock times.
+    elapsed = db_reader._utc(curve["times"][-1]) - db_reader._utc(ch["started_at"])
+    battery_kwh = None
+    if soc_now is not None and ch["start_soc"] is not None:
+        battery_kwh = round(max(db_reader.soc_kwh(soc_now - ch["start_soc"]), 0), 3)
     # At home while it runs: a type set at its start (a place recognised by GPS, or the
     # always-at-home setting) decides; untyped, the wallbox delivering power to the plugged-in car does.
     if ch["location_type"]:
         home = ch["location_type"] == "HOME"
     else:
         home = bool(status.get("plug_connected")) and (ha_client.get_live().get("power_kw") or 0) > 0
-    return dict(ch, cid=ch["id"], soc_now=socs[-1] if socs else None, wb_power=_wallbox_overlay(curve, home),
-                **_live_age(status), **curve)
+    return dict(ch, cid=ch["id"], soc_now=soc_now, wb_power=_wallbox_overlay(curve, home),
+                facts=_charge_facts(curve), elapsed_min=round(elapsed.total_seconds() / 60, 1), battery_kwh=battery_kwh,
+                finish=_charge_finish(status), **_live_age(status), **curve)
 
 
 def _live_age(status: dict) -> dict:
@@ -7336,10 +7345,10 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
 
 
 # ── Battery options — European models only (verified specs) ──────────────────
-# The packs themselves live in battery_packs.py — a plain table, importable without fastapi,
-# so the minimal CI environment can protect the figures (see
+# The packs themselves live in poller/battery.py, shared with the poller and importable without
+# fastapi, so the minimal CI environment can protect the figures (see
 # tests/test_the_wizard_hint_matches_the_packs_mate_uses.py).
-_EU_BATTERY_MAP = battery_packs.EU_BATTERY_MAP
+_EU_BATTERY_MAP = db_reader.battery.EU_BATTERY_MAP
 
 
 def battery_options_for_build() -> dict[str, list[dict]]:
@@ -7511,7 +7520,7 @@ async def setup_submit(request: Request):
     user     = (form.get("user", "") or "").strip()
     pwd      = (form.get("password", "") or "").strip()
     pin      = (form.get("pin", "") or "").strip()
-    battery  = (form.get("battery", "65.0") or "65.0").strip()
+    battery  = (form.get("battery", "") or str(db_reader.battery.FALLBACK_KWH)).strip()
     lang     = form.get("language", "en")
     car_type = (form.get("car_type", "") or "").strip().upper()
     is_reev  = "1" if form.get("is_reev") in ("1", "on", "true") else "0"
@@ -7538,7 +7547,7 @@ async def setup_submit(request: Request):
     try:
         battery_kwh = float(battery)
     except ValueError:
-        battery_kwh = 65.0
+        battery_kwh = db_reader.battery.FALLBACK_KWH
 
     db_reader.set_setting("leapmotor_user", user)
     db_reader.set_secret("leapmotor_pass", pwd)

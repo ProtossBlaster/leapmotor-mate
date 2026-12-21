@@ -164,7 +164,7 @@ def test_recorder_does_not_duplicate_charge_on_resume():
     class _FakeDB:
         def __init__(self):
             self.creates = 0
-        def create_charge(self, *a):
+        def create_charge(self, *a, **k):
             self.creates += 1
             return 99
         def wallbox_energy_applies(self, *a):

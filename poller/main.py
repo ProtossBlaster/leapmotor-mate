@@ -1447,7 +1447,7 @@ def main():
     # what the written trip and charge energies are computed from. A B10's 65 kWh applied to a T03's
     # 36 would inflate every figure by 80%, permanently, in the rows themselves.
     if not db.is_setup_complete():
-        from db import default_capacity_for
+        from battery import default_capacity_for
         capacity = default_capacity_for(v.car_type)
         db.set_battery_capacity(capacity)
         log.info(

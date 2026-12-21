@@ -6,7 +6,9 @@ measured them plus the minutes: the car's own clock (`frame_ts`) when it is not 
 otherwise when Mate read them. Counting from "now" would push the end later by however old the
 reading is. Shown in the zone every other time is shown in, with its day when that is not today.
 """
+import os
 import sqlite3
+import time
 from datetime import datetime, timedelta, timezone
 
 import db as poller_db
@@ -86,6 +88,39 @@ def test_an_end_on_another_day_carries_its_day(car):
     _reading(car, T0.replace(hour=22, minute=30), 100)       # 23:30 Rome + 1h40 → 01:10 on the 29th
     assert _finish() == "29 Oct 01:10"
     assert 'data-tip="Est. end 29 Oct 01:10"' in _hero()
+
+
+@pytest.fixture
+def system_zone(monkeypatch):
+    """Auto chosen after the one-shot pin, on the system's own zone, as a container without a named TZ has:
+    Rome's rules written as a POSIX rule, which needs no zone files and is not a name the app can look up."""
+    import main  # noqa: F401  its import pins Auto to a zone once; choosing Auto afterwards is what leaves the system's
+    old = os.environ.get("TZ")
+    os.environ["TZ"] = "CET-1CEST,M3.5.0,M10.5.0/3"
+    time.tzset()
+    db_reader.set_setting(db_reader.TZ_PINNED_KEY, "1")
+    db_reader.set_setting("timezone", "")
+    monkeypatch.setattr(db_reader, "_TZ_CACHE", {"key": "\x00", "tz": None})   # the zone the Auto setting had is not this one
+    yield
+    if old is None:
+        os.environ.pop("TZ", None)
+    else:
+        os.environ["TZ"] = old
+    time.tzset()
+
+
+@pytest.mark.parametrize("zone", ["Europe/Rome", "system"])
+@pytest.mark.parametrize("read, ends", [
+    (datetime(2026, 3, 29, 0, 30, tzinfo=timezone.utc), "04:00"),   # 01:30 CET, clocks go forward at 02:00
+    (datetime(2026, 10, 25, 0, 30, tzinfo=timezone.utc), "03:00"),  # 02:30 CEST, clocks go back at 03:00
+])
+def test_an_end_across_a_dst_change_is_the_minutes_that_pass(car, request, zone, read, ends):
+    """90 minutes left at the reading: the end is 90 real minutes later, whatever the wall clock did, in a
+    zone chosen by name and in the system's own."""
+    if zone == "system":
+        request.getfixturevalue("system_zone")
+    _reading(car, read, 90)
+    assert _finish() == ends
 
 
 def test_no_minutes_no_end(car):

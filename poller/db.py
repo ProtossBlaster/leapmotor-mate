@@ -14,6 +14,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple, Optional
 
+import battery
 import crypto
 import events
 import geohash
@@ -22,20 +23,6 @@ import charging_places
 
 log = logging.getLogger(__name__)
 
-# USABLE (net) capacity, kWh — matches web/main.py _EU_BATTERY_MAP. Used as the
-# first-run fallback if the setup wizard didn't set a per-variant value.
-BATTERY_CAPACITY_DEFAULTS: dict[str, float] = {
-    "T03": 36.0,   # EU only variant (gross 37.3)
-    "A10": 52.0,   # = B03X in Europe (the cloud sends the Chinese project name). 382 km WLTP
-                   # (EU; gross 53.0, 1.0 kWh / 1.9% buffer). The smaller pack is 39.0 (gross 39.8),
-                   # so the wizard ASKS — this is only what an unasked car gets. See #338.
-                   # ⚠️ NOT the B03: that one is the A05, a DIFFERENT car (the hatchback), not on
-                   # sale yet and with no published pack. See the table in web/battery_packs.py.
-    "B05": 65.0,   # Pro Max 482 km WLTP (EU; gross 67.1; shares the B10 pack)
-    "B10": 65.0,   # Pro Max 434 km WLTP (EU; gross 67.1, 3.1% buffer)
-    "C10": 67.0,   # RWD (EU; gross 69.9, 4.1% buffer — see the note in web/main.py)
-}
-BATTERY_CAPACITY_FALLBACK = 65.0
 
 # Physical ceiling for wallbox session energy (GitHub #46). A HOME wallbox can't deliver more
 # energy than its power × time. We cap at a generous 22 kW (3-phase 32 A, the realistic home-AC
@@ -201,10 +188,6 @@ def _odo_or_none(data) -> Optional[float]:
     """
     odo = getattr(data, "odometer_km", None)
     return float(odo) if odo else None
-
-
-def default_capacity_for(car_type: str) -> float:
-    return BATTERY_CAPACITY_DEFAULTS.get(car_type.upper(), BATTERY_CAPACITY_FALLBACK)
 
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -565,8 +548,7 @@ class Database:
             else:
                 first = next((p for p in track if _coord_valid(p["latitude"], p["longitude"])), None)
                 lat, lon = (first["latitude"], first["longitude"]) if first else (None, None)
-            energy = ((new_soc or 0) - (t["end_soc"] or 0)) / 100.0 \
-                * self.get_battery_capacity(t["vehicle_id"])
+            energy = self.soc_kwh((new_soc or 0) - (t["end_soc"] or 0), t["vehicle_id"])
             soc_eff = (energy / distance_km * 100) \
                 if (distance_km and distance_km > 0.5 and energy > 0) else None
             if _reev_extender_ran(t["fuel_start_pct"], t["fuel_end_pct"]):
@@ -628,7 +610,7 @@ class Database:
                         (t["id"],))
                     cleared += 1
                 continue
-            energy = ((t["start_soc"] or 0) - (t["end_soc"] or 0)) / 100.0 * self.get_battery_capacity(t["vehicle_id"])
+            energy = self.soc_kwh((t["start_soc"] or 0) - (t["end_soc"] or 0), t["vehicle_id"])
             eff = (energy / gps_km * 100) if energy > 0 else None
             self._conn.execute(
                 "UPDATE trips SET distance_km = ?, efficiency_kwh_100km = ? WHERE id = ?",
@@ -665,7 +647,7 @@ class Database:
             if last is None or last >= c["end_soc"]:
                 continue
             old_e = c["energy_added_kwh"]
-            new_e = round(max((last - c["start_soc"]) / 100.0 * self.get_battery_capacity(c["vehicle_id"]), 0), 3)
+            new_e = round(max(self.soc_kwh(last - c["start_soc"], c["vehicle_id"]), 0), 3)
             if old_e is None or abs(new_e - old_e) < 0.001:
                 continue
             new_cost = c["cost"]
@@ -712,8 +694,7 @@ class Database:
             (_SOC_REFERENCE_MIN_POINTS,)).fetchall()
         fixed = 0
         for t in rows:
-            soc_energy = (t["start_soc"] - t["end_soc"]) / 100.0 \
-                * self.get_battery_capacity(t["vehicle_id"])
+            soc_energy = self.soc_kwh(t["start_soc"] - t["end_soc"], t["vehicle_id"])
             if soc_energy <= 0 or t["ec_kwh"] <= soc_energy * _MAX_EC_SOC_OVERSHOOT:
                 continue
             self._conn.execute(
@@ -768,7 +749,7 @@ class Database:
             # The kWh-per-point scale this row was actually written with, not today's. Nothing
             # records the capacity in force back then; the row itself does.
             capacity = old_e / gained
-            new_e = round(max((last - c["start_soc"]) / 100.0 * capacity, 0), 3)
+            new_e = round(max(battery.soc_kwh(last - c["start_soc"], capacity), 0), 3)
             if abs(new_e - old_e) < 0.001:
                 continue
             new_cost = c["cost"]
@@ -814,7 +795,7 @@ class Database:
             if gained <= 0:
                 continue
             capacity = old_e / gained
-            new_e = round(max((c["end_soc"] - c["start_soc"]) / 100.0 * capacity, 0), 3)
+            new_e = round(max(battery.soc_kwh(c["end_soc"] - c["start_soc"], capacity), 0), 3)
             if abs(new_e - old_e) < 0.001:
                 continue
             new_cost = c["cost"]
@@ -1397,7 +1378,11 @@ class Database:
                 "SELECT capacity_kwh FROM vehicles WHERE id = ?", (vehicle_id,)).fetchone()
             if row and row["capacity_kwh"] is not None:
                 return float(row["capacity_kwh"])
-        return float(self.get_setting("battery_capacity_kwh", str(BATTERY_CAPACITY_FALLBACK)))
+        return float(self.get_setting("battery_capacity_kwh", str(battery.FALLBACK_KWH)))
+
+    def soc_kwh(self, points: float, vehicle_id: Optional[int] = None) -> float:
+        """`points` of SoC in kWh of this car's pack (get_battery_capacity)."""
+        return battery.soc_kwh(points, self.get_battery_capacity(vehicle_id))
 
     def get_abilities(self, vehicle_id: Optional[int] = None) -> Optional[list]:
         """The car's DECLARED ability codes (VehicleAbility ints), or None if not reported yet.
@@ -1477,7 +1462,7 @@ class Database:
                 return float(g)
             except ValueError:
                 pass
-        return default_capacity_for(car_type or "")
+        return battery.default_capacity_for(car_type)
 
     def _backfill_vehicle_capacity(self) -> None:
         """Seed every vehicle that predates the per-vehicle columns with its own capacity, so the
@@ -1976,8 +1961,7 @@ class Database:
         distance_km = round((odo_end or 0) - (odo_start or 0), 1)
         if distance_km < _OFFLINE_GAP_MIN_KM or (odo_start or 0) <= 0 or (odo_end or 0) <= 0:
             return None
-        energy_kwh = max(((soc_start or 0) - (soc_end or 0)) / 100.0
-                         * self.get_battery_capacity(vehicle_id), 0.0)
+        energy_kwh = max(self.soc_kwh((soc_start or 0) - (soc_end or 0), vehicle_id), 0.0)
         cur = self._conn.execute(
             """INSERT INTO offline_gaps
                (vehicle_id, started_at, ended_at, odometer_start, odometer_end,
@@ -2048,7 +2032,7 @@ class Database:
         if distance_km < 1.0 or distance_km > _RECONSTRUCT_MAX_TRIP_KM:   # sub-1 km blip / odometer glitch
             return None
         end_soc = data.soc
-        energy = max((start_soc - end_soc) / 100.0 * self.get_battery_capacity(vehicle_id), 0)
+        energy = max(self.soc_kwh(start_soc - end_soc, vehicle_id), 0)
         efficiency = round(energy / distance_km * 100, 2) if (distance_km > 0.5 and energy > 0) else None
         ended_at = _now_iso()
         try:
@@ -2254,7 +2238,7 @@ class Database:
                                        trip["start_odometer_km"] or 0, data.odometer_km or 0)
 
         start_soc = trip["start_soc"]
-        energy_used_kwh = (start_soc - data.soc) / 100.0 * self.get_battery_capacity(trip["vehicle_id"])
+        energy_used_kwh = self.soc_kwh(start_soc - data.soc, trip["vehicle_id"])
         # Withhold efficiency when net energy is <= 0 (SOC rose over the trip — regen
         # or a cloud SOC blip): a negative kWh/100km is meaningless, don't store it.
         efficiency = (energy_used_kwh / distance_km * 100) if (distance_km and distance_km > 0.5 and energy_used_kwh > 0) else None
@@ -2312,7 +2296,9 @@ class Database:
 
     # ── Charge ───────────────────────────────────────────────────────────────
 
-    def create_charge(self, vehicle_id: int, data) -> int:
+    def create_charge(self, vehicle_id: int, data, started_at: Optional[str] = None) -> int:
+        """`started_at` (optional) is when the poll that opens the charge began: the recorder saves the
+        opening frame to `positions` before it opens the charge, as it does for a trip (create_trip)."""
         # Opt-in (disc #255, @CartusGress): an install with no wallbox/HA that always charges at
         # home can be spared tagging every session by hand — the charge is born HOME instead of
         # unclassified. Forward-only (the past backlog is untouched) and editable afterwards for the
@@ -2322,7 +2308,7 @@ class Database:
             """INSERT INTO charges (vehicle_id, started_at, start_soc, latitude, longitude,
                                     odometer_km, location_type)
                VALUES (?,?,?,?,?,?,?)""",
-            (vehicle_id, _now_iso(), data.soc, data.latitude, data.longitude,
+            (vehicle_id, started_at or _now_iso(), data.soc, data.latitude, data.longitude,
              _odo_or_none(data), location_type),
         )
         charge_id = cur.lastrowid
@@ -2346,7 +2332,7 @@ class Database:
         are home AC — DC fast-charging keeps the car awake and reporting). max_power_kw is left
         NULL (unknown) and cost stays NULL until the user confirms the charge type, exactly like a
         live charge."""
-        energy_added = max((data.soc - start_soc) / 100.0 * self.get_battery_capacity(vehicle_id), 0)
+        energy_added = max(self.soc_kwh(data.soc - start_soc, vehicle_id), 0)
         ended_at = _now_iso()
         try:
             duration_min = round(
@@ -2567,7 +2553,7 @@ class Database:
         because the BMS snaps the shown SoC from ~99 to 100.0 with no energy behind it. That is
         true only of an end Mate saw. @68pandreas' B03X was last seen charging at 74.5 % and next
         seen, 6 h 45 min later, at 100 %: the 25.5 points in between were charged, not snapped.
-        A car seen again with the cable out was not charging in the gap, and stays on the guard.
+        The cable on that next reading says how the car is now, not whether it charged in the gap.
         → tests/test_a_charge_mate_lost_sight_of_counts_to_full.py"""
         rows = self._conn.execute(
             "SELECT recorded_at, soc, charging, plug_connected, charge_current_a FROM positions"
@@ -2585,8 +2571,7 @@ class Database:
         for prev, cur in zip(rows[last:], rows[last + 1:]):
             gap = datetime.fromisoformat(cur["recorded_at"]) - datetime.fromisoformat(prev["recorded_at"])
             if gap > self._WATCHED_GAP:
-                # Charged in the dark only if the cable was still in when Mate saw the car again.
-                return cur["plug_connected"] != 0
+                return True
             if cur["soc"] >= 100.0:
                 return False
         return False
@@ -2607,9 +2592,9 @@ class Database:
         return row["soc"] if row else None
 
     def _charging_end_in_window(self, vehicle_id: int, started_at: str, before: str | None = None):
-        """(soc, ended_at) from the last position taken WHILE CHARGING in [started_at, before).
+        """(soc, ended_at) from the last charge sample (CHARGE_SAMPLE) in [started_at, before).
 
-        Charging rows only. The rows AFTER a charge belong to whatever the car did next — for
+        Charge samples only. The rows AFTER a charge belong to whatever the car did next — for
         @mikeeeeekoo (#208) a whole morning of driving, which would close his overnight charge at
         92.3 % and half past noon. `ended_at` is the CAR's own clock when the frame carries one:
         while the cloud re-serves a frozen snapshot our `recorded_at` keeps advancing and the car's
@@ -2618,17 +2603,18 @@ class Database:
         # this the search walks forward for as long as no later charge row exists to cap it, and
         # @mikeeeeekoo's overnight charge (#208) closed on the first sample of that EVENING's
         # plug-in — 17:10 at 80.7 %, seventeen hours, for a charge that ended at 06:10 at 100 %.
-        # The first sample that says "not charging" ends the session; a contiguity bound, not a
-        # time one, because that is what "this session" actually means.
+        # The first reading with neither charging nor a cable in ends the session, as in the state
+        # machine (a pause with the cable in holds it); a contiguity bound, not a time one, because
+        # that is what "this session" actually means.
         # NULL is left as not-breaking on purpose: it means "we don't know", and rows old enough to
         # predate the column would otherwise close every historical charge at its own start.
         stop = self._conn.execute(
             "SELECT MIN(recorded_at) AS s FROM positions WHERE vehicle_id=? AND recorded_at>? "
-            "AND charging = 0", (vehicle_id, started_at)).fetchone()
+            "AND charging = 0 AND COALESCE(plug_connected, 0) = 0", (vehicle_id, started_at)).fetchone()
         stop = stop["s"] if stop else None
         if stop and (not before or stop < before):
             before = stop
-        sql = ("SELECT soc, recorded_at, frame_ts FROM positions WHERE vehicle_id=? AND charging=1 "
+        sql = ("SELECT soc, recorded_at, frame_ts FROM positions WHERE vehicle_id=? AND (" + CHARGE_SAMPLE + ") "
                "AND soc IS NOT NULL AND recorded_at>=?")
         args = [vehicle_id, started_at]
         if before:
@@ -2730,7 +2716,7 @@ class Database:
             last = self._last_energising_soc(charge["vehicle_id"], charge["started_at"])
             if last is not None and not self._blind_before_full(charge["vehicle_id"], charge["started_at"]):
                 soc_for_energy = last
-        energy_added = max((soc_for_energy - start_soc) / 100.0 * self.get_battery_capacity(charge["vehicle_id"]), 0)
+        energy_added = max(self.soc_kwh(soc_for_energy - start_soc, charge["vehicle_id"]), 0)
 
         # Phantom-charge guard: a brief plug / charge-state blip — e.g. the car re-evaluating after
         # a charge SCHEDULE is changed, or signal 1149 flicking 0→2→0 — can open+close a "charge"
@@ -2865,7 +2851,7 @@ class Database:
                 distance_km = _gps_track_km(positions)
                 start_soc = trip["start_soc"] or 0
                 end_soc   = float(last_pos["soc"] or start_soc)
-                energy    = (start_soc - end_soc) / 100.0 * self.get_battery_capacity(vehicle_id)
+                energy    = self.soc_kwh(start_soc - end_soc, vehicle_id)
                 # Withhold efficiency when net energy is <= 0 (SoC rose over the trip — e.g. a
                 # window mis-bounded across a charge); a negative value poisons the Stats best/avg.
                 efficiency = (energy / distance_km * 100) if (distance_km > 0.5 and energy > 0) else None
@@ -3029,7 +3015,7 @@ class Database:
             else:
                 end_soc      = float((last_pos["soc"] if last_pos else None) or charge["start_soc"] or 0)
                 ended_at_iso = (last_pos["recorded_at"] if last_pos else None) or next_start or _now_iso()
-            energy_added = max((end_soc - charge["start_soc"]) / 100.0 * self.get_battery_capacity(vehicle_id), 0)
+            energy_added = max(self.soc_kwh(end_soc - charge["start_soc"], vehicle_id), 0)
 
             started_at   = datetime.fromisoformat(charge["started_at"])
             ended_at_dt  = datetime.fromisoformat(ended_at_iso)
