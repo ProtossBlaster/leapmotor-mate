@@ -1,8 +1,15 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.13.0 · **Idioma:** Español
+> **Versión de Mate:** v5.13.1 · **Idioma:** Español
 
-## Novedades de la versión 5.13.0
+## Novedades de la versión 5.13.1
+
+- **Ajustes → Copia de seguridad automática**: una copia que no supera la comprobación de integridad no se conserva, y no se quita ninguna copia anterior por ella. En la 5.13.0 se conservaba, y los reintentos de cada hora sobre una base de datos dañada podían sustituir todas las copias buenas. Los archivos que ya están en la carpeta no se tocan: si en la 5.13.0 la tarjeta decía *integrity check*, las copias escritas desde ese momento están dañadas.
+- **Restaurar la base de datos** conserva la contraseña puesta en *Ajustes → Acceso*. Antes, una copia anterior a la contraseña dejaba Mate abierto a la red. Si no hay contraseña puesta, vuelve la de la copia.
+- **Navegación**: el lugar que encuentra una búsqueda se muestra como texto. Viene del servicio de búsqueda (por defecto OpenStreetMap, que cualquiera puede editar), y la página lo leía como HTML.
+- **Acceso**: una letra con tilde en `MATE_AUTH_PASSWORD` ya no hace fallar el acceso. La tarjeta aparece también con el complemento de Home Assistant: la contraseña es para el puerto 4000, si lo abriste; el panel nunca la pide.
+
+### Novedades de la versión 5.13.0
 
 - **Ajustes → Copia de seguridad automática** (#542, @moknik): una vez al día, desde la hora elegida, Mate escribe una copia fechada de la base de datos (`leapmotor_mate-AAAAMMDD-HHMM.db.gz`, el mismo formato que Exportar, así que Restaurar la acepta) en una carpeta y conserva las más recientes (14 por defecto). *Copiar ahora* hace una al momento. Copiar también `secret.key` es opcional: sin ella, una restauración vuelve a pedir la contraseña y el PIN de Leapmotor; con ella, cualquiera que pueda abrir la carpeta puede descifrarlos. Se rechazan la instalación de Mate y su propia carpeta de datos. En Docker la carpeta tiene que ser un volumen montado; en el complemento de Home Assistant solo sobrevive una carpeta dentro de `/data` (p. ej. `/data/backup`). Apagada hasta que la actives.
 - **Viajes** (#551): cuando el coche envía la batería bajada antes que el cuentakilómetros, un viaje que Mate no vio se reconstruye con la batería de antes de la bajada, no con 0 kWh. Su duración queda vacía, porque esas lecturas no dicen cuándo se condujo.
@@ -2309,9 +2316,13 @@ dividida en tres columnas.
 
 **Columna 3 — Datos y mantenimiento**
 
-- **🔐 Acceso** *(solo en Docker independiente — con el complemento de Home Assistant, el ingress ya
-  autentica cada petición y la tarjeta no se muestra)* — una contraseña para abrir Mate. Merece la pena
-  ponerla: sin ella, cualquier cosa que esté en tu red puede abrir Mate, y Mate puede abrir tu coche.
+- **🔐 Acceso** — una contraseña para abrir Mate. Merece la pena ponerla: sin ella, cualquier cosa que esté
+  en tu red puede abrir Mate, y Mate puede abrir tu coche.
+
+  Con el **complemento de Home Assistant** el panel nunca la pide, porque el ingress ya autentica cada
+  petición: ahí la contraseña es para el **puerto 4000**, cerrado mientras no lo abras en la
+  configuración del complemento. Si la pierdes, pon una nueva desde el panel de Home Assistant; lo que
+  sigue sobre `MATE_AUTH_PASSWORD` es para Docker.
 
   Se escribe **dos veces**, porque después no hay ningún sitio donde volver a leerla — se guarda como un
   hash con sal, nunca en claro. **Si la pierdes**, no te quedas fuera para siempre: el campo *Contraseña

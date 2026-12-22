@@ -1,8 +1,15 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.13.0 · **Langue :** Français
+> **Version de Mate :** v5.13.1 · **Langue :** Français
 
-## Nouveautés de la version 5.13.0
+## Nouveautés de la version 5.13.1
+
+- **Paramètres → Sauvegarde automatique** : une copie qui ne passe pas le contrôle d'intégrité n'est pas gardée, et aucune sauvegarde plus ancienne n'est supprimée pour elle. Dans la 5.13.0 elle était gardée, et les nouvelles tentatives de chaque heure sur une base endommagée pouvaient remplacer toutes les bonnes sauvegardes. Les fichiers déjà dans le dossier ne sont pas touchés : si dans la 5.13.0 la carte disait *integrity check*, les copies écrites à partir de ce moment sont endommagées.
+- **Restaurer la base de données** garde le mot de passe défini dans *Paramètres → Accès*. Avant, une sauvegarde plus ancienne que le mot de passe laissait Mate ouvert au réseau. Si aucun mot de passe n'est défini, celui de la sauvegarde revient.
+- **Navigation** : le lieu trouvé par une recherche est affiché comme du texte. Il vient du service de recherche (par défaut OpenStreetMap, que chacun peut modifier), et la page le lisait comme du HTML.
+- **Accès** : une lettre accentuée dans `MATE_AUTH_PASSWORD` ne fait plus échouer la connexion. La carte apparaît aussi sous l'add-on Home Assistant : le mot de passe est pour le port 4000, si vous l'avez ouvert ; le panneau ne le demande jamais.
+
+### Nouveautés de la version 5.13.0
 
 - **Paramètres → Sauvegarde automatique** (#542, @moknik) : une fois par jour, à partir de l'heure choisie, Mate écrit une copie datée de la base de données (`leapmotor_mate-AAAAMMJJ-HHMM.db.gz`, le même format que l'Export, donc la Restauration l'accepte) dans un dossier et garde les plus récentes (14 par défaut). *Sauvegarder maintenant* en fait une tout de suite. Copier aussi `secret.key` est facultatif : sans, une restauration redemande le mot de passe et le PIN Leapmotor ; avec, quiconque peut ouvrir le dossier peut les déchiffrer. L'installation de Mate et son dossier de données lui-même sont refusés. Sous Docker, le dossier doit être un volume monté ; dans le module complémentaire Home Assistant, seul un dossier dans `/data` (p. ex. `/data/backup`) survit. Désactivée tant que vous ne l'activez pas.
 - **Trajets** (#551) : quand la voiture envoie la batterie baissée avant le compteur kilométrique, un trajet que Mate n'a pas vu est reconstruit avec la batterie d'avant la baisse, et non 0 kWh. Sa durée reste vide, car ces relevés ne disent pas quand il a été fait.
@@ -2364,10 +2371,13 @@ Elle est divisée en trois colonnes.
 
 **Colonne 3 — Données et maintenance**
 
-- **🔐 Accès** *(Docker autonome uniquement — sous l'add-on Home Assistant, l'ingress authentifie
-  déjà chaque requête et la carte n'apparaît pas)* — un mot de passe pour ouvrir Mate. Cela vaut la
-  peine : sans lui, n'importe quoi sur votre réseau peut ouvrir Mate, et Mate peut ouvrir votre
-  voiture.
+- **🔐 Accès** — un mot de passe pour ouvrir Mate. Cela vaut la peine : sans lui, n'importe quoi sur votre
+  réseau peut ouvrir Mate, et Mate peut ouvrir votre voiture.
+
+  Sous l'**add-on Home Assistant**, le panneau ne le demande jamais, car l'ingress authentifie déjà
+  chaque requête : là, le mot de passe est pour le **port 4000**, fermé tant que vous ne l'ouvrez pas
+  dans la configuration de l'add-on. S'il est perdu, définissez-en un nouveau depuis le panneau Home
+  Assistant ; ce qui suit sur `MATE_AUTH_PASSWORD` vaut pour Docker.
 
   Vous le saisissez **deux fois**, car il n'y a aucun moyen de le relire ensuite — il est stocké
   sous forme d'empreinte salée, jamais en clair. **Si vous le perdez**, vous n'êtes pas enfermé

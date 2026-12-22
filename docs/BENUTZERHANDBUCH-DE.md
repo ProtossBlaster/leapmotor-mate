@@ -1,8 +1,15 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.13.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.13.1 · **Sprache:** Deutsch
 
-## Neu in Version 5.13.0
+## Neu in Version 5.13.1
+
+- **Einstellungen → Automatische Sicherung**: Eine Kopie, die die Integritätsprüfung nicht besteht, wird nicht behalten, und keine ältere Sicherung wird dafür entfernt. In 5.13.0 wurde sie behalten, und die stündlichen Wiederholungen auf einer beschädigten Datenbank konnten alle guten Sicherungen ersetzen. Die Dateien im Ordner bleiben unangetastet: Stand in 5.13.0 auf der Karte *integrity check*, sind die ab diesem Moment geschriebenen Kopien beschädigt.
+- **Datenbank wiederherstellen** behält das in *Einstellungen → Zugang* gesetzte Passwort. Vorher ließ eine Sicherung, die älter als das Passwort war, Mate im Netz offen. Ist kein Passwort gesetzt, kommt das der Sicherung zurück.
+- **Navigation**: Der von einer Suche gefundene Ort wird als Text angezeigt. Er kommt vom Suchdienst (standardmäßig OpenStreetMap, das jeder bearbeiten kann), und die Seite las ihn als HTML.
+- **Zugang**: Ein Buchstabe mit Akzent oder Umlaut in `MATE_AUTH_PASSWORD` lässt die Anmeldung nicht mehr scheitern. Die Karte erscheint auch unter dem Home-Assistant-Add-on: Das Passwort gilt für Port 4000, falls Sie ihn geöffnet haben; das Panel fragt nie danach.
+
+### Neu in Version 5.13.0
 
 - **Einstellungen → Automatische Sicherung** (#542, @moknik): Einmal am Tag, ab der gewählten Stunde, schreibt Mate eine datierte Kopie der Datenbank (`leapmotor_mate-JJJJMMTT-HHMM.db.gz`, dasselbe Format wie der Export, also nimmt die Wiederherstellung sie an) in einen Ordner und behält die neuesten (standardmäßig 14). *Jetzt sichern* macht sofort eine. `secret.key` mitzukopieren ist freiwillig: ohne fragt eine Wiederherstellung erneut nach Leapmotor-Passwort und PIN; mit kann jeder, der den Ordner öffnen kann, sie entschlüsseln. Mates eigene Installation und sein Datenordner selbst werden abgelehnt. In Docker muss der Ordner ein eingebundenes Volume sein; im Home-Assistant-Add-on übersteht nur ein Ordner in `/data` (z. B. `/data/backup`). Aus, bis Sie es einschalten.
 - **Fahrten** (#551): Meldet das Auto die gesunkene Batterie vor dem Kilometerstand, wird eine Fahrt, die Mate nicht gesehen hat, mit der Batterie von vor dem Abfall rekonstruiert, nicht mit 0 kWh. Ihre Dauer bleibt leer, weil sich aus diesen Messwerten nicht sagen lässt, wann sie gefahren wurde.
@@ -2345,9 +2352,13 @@ ist in drei Spalten unterteilt.
 
 **Spalte 3 — Daten und Wartung**
 
-- **🔐 Zugang** *(nur eigenständiges Docker — unter dem Home-Assistant-Add-on authentifiziert der
-  Ingress bereits jede Anfrage, und die Karte erscheint nicht)* — ein Passwort, um Mate zu öffnen.
-  Es lohnt sich: ohne eines kann alles in Ihrem Netz Mate öffnen, und Mate kann Ihr Auto öffnen.
+- **🔐 Zugang** — ein Passwort, um Mate zu öffnen. Es lohnt sich: ohne eines kann alles in Ihrem Netz
+  Mate öffnen, und Mate kann Ihr Auto öffnen.
+
+  Unter dem **Home-Assistant-Add-on** fragt das Panel nie danach, weil der Ingress bereits jede
+  Anfrage authentifiziert: Dort gilt das Passwort für **Port 4000**, der geschlossen ist, solange Sie
+  ihn nicht in der Konfiguration des Add-ons öffnen. Ist es verloren, setzen Sie im
+  Home-Assistant-Panel ein neues; was unten zu `MATE_AUTH_PASSWORD` steht, gilt für Docker.
 
   Sie geben es **zweimal** ein, denn es lässt sich danach nirgends mehr nachlesen — gespeichert wird
   ein gesalzener Hash, nie der Klartext. **Wenn Sie es verlieren**, sind Sie nicht endgültig

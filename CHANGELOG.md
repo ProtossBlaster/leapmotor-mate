@@ -3,6 +3,17 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.13.1] — 2026-12-22
+
+See [the notes](docs/releases/v5.13.1.md).
+
+- **Automatic backup: a damaged copy is not kept and pushes no good backup out.** In 5.13.0 it was kept, and the
+  hourly retries on a damaged database could replace every good backup.
+- **Restore keeps the password Mate is locked with.** A backup older than the password left Mate open.
+- **Navigation shows the place found as text.** The geocoder's text was read as HTML.
+- **An accented `MATE_AUTH_PASSWORD` opens Mate** instead of answering an error.
+- **Home Assistant add-on: port 4000 can have a password**, from Settings → Access. The panel never asks for it.
+
 ## [5.13.0] — 2026-12-22
 
 See [the notes](docs/releases/v5.13.0.md).

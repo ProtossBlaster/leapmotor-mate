@@ -1,8 +1,15 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.13.0 · **Language:** English
+> **Mate version:** v5.13.1 · **Language:** English
 
-## New in 5.13.0
+## New in 5.13.1
+
+- **Settings → Automatic backup**: a copy that fails the integrity check is not kept, and no older backup is removed for it. In 5.13.0 it was kept, and the hourly retries on a damaged database could replace every good backup. The files already in the folder are not touched: if the card said *integrity check* on 5.13.0, the copies written from then on are damaged.
+- **Restore database** keeps the password set in *Settings → Access*. Before, a backup older than the password left Mate open to the network. With no password set, the backup's returns.
+- **Navigation**: the place a search finds is shown as text. It comes from the geocoder (by default OpenStreetMap, which anyone can edit), and the page read it as HTML.
+- **Access**: an accented letter in `MATE_AUTH_PASSWORD` no longer makes the login fail. Under the Home Assistant add-on the card is shown too: the password is for port 4000, if you opened it; the panel never asks for it.
+
+### New in 5.13.0
 
 - **Settings → Automatic backup** (#542, @moknik): once a day, from the hour you pick, Mate writes a dated copy of the database (`leapmotor_mate-YYYYMMDD-HHMM.db.gz`, the same format as Export, so Restore takes it) to a folder and keeps the newest ones (14 by default). *Back up now* runs one at once. Copying `secret.key` alongside is optional: without it a restore asks for the Leapmotor password and PIN again; with it, anyone who can open the folder can decrypt them. Mate's own installation and its data folder itself are refused. In Docker the folder must be a mounted volume; in the Home Assistant add-on only a folder inside `/data` (e.g. `/data/backup`) survives. Off until you turn it on.
 - **Trips** (#551): when the car reports the battery down before the odometer, a drive Mate could not see is rebuilt with the battery from before the drop, not 0 kWh. Its duration stays empty, because when it was driven cannot be told from those readings.
@@ -2190,9 +2197,13 @@ divided into three columns.
 
 **Column 3 — Data and maintenance**
 
-- **🔐 Access** *(standalone Docker only — under the Home Assistant add-on, ingress already
-  authenticates every request and the card isn't shown)* — a password to open Mate. Worth setting:
-  without one, anything on your network can open Mate, and Mate can unlock your car.
+- **🔐 Access** — a password to open Mate. Worth setting: without one, anything on your network can open
+  Mate, and Mate can unlock your car.
+
+  Under the **Home Assistant add-on** the panel never asks for it, because ingress already
+  authenticates every request: there the password is for **port 4000**, closed unless you open it in
+  the add-on's configuration. If you lose it, set a new one from the Home Assistant panel; what follows
+  about `MATE_AUTH_PASSWORD` is for Docker.
 
   You type it **twice**, because there is nowhere to read it back afterwards — it's stored as a
   salted hash, never in clear text. **If you lose it**, you are not locked out for good: the *New

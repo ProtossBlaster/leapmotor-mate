@@ -1,8 +1,15 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.13.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.13.1 · **Lingua:** Italiano
 
-## Novità della 5.13.0
+## Novità della 5.13.1
+
+- **Impostazioni → Backup automatico**: una copia che non supera il controllo di integrità non viene tenuta, e nessun backup più vecchio viene tolto per lei. Nella 5.13.0 veniva tenuta, e i tentativi ripetuti ogni ora su un database danneggiato potevano sostituire tutti i backup buoni. I file già nella cartella non vengono toccati: se nella 5.13.0 la carta diceva *integrity check*, le copie scritte da quel momento sono danneggiate.
+- **Ripristina database** tiene la password impostata in *Impostazioni → Accesso*. Prima un backup più vecchio della password lasciava Mate aperto alla rete. Se non c'è una password impostata, torna quella del backup.
+- **Navigazione**: il luogo trovato da una ricerca è mostrato come testo. Arriva dal servizio di ricerca (di base OpenStreetMap, che chiunque può modificare), e la pagina lo leggeva come HTML.
+- **Accesso**: una lettera accentata in `MATE_AUTH_PASSWORD` non fa più fallire l'accesso. La carta compare anche sotto l'add-on di Home Assistant: la password è per la porta 4000, se l'hai aperta; il pannello non la chiede mai.
+
+### Novità della 5.13.0
 
 - **Impostazioni → Backup automatico** (#542, @moknik): una volta al giorno, dall'ora scelta, Mate scrive una copia datata del database (`leapmotor_mate-AAAAMMGG-HHMM.db.gz`, lo stesso formato dell'Esporta, quindi Ripristina la accetta) in una cartella e tiene le più recenti (14 di base). *Backup ora* ne fa una subito. Copiare anche `secret.key` è facoltativo: senza, un ripristino chiede di nuovo password e PIN Leapmotor; con, chiunque possa aprire la cartella può decifrarli. L'installazione di Mate e la sua cartella dei dati vengono rifiutate. In Docker la cartella deve essere un volume montato; nell'add-on di Home Assistant sopravvive solo una cartella dentro `/data` (es. `/data/backup`). Spento finché non lo accendi.
 - **Viaggi** (#551): quando l'auto manda la batteria scesa prima dell'odometro, un viaggio che Mate non ha visto viene ricostruito con la batteria di prima del calo, non con 0 kWh. La sua durata resta vuota, perché da quelle letture non si sa quando è stato guidato.
@@ -2295,9 +2302,13 @@ volta. È divisa in tre colonne.
 
 **Colonna 3 — Dati e manutenzione**
 
-- **🔐 Accesso** *(solo Docker autonomo — sotto l'add-on di Home Assistant l'ingress autentica già
-  ogni richiesta e la scheda non compare)* — una password per aprire Mate. Vale la pena metterla:
-  senza, chiunque sia sulla tua rete può aprire Mate, e Mate può aprire la tua auto.
+- **🔐 Accesso** — una password per aprire Mate. Vale la pena metterla: senza, chiunque sia sulla tua rete
+  può aprire Mate, e Mate può aprire la tua auto.
+
+  Sotto l'**add-on di Home Assistant** il pannello non la chiede mai, perché l'ingress autentica già
+  ogni richiesta: lì la password è per la **porta 4000**, chiusa finché non la apri nella
+  configurazione dell'add-on. Se la perdi, ne imposti una nuova dal pannello di Home Assistant; quello
+  che segue su `MATE_AUTH_PASSWORD` vale per Docker.
 
   La scrivi **due volte**, perché dopo non c'è modo di rileggerla — è salvata come impronta cifrata,
   mai in chiaro. **Se la perdi** non resti fuori per sempre: il campo *Nuova password* non chiede
