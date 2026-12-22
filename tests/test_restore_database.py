@@ -168,3 +168,46 @@ def test_restore_refuses_a_damaged_gzip(tmp_path, monkeypatch, damage):
     with pytest.raises(ValueError, match="gzip"):
         dbr.restore_database(damage(_gz(b"SQLite format 3\x00" + os.urandom(64 * 1024))))
     assert not os.path.exists(new + ".restore.tmp")
+
+
+def _with_password(tmp_path, monkeypatch, name, password):
+    """Point Mate at a new database whose page password is `password` ("" for none); its bytes."""
+    import auth
+    import db as poller_db
+    path = str(tmp_path / name)
+    _, dbr = _point(monkeypatch, path)
+    poller_db.Database(path).close()
+    if password:
+        assert auth.set_password(password)
+    dbr.checkpoint()
+    with open(path, "rb") as f:
+        return f.read()
+
+
+@pytest.fixture
+def standalone(monkeypatch):
+    for var in ("MATE_AUTH_PASSWORD", "SUPERVISOR_TOKEN", "HASSIO_TOKEN"):
+        monkeypatch.delenv(var, raising=False)
+
+
+@pytest.mark.parametrize("before", ["", "the-old-password"])
+def test_a_restore_keeps_the_password_mate_is_locked_with(tmp_path, monkeypatch, standalone, before):
+    """The backup's own row won: one taken before the password was set left Mate open to the network,
+    without a word, and one taken under an older password brought that one back."""
+    import auth
+    import db_reader
+    backup = _with_password(tmp_path, monkeypatch, "backup.db", before)
+    _with_password(tmp_path, monkeypatch, "live.db", "the-password-now")
+    db_reader.restore_database(backup)
+    assert auth.enabled()
+    assert auth.check_password("the-password-now")
+    assert not auth.check_password(before)
+
+
+def test_a_restore_onto_an_open_mate_brings_the_backups_password(tmp_path, monkeypatch, standalone):
+    import auth
+    import db_reader
+    backup = _with_password(tmp_path, monkeypatch, "backup.db", "the-backups-password")
+    _with_password(tmp_path, monkeypatch, "live.db", "")
+    db_reader.restore_database(backup)
+    assert auth.check_password("the-backups-password")

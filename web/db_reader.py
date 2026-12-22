@@ -1395,7 +1395,8 @@ def restore_database(blob: bytes) -> dict:
     the CURRENT encrypted secrets (the login the user just did) into the restored DB; EVERYTHING else
     — every row of research signals, trips, charges, positions, logbook, settings — comes from the
     backup byte-for-byte. If the user restored BEFORE logging in, there are no fresh secrets to keep
-    and they simply log in afterwards.
+    and they simply log in afterwards. The page password set here stays too: the backup's row left
+    Mate open when the backup was older than the password. With none set here, the backup's returns.
 
     Raises ValueError on a bad/foreign file WITHOUT touching the live DB. The caller restarts the app
     (exit 42 → run.sh) so both processes reopen the restored DB and run migrations.
@@ -1427,10 +1428,11 @@ def restore_database(blob: bytes) -> dict:
             if missing:
                 raise ValueError("not a LeapMotor Mate backup (missing tables: %s)" % ", ".join(sorted(missing)))
             # Carry over the CURRENT (fresh) encrypted secrets so the just-entered login survives the swap.
+            from auth import PASSWORD_SETTING
             rw = _conn_rw()
             try:
-                fresh = rw.execute("SELECT key, value FROM settings WHERE value LIKE ?",
-                                   (_SECRET_PREFIX + "%",)).fetchall()
+                fresh = rw.execute("SELECT key, value FROM settings WHERE value LIKE ? OR (key = ? AND value <> '')",
+                                   (_SECRET_PREFIX + "%", PASSWORD_SETTING)).fetchall()
             finally:
                 rw.close()
             con.execute("DELETE FROM settings WHERE value LIKE ?", (_SECRET_PREFIX + "%",))
