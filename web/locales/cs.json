@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Zavřít páté dveře",
     "events_cmd_open_sunshade": "Otevřít clonu",
     "events_cmd_close_sunshade": "Zavřít clonu",
+    "events_cmd_set_sunshade": "Posunout clonu",
     "events_cmd_set_windows": "Pohnout okny",
     "events_cmd_steering_heat_on": "Zapnout vyhřívání volantu",
     "events_cmd_steering_heat_off": "Vypnout vyhřívání volantu",

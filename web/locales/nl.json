@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Achterklep sluiten",
     "events_cmd_open_sunshade": "Zonnescherm openen",
     "events_cmd_close_sunshade": "Zonnescherm sluiten",
+    "events_cmd_set_sunshade": "Zonnescherm verstellen",
     "events_cmd_set_windows": "Ramen verstellen",
     "events_cmd_steering_heat_on": "Stuurverwarming aanzetten",
     "events_cmd_steering_heat_off": "Stuurverwarming uitzetten",

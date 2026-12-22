@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Zamknij klapę bagażnika",
     "events_cmd_open_sunshade": "Otwórz osłonę przeciwsłoneczną",
     "events_cmd_close_sunshade": "Zamknij osłonę przeciwsłoneczną",
+    "events_cmd_set_sunshade": "Ustaw osłonę przeciwsłoneczną",
     "events_cmd_set_windows": "Ustaw okna",
     "events_cmd_steering_heat_on": "Włącz ogrzewanie kierownicy",
     "events_cmd_steering_heat_off": "Wyłącz ogrzewanie kierownicy",

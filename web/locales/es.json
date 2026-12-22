@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Cerrar el portón",
     "events_cmd_open_sunshade": "Abrir el parasol",
     "events_cmd_close_sunshade": "Cerrar el parasol",
+    "events_cmd_set_sunshade": "Mover el parasol",
     "events_cmd_set_windows": "Mover las ventanillas",
     "events_cmd_steering_heat_on": "Encender el volante calefactado",
     "events_cmd_steering_heat_off": "Apagar el volante calefactado",
