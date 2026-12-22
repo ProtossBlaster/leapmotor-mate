@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Heckklappe schließen",
     "events_cmd_open_sunshade": "Sonnenblende öffnen",
     "events_cmd_close_sunshade": "Sonnenblende schließen",
+    "events_cmd_set_sunshade": "Sonnenblende verstellen",
     "events_cmd_set_windows": "Fenster bewegen",
     "events_cmd_steering_heat_on": "Lenkradheizung einschalten",
     "events_cmd_steering_heat_off": "Lenkradheizung ausschalten",

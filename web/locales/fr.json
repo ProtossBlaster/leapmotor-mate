@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Fermer le hayon",
     "events_cmd_open_sunshade": "Ouvrir le pare-soleil",
     "events_cmd_close_sunshade": "Fermer le pare-soleil",
+    "events_cmd_set_sunshade": "Régler le pare-soleil",
     "events_cmd_set_windows": "Régler les vitres",
     "events_cmd_steering_heat_on": "Activer le chauffage du volant",
     "events_cmd_steering_heat_off": "Désactiver le chauffage du volant",

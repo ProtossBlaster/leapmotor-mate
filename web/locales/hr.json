@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Zatvori prtljažnik",
     "events_cmd_open_sunshade": "Otvori sjenilo",
     "events_cmd_close_sunshade": "Zatvori sjenilo",
+    "events_cmd_set_sunshade": "Pomakni sjenilo",
     "events_cmd_set_windows": "Pomakni prozore",
     "events_cmd_steering_heat_on": "Uključi grijanje upravljača",
     "events_cmd_steering_heat_off": "Isključi grijanje upravljača",

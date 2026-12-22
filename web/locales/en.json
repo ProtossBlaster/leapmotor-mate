@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Close the tailgate",
     "events_cmd_open_sunshade": "Open the sunshade",
     "events_cmd_close_sunshade": "Close the sunshade",
+    "events_cmd_set_sunshade": "Move the sunshade",
     "events_cmd_set_windows": "Move the windows",
     "events_cmd_steering_heat_on": "Turn steering heat on",
     "events_cmd_steering_heat_off": "Turn steering heat off",

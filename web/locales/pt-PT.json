@@ -96,6 +96,7 @@
     "events_cmd_close_trunk": "Fechar a porta da bagageira",
     "events_cmd_open_sunshade": "Abrir a cortina",
     "events_cmd_close_sunshade": "Fechar a cortina",
+    "events_cmd_set_sunshade": "Ajustar a cortina",
     "events_cmd_set_windows": "Ajustar as janelas",
     "events_cmd_steering_heat_on": "Ligar o aquecimento do volante",
     "events_cmd_steering_heat_off": "Desligar o aquecimento do volante",
