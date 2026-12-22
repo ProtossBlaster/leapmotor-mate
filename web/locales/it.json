@@ -1676,7 +1676,26 @@
     "tyre_from_registry": "I cambi vengono dal Registro.",
     "last_full_title": "Ultima ricarica al 100%",
     "last_full_none": "Nessuna ricarica al 100% registrata.",
-    "last_full_today": "oggi"
+    "last_full_today": "oggi",
+    "auto_backup_section": "Backup automatico",
+    "auto_backup_hint": "Una volta al giorno Mate scrive una copia datata del database in una cartella a tua scelta — meglio una che un client di sincronizzazione carica già (OneDrive, Dropbox, un NAS). Stesso formato dell'Esporta, quindi Ripristina la accetta così com'è.",
+    "auto_backup_enabled": "Esegui il backup automatico ogni giorno",
+    "auto_backup_dir": "Cartella",
+    "auto_backup_dir_placeholder": "es. C:\\Users\\io\\OneDrive\\Backup Mate",
+    "auto_backup_dir_hint": "Un percorso sulla macchina dove gira Mate. In Docker deve essere un volume montato (es. -v /srv/mate-backup:/backup): una cartella non montata sta dentro il container e sparisce quando il container viene ricreato.",
+    "auto_backup_hour": "Dalle",
+    "auto_backup_keep": "Backup da tenere",
+    "auto_backup_key": "Copia anche secret.key",
+    "auto_backup_key_hint": "Senza, un ripristino richiede di nuovo password e PIN Leapmotor. Con, chiunque possa aprire la cartella può decifrarli.",
+    "auto_backup_now": "Backup ora",
+    "auto_backup_last_ok": "Ultimo backup",
+    "auto_backup_last_failed": "Ultimo backup non riuscito",
+    "auto_backup_never": "Nessun backup ancora.",
+    "auto_backup_in_folder": "Backup nella cartella",
+    "auto_backup_need_dir": "Scegli prima una cartella.",
+    "auto_backup_dir_hint_addon": "Nell'add-on di Home Assistant sopravvive a un aggiornamento o a una reinstallazione solo una cartella dentro /data, es. /data/backup. Per portare i backup fuori dalla macchina, includi l'add-on nei backup di Home Assistant.",
+    "auto_backup_own_folder": "Scegli una cartella fuori dall'installazione di Mate: lì dentro il backup e la chiave si potrebbero scaricare dalla pagina web di Mate.",
+    "auto_backup_data_folder": "Scegli una cartella diversa dalla cartella dei dati di Mate: la chiave verrebbe copiata sopra sé stessa e i backup starebbero accanto al database che devono proteggere. Va bene una cartella al suo interno, per esempio backup."
   },
   "months": {
     "full": [

@@ -1676,7 +1676,26 @@
     "tyre_from_registry": "As trocas vêm do Registo.",
     "last_full_title": "Último carregamento a 100%",
     "last_full_none": "Ainda nenhum carregamento a 100% registado.",
-    "last_full_today": "hoje"
+    "last_full_today": "hoje",
+    "auto_backup_section": "Cópia de segurança automática",
+    "auto_backup_hint": "Uma vez por dia o Mate grava uma cópia datada da base de dados numa pasta à sua escolha — de preferência uma que um cliente de sincronização já envie (OneDrive, Dropbox, um NAS). Mesmo formato da exportação, por isso o restauro aceita-a tal como está.",
+    "auto_backup_enabled": "Fazer cópia automática todos os dias",
+    "auto_backup_dir": "Pasta",
+    "auto_backup_dir_placeholder": "ex. C:\\Users\\eu\\OneDrive\\Cópia Mate",
+    "auto_backup_dir_hint": "Um caminho na máquina onde o Mate corre. Em Docker tem de ser um volume montado (p. ex. -v /srv/mate-backup:/backup): uma pasta não montada fica dentro do contentor e desaparece quando o contentor é recriado.",
+    "auto_backup_hour": "A partir das",
+    "auto_backup_keep": "Cópias a manter",
+    "auto_backup_key": "Copiar também o secret.key",
+    "auto_backup_key_hint": "Sem ele, um restauro volta a pedir a palavra-passe e o PIN Leapmotor. Com ele, quem conseguir abrir a pasta pode decifrá-los.",
+    "auto_backup_now": "Fazer cópia agora",
+    "auto_backup_last_ok": "Última cópia",
+    "auto_backup_last_failed": "A última cópia falhou",
+    "auto_backup_never": "Ainda não foi feita nenhuma cópia.",
+    "auto_backup_in_folder": "Cópias na pasta",
+    "auto_backup_need_dir": "Escolha primeiro uma pasta.",
+    "auto_backup_dir_hint_addon": "No add-on do Home Assistant só uma pasta dentro de /data sobrevive a uma atualização ou reinstalação, p. ex. /data/backup. Para levar as cópias para fora da máquina, inclua o add-on nas cópias de segurança do Home Assistant.",
+    "auto_backup_own_folder": "Escolha uma pasta fora da instalação do Mate: lá dentro a cópia e a chave poderiam ser descarregadas da página web do Mate.",
+    "auto_backup_data_folder": "Escolha uma pasta que não seja a própria pasta de dados do Mate: a chave seria copiada sobre si mesma e as cópias ficariam ao lado da base de dados que devem proteger. Uma pasta dentro dela, como backup, serve."
   },
   "months": {
     "full": [

@@ -1676,7 +1676,26 @@
     "tyre_from_registry": "Los cambios vienen del Registro.",
     "last_full_title": "Última carga al 100 %",
     "last_full_none": "Todavía no hay ninguna carga al 100 % registrada.",
-    "last_full_today": "hoy"
+    "last_full_today": "hoy",
+    "auto_backup_section": "Copia de seguridad automática",
+    "auto_backup_hint": "Una vez al día Mate escribe una copia fechada de la base de datos en la carpeta que elijas — mejor una que ya sube un cliente de sincronización (OneDrive, Dropbox, un NAS). Mismo formato que la exportación, así que Restaurar la acepta tal cual.",
+    "auto_backup_enabled": "Hacer copia automática cada día",
+    "auto_backup_dir": "Carpeta",
+    "auto_backup_dir_placeholder": "p. ej. C:\\Users\\yo\\OneDrive\\Copia Mate",
+    "auto_backup_dir_hint": "Una ruta en la máquina donde se ejecuta Mate. En Docker tiene que ser un volumen montado (p. ej. -v /srv/mate-backup:/backup): una carpeta no montada vive dentro del contenedor y desaparece al recrearlo.",
+    "auto_backup_hour": "A partir de",
+    "auto_backup_keep": "Copias a conservar",
+    "auto_backup_key": "Copiar también secret.key",
+    "auto_backup_key_hint": "Sin él, una restauración vuelve a pedir la contraseña y el PIN de Leapmotor. Con él, quien pueda abrir la carpeta puede descifrarlos.",
+    "auto_backup_now": "Copiar ahora",
+    "auto_backup_last_ok": "Última copia",
+    "auto_backup_last_failed": "La última copia falló",
+    "auto_backup_never": "Aún no se ha hecho ninguna copia.",
+    "auto_backup_in_folder": "Copias en la carpeta",
+    "auto_backup_need_dir": "Elige primero una carpeta.",
+    "auto_backup_dir_hint_addon": "En el complemento de Home Assistant solo una carpeta dentro de /data sobrevive a una actualización o reinstalación, p. ej. /data/backup. Para sacar las copias de la máquina, incluye el complemento en las copias de seguridad de Home Assistant.",
+    "auto_backup_own_folder": "Elige una carpeta fuera de la instalación de Mate: dentro de ella la copia y la clave se podrían descargar desde la página web de Mate.",
+    "auto_backup_data_folder": "Elige una carpeta distinta de la propia carpeta de datos de Mate: la clave se copiaría sobre sí misma y las copias quedarían junto a la base de datos que deben proteger. Una carpeta dentro de ella, como backup, sirve."
   },
   "months": {
     "full": [

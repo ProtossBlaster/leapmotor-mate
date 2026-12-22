@@ -1676,7 +1676,26 @@
     "tyre_from_registry": "The changes come from the Log book.",
     "last_full_title": "Last charge to 100%",
     "last_full_none": "No charge to 100% recorded yet.",
-    "last_full_today": "today"
+    "last_full_today": "today",
+    "auto_backup_section": "Automatic backup",
+    "auto_backup_hint": "Once a day Mate writes a dated copy of the database to a folder of your choice — best one a sync client already uploads (OneDrive, Dropbox, a NAS). Same format as Export, so Restore takes it as it is.",
+    "auto_backup_enabled": "Back up automatically every day",
+    "auto_backup_dir": "Folder",
+    "auto_backup_dir_placeholder": "e.g. C:\\Users\\me\\OneDrive\\Mate backup",
+    "auto_backup_dir_hint": "A path on the machine Mate runs on. In Docker it has to be a mounted volume (e.g. -v /srv/mate-backup:/backup): a folder that is not mounted lives inside the container and is gone when the container is recreated.",
+    "auto_backup_hour": "From",
+    "auto_backup_keep": "Keep backups",
+    "auto_backup_key": "Also copy secret.key",
+    "auto_backup_key_hint": "Without it a restore asks for the Leapmotor password and PIN again. With it, anyone who can open the folder can decrypt them.",
+    "auto_backup_now": "Back up now",
+    "auto_backup_last_ok": "Last backup",
+    "auto_backup_last_failed": "Last backup failed",
+    "auto_backup_never": "No backup made yet.",
+    "auto_backup_in_folder": "Backups in the folder",
+    "auto_backup_need_dir": "Choose a folder first.",
+    "auto_backup_dir_hint_addon": "In the Home Assistant add-on only a folder inside /data survives an update or reinstall, e.g. /data/backup. To get the backups off the machine, include the add-on in Home Assistant's own backups.",
+    "auto_backup_own_folder": "Choose a folder outside Mate's installation: inside it the backup and the key could be downloaded from Mate's web page.",
+    "auto_backup_data_folder": "Choose a folder other than Mate's data folder itself: the key would be copied over itself, and the backups would sit beside the database they are meant to survive. A folder inside it, such as backup, is fine."
   },
   "months": {
     "full": [

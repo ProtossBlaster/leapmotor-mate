@@ -1092,6 +1092,64 @@
       </div>
     {% endcall %}
 
+    <!-- Automatic backup: a dated snapshot to a folder every day (poller/auto_backup.py) -->
+    {% call scard('auto_backup', '💾 ' + t('auto_backup_section'), card_open.get('auto_backup'), new_badge=(t('badge_new') if 'auto_backup' in new_sections else '')) %}
+      <p class="text-xs text-slate-400 mb-3">{{ t('auto_backup_hint') }}</p>
+      <form hx-post="api/settings/auto-backup" hx-target="#auto-backup-feedback" hx-swap="innerHTML" class="space-y-3">
+        <label class="flex items-center gap-2 text-sm text-slate-200 cursor-pointer">
+          <input type="checkbox" name="auto_backup_enabled" value="1" class="accent-brand"
+                 {% if settings.get('auto_backup_enabled') == '1' %}checked{% endif %}>
+          {{ t('auto_backup_enabled') }}
+        </label>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">{{ t('auto_backup_dir') }}</label>
+          <input type="text" name="auto_backup_dir" value="{{ settings.get('auto_backup_dir', '') }}"
+                 placeholder="{{ t('auto_backup_dir_placeholder') }}"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm font-mono focus:outline-none focus:border-brand">
+          <div class="text-[11px] text-slate-500 mt-1">{{ t('auto_backup_dir_hint_addon') if is_addon else t('auto_backup_dir_hint') }}</div>
+        </div>
+        <div class="flex gap-3">
+          <div class="flex-1">
+            <label class="block text-xs text-slate-400 mb-1">{{ t('auto_backup_hour') }}</label>
+            {% set ah = settings.get('auto_backup_hour', '3') %}
+            <select name="auto_backup_hour"
+                    class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm focus:outline-none focus:border-brand cursor-pointer">
+              {% for h in range(24) %}
+              <option value="{{ h }}" {% if ah == h|string %}selected{% endif %}>{{ '%02d' % h }}:00</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="flex-1">
+            <label class="block text-xs text-slate-400 mb-1">{{ t('auto_backup_keep') }}</label>
+            <input type="number" name="auto_backup_keep" min="1" max="365"
+                   value="{{ settings.get('auto_backup_keep', '14') }}"
+                   class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-600 text-white text-sm focus:outline-none focus:border-brand">
+          </div>
+        </div>
+        <label class="flex items-start gap-2 text-xs text-slate-300 cursor-pointer">
+          <input type="checkbox" name="auto_backup_key" value="1" class="accent-brand mt-0.5"
+                 {% if settings.get('auto_backup_key') == '1' %}checked{% endif %}>
+          <span>{{ t('auto_backup_key') }}<span class="block text-[11px] text-slate-500">{{ t('auto_backup_key_hint') }}</span></span>
+        </label>
+        <div class="flex items-center justify-between gap-3">
+          <div id="auto-backup-feedback" class="text-xs"></div>
+          <button type="submit" class="bg-brand text-white text-sm font-semibold rounded-lg px-4 py-2 flex-shrink-0">
+            {{ t('retention_save') }}
+          </button>
+        </div>
+      </form>
+      <div class="mt-4 pt-3 border-t border-slate-700/60 flex items-start justify-between gap-3">
+        <div id="auto-backup-status" hx-get="api/auto-backup/last" hx-trigger="toggle once from:closest details, revealed once" hx-swap="innerHTML">
+          <div class="text-xs text-slate-500">…</div>
+        </div>
+        <button type="button" hx-post="api/auto-backup/run" hx-target="#auto-backup-status" hx-swap="innerHTML"
+                hx-indicator="#auto-backup-spin"
+                class="border border-slate-600 text-slate-200 text-sm font-medium rounded-lg px-4 py-2 hover:border-brand flex-shrink-0">
+          {{ t('auto_backup_now') }} <span id="auto-backup-spin" class="htmx-indicator">…</span>
+        </button>
+      </div>
+    {% endcall %}
+
     <!-- Diagnostics / debug -->
     {% call scard('cloud_link', '📡 ' + t('cloud_link_section'), card_open.get('cloud_link')) %}
       <p class="text-xs text-slate-400 mb-3">{{ t('cloud_link_intro') }}</p>

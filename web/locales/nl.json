@@ -1676,7 +1676,26 @@
     "tyre_from_registry": "De wissels komen uit het Logboek.",
     "last_full_title": "Laatste lading tot 100%",
     "last_full_none": "Nog geen lading tot 100% vastgelegd.",
-    "last_full_today": "vandaag"
+    "last_full_today": "vandaag",
+    "auto_backup_section": "Automatische back-up",
+    "auto_backup_hint": "Eén keer per dag schrijft Mate een gedateerde kopie van de database naar een map naar keuze — liefst een die een synchronisatieprogramma al uploadt (OneDrive, Dropbox, een NAS). Zelfde formaat als de export, dus herstellen neemt hem zo aan.",
+    "auto_backup_enabled": "Elke dag automatisch back-uppen",
+    "auto_backup_dir": "Map",
+    "auto_backup_dir_placeholder": "bijv. C:\\Users\\ik\\OneDrive\\Mate-back-up",
+    "auto_backup_dir_hint": "Een pad op de machine waar Mate draait. In Docker moet het een gekoppeld volume zijn (bijv. -v /srv/mate-backup:/backup): een niet-gekoppelde map staat in de container en is weg zodra de container opnieuw wordt aangemaakt.",
+    "auto_backup_hour": "Vanaf",
+    "auto_backup_keep": "Back-ups bewaren",
+    "auto_backup_key": "Ook secret.key kopiëren",
+    "auto_backup_key_hint": "Zonder vraagt een herstel opnieuw om het Leapmotor-wachtwoord en de pincode. Met kan iedereen die de map kan openen ze ontsleutelen.",
+    "auto_backup_now": "Nu back-uppen",
+    "auto_backup_last_ok": "Laatste back-up",
+    "auto_backup_last_failed": "Laatste back-up mislukt",
+    "auto_backup_never": "Nog geen back-up gemaakt.",
+    "auto_backup_in_folder": "Back-ups in de map",
+    "auto_backup_need_dir": "Kies eerst een map.",
+    "auto_backup_dir_hint_addon": "In de Home Assistant-add-on overleeft alleen een map binnen /data een update of herinstallatie, bijv. /data/backup. Neem de add-on op in de back-ups van Home Assistant om de back-ups ook buiten de machine te hebben.",
+    "auto_backup_own_folder": "Kies een map buiten de installatie van Mate: daarin zijn de back-up en de sleutel te downloaden via de webpagina van Mate.",
+    "auto_backup_data_folder": "Kies een andere map dan de gegevensmap van Mate zelf: de sleutel zou over zichzelf worden gekopieerd en de back-ups zouden naast de database staan die ze moeten beschermen. Een map daarin, zoals backup, kan wel."
   },
   "months": {
     "full": [
