@@ -31,6 +31,10 @@ class OdometerReading(NamedTuple):
     at: Optional[str]
     charging: bool = False
     frame_ts: Optional[int] = None
+    # Set when a fresh reading with this odometer came with the battery already down by a missed
+    # charge's step: that drop is a drive the odometer has not shown yet (#551). The baseline then
+    # stays where it was, and a trip measured from it has no duration it could know.
+    held: bool = False
 
     @classmethod
     def of(cls, data) -> "OdometerReading":
@@ -381,7 +385,15 @@ class Recorder:
         reading = OdometerReading.of(data)
         if (data.odometer_km or 0) > 0 and (prev is None or reading.frame_ts is None
                                              or reading.frame_ts != prev.frame_ts):
-            self._odometer_reading = reading
+            if (prev is not None and prev.soc is not None and data.soc is not None
+                    and data.odometer_km == prev.odometer_km
+                    and prev.soc - data.soc >= self._reconstruct_min_pct):
+                # The battery fell by a missed charge's step and the odometer did not move: the car
+                # has driven and not said so yet (#551: 69.0 → 50.5 % at 5888 km, the odometer an
+                # hour later). Moving here would start that drive on its far side, at 0 kWh.
+                self._odometer_reading = prev._replace(held=True)
+            else:
+                self._odometer_reading = reading
         if prev is None or prev.soc is None or prev.at is None:
             return
         prev_odo, prev_soc, prev_ts = prev.odometer_km, prev.soc, prev.at
@@ -415,7 +427,11 @@ class Recorder:
         # two are the same on a healthy link and hours apart behind a frozen frame — and it is the
         # second case that produced 4 km "in 30 seconds", an implied 480 km/h, and a trip with no
         # duration at all.
-        self._db.create_reconstructed_trip(self._vehicle_id, prev_soc, prev_odo, prev_ts, data)
+        if prev.held:
+            self._db.create_reconstructed_trip(self._vehicle_id, prev_soc, prev_odo, prev_ts, data,
+                                               duration_known=False)
+        else:
+            self._db.create_reconstructed_trip(self._vehicle_id, prev_soc, prev_odo, prev_ts, data)
 
     def _maybe_reconstruct_charge(self, data: VehicleData) -> None:
         """Catch a charge that was never seen live. While the car is asleep/offline to the cloud

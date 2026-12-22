@@ -2019,7 +2019,7 @@ class Database:
         return trip_id  # type: ignore[return-value]
 
     def create_reconstructed_trip(self, vehicle_id: int, start_soc: float, start_odo: float,
-                                  started_at: str, data) -> Optional[int]:
+                                  started_at: str, data, duration_known: bool = True) -> Optional[int]:
         """Record a DRIVE never seen live — the trip twin of create_reconstructed_charge (#29). The car
         was offline/asleep to the cloud (or the poller was down) for the WHOLE drive, so not a single
         DRIVING poll fired and the live state machine never opened a trip. The only trace is the ODOMETER
@@ -2044,6 +2044,9 @@ class Database:
         # before/after driving). Trust the duration only if it implies a plausible average speed; a gap
         # padded with parked time (too slow) or a timestamp glitch (too fast) → NULL, so the now-counted
         # stats keep a clean avg-speed/duration while distance + energy + efficiency still contribute.
+        if not duration_known:
+            # The start is a reading taken after the drive (#551): any duration from it is invented.
+            duration_min = None
         if duration_min and duration_min > 0:
             kmh = distance_km / (duration_min / 60.0)
             if kmh < _RECONSTRUCT_TRIP_MIN_KMH or kmh > _RECONSTRUCT_TRIP_MAX_KMH:
