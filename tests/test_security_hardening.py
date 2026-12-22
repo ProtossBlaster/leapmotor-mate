@@ -337,6 +337,17 @@ def test_the_environment_still_wins(monkeypatch, tmp_path):
     assert auth.check_password("from the page") is False
 
 
+def test_an_accented_password_in_the_environment_opens_mate(monkeypatch, tmp_path):
+    """compare_digest refuses text outside ASCII with a TypeError: with an accent in
+    MATE_AUTH_PASSWORD the login answered 500 to the right password too."""
+    _clean(monkeypatch, tmp_path)
+    monkeypatch.setenv("MATE_AUTH_PASSWORD", "caffè-lungo")
+    assert auth.check_password("caffè-lungo") is True
+    assert auth.check_password("caffe-lungo") is False
+    monkeypatch.setenv("MATE_AUTH_PASSWORD", "plain-ascii")
+    assert auth.check_password("perché") is False
+
+
 def test_turning_it_off_reopens(monkeypatch, tmp_path):
     _clean(monkeypatch, tmp_path)
     auth.set_password("temporary one")

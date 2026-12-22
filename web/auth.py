@@ -119,7 +119,10 @@ def check_password(pw: str) -> bool:
     if not pw:
         return False
     if password():                                     # env wins
-        return hmac.compare_digest(pw, password())
+        # As bytes: compare_digest raises on text outside ASCII. surrogateescape because that is how
+        # Python hands over an environment variable that is not valid UTF-8.
+        return hmac.compare_digest(pw.encode("utf-8", "surrogateescape"),
+                                   password().encode("utf-8", "surrogateescape"))
     stored = _stored()
     if not stored:
         return False
