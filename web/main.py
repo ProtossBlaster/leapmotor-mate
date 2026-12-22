@@ -3218,7 +3218,10 @@ def _wins_idx(stops, pct) -> int:
 def _wins_ctx() -> dict:
     stops = _wins_stops()
     pct = _wins_pct()
-    return {"wins_pct": pct, "wins_stops": stops, "wins_idx": _wins_idx(stops, pct)}
+    import sunshade_timing
+    vehicle, _ = db_reader.get_vehicle()
+    return {"wins_pct": pct, "wins_stops": stops, "wins_idx": _wins_idx(stops, pct),
+            "shade_timed": sunshade_timing.supported((vehicle or {}).get("car_type", ""))}
 
 
 @app.get("/commands", response_class=HTMLResponse)
@@ -6011,6 +6014,56 @@ async def set_seat(request: Request, func: str, position: str):
         txt = f"{_t('lvl_abbr')} {level}" if level > 0 else _t('lvl_off')
         return HTMLResponse(f'<span style="color:#22c55e">✓ {txt}</span>')
     return HTMLResponse(_cmd_error_html(msg))
+
+
+def _shade_reading():
+    """(when the car sent the latest reading, the shade's percent). The car's own frame time, so
+    the optimistic row a command writes can never pass for the car's answer."""
+    st = db_reader.get_latest_status() or {}
+    return ((float(st["frame_ts"]) / 1000.0) if st.get("frame_ts") else 0.0), st.get("sunshade_pct")
+
+
+_shade_moving = threading.Lock()
+
+
+@app.post("/api/sunshade", response_class=HTMLResponse)
+async def set_sunshade_api(request: Request):
+    """Sunshade to a percent (the Commands page's slider, on cars in sunshade_timing.RATES). The car
+    only opens or closes, so a middle position is timed — open/close, then the opposite to stop it —
+    and corrected from the car's own reading (up to three passes). It runs in the background; the grid's
+    refresh shows where the shade came to rest."""
+    import sunshade_timing
+    form = await request.form()
+    try:
+        pct = max(0, min(100, int(round(float(form.get("pct", 0)) / 5.0)) * 5))
+    except (TypeError, ValueError):
+        return HTMLResponse('<span style="color:#ef4444">✗</span>', status_code=400)
+    vehicle, _ = db_reader.get_vehicle()
+    ct = (vehicle or {}).get("car_type", "")
+    status = db_reader.get_latest_status() or {}
+    t = i18n.get_t(db_reader.get_language())
+    warn = _blocked_while_driving("open_sunshade", status, t)
+    if warn:
+        return HTMLResponse(f'<span data-warn="1" style="color:#fbbf24">⚠️ {warn}</span>')
+    if not sunshade_timing.supported(ct) or pct in (0, 100):
+        ok, msg = command_client.set_sunshade(pct)
+        db_reader.boost_selected_car(60)
+        return HTMLResponse(f'<span style="color:#22c55e">✓ {pct}%</span>' if ok else _cmd_error_html(msg))
+    if not _shade_moving.acquire(blocking=False):
+        return HTMLResponse('<span data-warn="1" style="color:#fbbf24">⏳</span>')
+    current = status.get("sunshade_pct") or 0
+
+    def run():
+        try:
+            db_reader.boost_selected_car(90)
+            sunshade_timing.goto(ct, current, pct, command_client.set_sunshade,
+                                 lambda after: sunshade_timing.settled_position(_shade_reading, after))
+        except Exception as e:  # noqa: BLE001
+            log.warning("sunshade move failed: %s", e)
+        finally:
+            _shade_moving.release()
+    threading.Thread(target=run, daemon=True).start()
+    return HTMLResponse(f'<span style="color:#22c55e">⏳ → {pct}%</span>')
 
 
 @app.post("/api/windows", response_class=HTMLResponse)

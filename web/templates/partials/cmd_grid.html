@@ -248,7 +248,19 @@
           {% else %}
           {{ toggle_btn(not shade, "open_sunshade", "close_sunshade", t('open_shade_confirm'), t('close_shade_confirm'), drv) }}
           {% endif %}
-          {% if shade_pct is not none %}
+          {% if shade_pct is not none and shade_timed %}
+          {# A car in sunshade_timing.RATES takes any position: open/close, then the opposite to stop
+             it, timed from measurements and corrected from the car's own reading (shadeSet in commands.html). #}
+          <div class="space-y-1.5">
+          <input type="range" min="0" max="100" step="5" value="{{ shade_pct }}"
+                 {% if drv %}disabled{% endif %}
+                 class="w-full cursor-pointer accent-amber-400 disabled:opacity-40"
+                 oninput="shadeLbl(this.value)" onchange="shadeSet(this.value, this)">
+          <div class="flex items-center justify-between text-[9px] text-slate-500 px-0.5"><span>○ {{ t('shade_closed_state') }}</span><span>100%</span></div>
+          <div id="shade-pct" class="text-[10px] text-slate-400">{{ shade_pct }}%</div>
+          <div id="shade-res" class="text-[10px] text-emerald-400"></div>
+          </div>
+          {% elif shade_pct is not none %}
           {# Drawn like the windows' slider track, no thumb: the car takes no position, so this only shows one. #}
           <div class="h-[22px] pb-1.5 flex items-center" aria-hidden="true" data-shade-bar>
             <div class="w-full h-2 rounded-full border border-[#858585] bg-[#3b3b3b] overflow-hidden">
