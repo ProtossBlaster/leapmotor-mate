@@ -223,7 +223,8 @@ def is_home_name(host: str) -> bool:
 
 HOST_REFUSED = ("Mate answers on this name only with a password. Open Mate by its address on your "
                 "network and set one in Settings → Access, or name this host in MATE_ALLOWED_HOSTS.")
-# The add-on has neither: its port answers only on a home network name, and the panel always works.
+# The add-on has no environment to set: without a password its port answers only on a home network
+# name, and the panel always works.
 HOST_REFUSED_ADDON = ("Mate answers on this name only through Home Assistant. Open it from the Home "
                       "Assistant panel, or by this machine's address on your network.")
 

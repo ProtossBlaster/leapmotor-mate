@@ -32,6 +32,8 @@ def _post(monkeypatch, tmp_path, **fields):
     db_reader._lang_memo[0] = None
 
     class _Req:
+        client = None
+
         async def form(self):
             return _Form(fields)
 

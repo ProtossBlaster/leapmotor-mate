@@ -476,6 +476,14 @@ templates.env.globals.update(
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 
 
+def _via_ingress(request: Request) -> bool:
+    """Whether Home Assistant's ingress brought this request, and so has already authenticated it."""
+    return security.via_ingress(request.client.host if request.client else None)
+
+
+templates.env.globals["via_ingress"] = _via_ingress
+
+
 def _script_json(value) -> str:
     """JSON to put inside a <script> with |safe: json.dumps leaves "</script>" as it is, so a string
     in the settings could close the script and open another. <, > and & are written as escapes."""
@@ -491,7 +499,7 @@ async def setup_check(request: Request, call_next):
     path = request.scope.get("path", "")
     # Through Home Assistant's ingress, HA has authenticated the request and frames the panel. Any
     # other request to the add-on came through port 4000 opened by the owner: standalone rules.
-    ingress = security.via_ingress(request.client.host if request.client else None)
+    ingress = _via_ingress(request)
     # A page on a name of its own, rebound to this Mate, sends that name as both Host and Origin and
     # passes the origin check below. With no password, answer only to home-network names. With a
     # password the session cookie belongs to the real name, and a rebound page never carries it.
@@ -507,9 +515,9 @@ async def setup_check(request: Request, call_next):
     # Always-public: static assets, the liveness probe, and the login page/handler.
     if path.startswith("/static/") or path == "/healthz" or path.startswith("/login"):
         return await call_next(request)
-    # Optional standalone auth (no-op as an add-on behind HA ingress). Applies to
-    # everything else — including /setup and /api — so nothing is reachable unauthenticated.
-    if auth.enabled() and not auth.valid(request.cookies.get(auth.COOKIE, "")):
+    # Optional password (never asked of what came through HA ingress). Applies to everything
+    # else — including /setup and /api — so nothing is reachable unauthenticated.
+    if not ingress and auth.enabled() and not auth.valid(request.cookies.get(auth.COOKIE, "")):
         if path.startswith("/api/"):
             return Response("authentication required", status_code=401)
         return RedirectResponse(request.headers.get("x-ingress-path", "") + "/login")
@@ -537,7 +545,7 @@ async def security_headers(request: Request, call_next):
     clickjacking half of the attack, which no origin check can see because that click really
     does happen inside Mate. Skipped as an add-on — HA frames the panel deliberately."""
     resp = await call_next(request)
-    if not security.via_ingress(request.client.host if request.client else None):
+    if not _via_ingress(request):
         for k, v in security.security_headers().items():
             resp.headers.setdefault(k, v)
     return resp
@@ -800,7 +808,7 @@ async def healthz():
 
 @app.get("/login", response_class=HTMLResponse)
 async def login_page(request: Request):
-    if not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, "")):
+    if _via_ingress(request) or not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, "")):
         return RedirectResponse(request.headers.get("x-ingress-path", "") + "/")
     return templates.TemplateResponse(request, "login.html", _ctx(page="login", error=False))
 
@@ -809,7 +817,7 @@ async def login_page(request: Request):
 async def login_submit(request: Request):
     form = await request.form()
     ingress = request.headers.get("x-ingress-path", "")
-    if not auth.enabled():
+    if _via_ingress(request) or not auth.enabled():
         return RedirectResponse(ingress + "/", status_code=303)
     # One shared password and no lockout means a box on the LAN can grind through a wordlist as
     # fast as the network allows. Throttle first, so the guess never reaches the comparison.
@@ -5578,7 +5586,8 @@ async def set_ui_password(request: Request):
     Reachable without a session ONLY while none is set — that is the first-run window, and the
     middleware already enforces it: once a password exists this route sits behind the same auth
     gate as everything else. On success the caller is handed a session immediately, so switching
-    protection on doesn't bounce the person who just did it to a login screen."""
+    protection on doesn't bounce the person who just did it to a login screen. Through Home
+    Assistant's ingress there is no login to be bounced to, and the cookie would land on HA's address."""
     form = await request.form()
     if auth.env_password_wins():
         return Response("set in the environment", status_code=409)   # don't pretend otherwise
@@ -5594,8 +5603,9 @@ async def set_ui_password(request: Request):
     if not auth.set_password(pw):
         return Response("too short", status_code=422)
     resp = Response(status_code=204, headers={"HX-Refresh": "true"})
-    resp.set_cookie(auth.COOKIE, auth.make_token(), max_age=auth.TTL,
-                    httponly=True, samesite="strict", path="/")
+    if not _via_ingress(request):
+        resp.set_cookie(auth.COOKIE, auth.make_token(), max_age=auth.TTL,
+                        httponly=True, samesite="strict", path="/")
     return resp
 
 

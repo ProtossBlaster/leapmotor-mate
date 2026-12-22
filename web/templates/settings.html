@@ -197,10 +197,9 @@
     {% endcall %}
     {% endif %}
 
-    {# Access — standalone only. Under the add-on the whole card is pointless: ingress already
-       authenticates every request and a second login would break it. Opens by default while
-       unprotected, because that is the state worth acting on. #}
-    {% if not is_addon %}
+    {# Access. Opens by default while unprotected, because that is the state worth acting on. Under
+       the add-on the panel needs none of it (ingress authenticates): there the password is for
+       port 4000, for an owner who opened it, and the card says so. #}
     <div id="security"></div>
     {% call scard('security', '🔐 ' + t('auth_section'), card_open.get('security', auth_unprotected)) %}
       {% if auth_env %}
@@ -208,7 +207,7 @@
       <div class="text-xs text-slate-500 mt-2">MATE_AUTH_PASSWORD</div>
       {% elif auth_enabled %}
       <div class="flex items-center gap-2 text-sm text-emerald-400 mb-3">
-        <span>🔒</span><span>{{ t('auth_on') }}</span>
+        <span>🔒</span><span>{{ t('auth_addon_on') if is_addon else t('auth_on') }}</span>
       </div>
       {# Typed twice on purpose (#214): with one box a typo is stored in silence and this machine
          keeps working, because the browser saved what was really typed — the mistake only appears
@@ -241,12 +240,16 @@
         <button type="submit" class="px-3 py-2 rounded-lg text-sm font-medium text-white border border-slate-600 hover:bg-slate-600">{{ t('save') }}</button>
       </form>
       <button hx-post="api/settings/password/clear" hx-swap="none"
-              hx-confirm="{{ t('auth_off_confirm') }}"
+              hx-confirm="{{ t('auth_addon_off_confirm') if is_addon else t('auth_off_confirm') }}"
               class="mt-3 text-xs text-rose-400 hover:text-rose-300 underline underline-offset-2">{{ t('auth_off') }}</button>
+      {% else %}
+      {% if is_addon %}
+      <p class="text-sm text-slate-300 mb-3">{{ t('auth_addon_off_note') }}</p>
       {% else %}
       <div class="flex items-start gap-2 text-sm text-rose-300 mb-3">
         <span>🔓</span><span>{{ t('auth_off_warning') }}</span>
       </div>
+      {% endif %}
       <form hx-post="api/settings/password" hx-swap="none" class="flex flex-wrap items-end gap-2">
         <label class="text-xs text-slate-400">{{ t('auth_set') }}
           <span class="relative block mt-1 w-48">
@@ -272,13 +275,12 @@
               <span data-eye="on">{{ ico_eye() }}</span><span data-eye="off" class="hidden">{{ ico_eye_off() }}</span></button>
           </span>
         </label>
-        <button type="submit" class="px-3 py-2 rounded-lg text-sm font-medium text-white bg-brand/80 hover:bg-brand">{{ t('auth_enable') }}</button>
+        <button type="submit" class="px-3 py-2 rounded-lg text-sm font-medium text-white bg-brand/80 hover:bg-brand">{{ t('save') if is_addon else t('auth_enable') }}</button>
       </form>
       <p class="text-[11px] text-slate-500 mt-2">{{ t('auth_hint') }}</p>
-      <p class="text-[11px] text-slate-500 mt-1">{{ t('auth_lockout_hint') }}</p>
+      <p class="text-[11px] text-slate-500 mt-1">{{ t('auth_addon_lockout_hint') if is_addon else t('auth_lockout_hint') }}</p>
       {% endif %}
     {% endcall %}
-    {% endif %}
 
     <!-- Vehicle info -->
     {# Drawn also before Mate has read the car: Log out and Delete account live in this card, and an

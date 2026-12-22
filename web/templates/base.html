@@ -487,7 +487,7 @@
       <a href="settings" class="nav-link {% if page=='settings' %}active{% endif %}">
         <span class="text-lg">⚙️</span> {{ t('nav_settings') }}
       </a>
-      {% if auth_enabled %}
+      {% if auth_enabled and not via_ingress(request) %}
       <a href="logout" class="nav-link">
         <span class="text-lg">🚪</span> {{ t('logout') }}
       </a>

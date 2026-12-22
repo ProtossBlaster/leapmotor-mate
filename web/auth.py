@@ -1,9 +1,9 @@
 """Optional standalone authentication.
 
 A single shared password gates the whole UI when Mate runs as standalone Docker exposed
-beyond localhost. It is intentionally a NO-OP when running as a Home Assistant add-on:
-there the Supervisor ingress already authenticates every request, so a second login would
-just get in the way (and break ingress).
+beyond localhost. As a Home Assistant add-on the Supervisor's ingress already authenticates
+the panel, so a request that came through it is never asked (a second login would just get in
+the way, and break ingress); one that came through port 4000, opened by the owner, is.
 
 The password can come from two places, and BOTH exist for a reason:
 
@@ -73,17 +73,15 @@ def is_addon() -> bool:
 
 
 def enabled() -> bool:
-    """On only for standalone with a password set, from either source. Add-on mode (Supervisor
-    ingress already authenticates) is always exempt."""
-    if is_addon():
-        return False
+    """A password is set, from either source. Whether a request is asked for it is main's to say:
+    one that came through Home Assistant's ingress is already authenticated."""
     return bool(password()) or bool(_stored())
 
 
 def unprotected() -> bool:
     """Standalone, reachable, and no password anywhere — what the Settings banner warns about.
-    Deliberately NOT the negation of enabled(): under the add-on there is nothing to warn about,
-    since ingress already authenticates."""
+    Deliberately NOT the negation of enabled(): under the add-on ingress authenticates the panel, and
+    Mate cannot see whether the owner opened port 4000, which starts closed."""
     return not is_addon() and not password() and not _stored()
 
 
