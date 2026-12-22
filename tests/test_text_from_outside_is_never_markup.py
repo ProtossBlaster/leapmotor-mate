@@ -4,6 +4,10 @@ The car's address is OpenStreetMap's text (anyone can edit it), and /api/nav/cur
 it as text/html: the Navigation page put it in as text, but a visit to the URL itself rendered it.
 And the Costs page put its bands and modes into a <script> as json.dumps, which leaves "</script>"
 as it is. Both found in the 4.24.0 security review.
+
+The other direction had the same door: the place a search finds is the geocoder's text too, and the
+Navigation page wrote it as HTML under the box and in the pin's popup. In Mate's own page a script
+there can send the car a command.
 """
 import json
 
@@ -32,3 +36,26 @@ def test_json_in_a_script_cannot_close_the_script():
     out = main._script_json(value)
     assert "</script>" not in out and "<" not in out
     assert json.loads(out) == value
+
+
+def test_the_place_a_search_finds_is_text_on_the_navigation_page(tmp_path, monkeypatch):
+    from events_fixture import Car, serve, web
+    pw = pytest.importorskip("playwright.sync_api")
+    client = web(Car(tmp_path), monkeypatch)
+    name = '<img src=x onerror="window.RAN=1">'
+    monkeypatch.setattr(main.geocode, "_get", lambda url: {"features": [{
+        "geometry": {"coordinates": [9.2, 45.1]}, "properties": {"name": name, "city": "Pavia"}}]})
+    ingress = "/api/hassio_ingress/tok"
+    with pw.sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page()
+        page.route("**/*", serve(client, ingress))
+        page.goto(f"http://mate.test{ingress}/navigation")
+        page.fill("#nav-address", "Bar")
+        page.evaluate("navSearch()")
+        page.wait_for_selector(".leaflet-popup-content")
+        assert page.locator("#nav-result").inner_text() == f"📍 {name}, Pavia"
+        assert page.locator(".leaflet-popup-content").inner_text() == f"{name}, Pavia"
+        assert page.locator("#nav-result img, .leaflet-popup-content img").count() == 0
+        assert page.evaluate("window.RAN === undefined")
+        browser.close()

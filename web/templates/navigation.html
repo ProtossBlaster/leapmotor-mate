@@ -142,9 +142,13 @@
       if (!r.ok) { res.textContent = '⚠️ {{ t("nav_not_found") }}'; return; }
       const d = await r.json();
       navDest = d;
-      res.innerHTML = '📍 ' + d.label;
+      // The geocoder's text, which anyone can edit (OpenStreetMap): put in as text. bindPopup reads
+      // a string as HTML, so the popup gets a node.
+      res.textContent = '📍 ' + d.label;
+      const place = document.createElement('span');
+      place.textContent = d.label;
       if (navDestMarker) navMap.removeLayer(navDestMarker);
-      navDestMarker = L.marker([d.lat, d.lon]).addTo(navMap).bindPopup(d.label).openPopup();
+      navDestMarker = L.marker([d.lat, d.lon]).addTo(navMap).bindPopup(place).openPopup();
       navMap.setView([d.lat, d.lon], 15);
       sendBtn.disabled = false;
     } catch (e) {
