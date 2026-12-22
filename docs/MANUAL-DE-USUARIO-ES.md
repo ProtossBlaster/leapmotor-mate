@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.12.0 · **Idioma:** Español
+> **Versión de Mate:** v5.13.0 · **Idioma:** Español
 
-## Novedades de la versión 5.12.0
+## Novedades de la versión 5.13.0
+
+- **Ajustes → Copia de seguridad automática** (#542, @moknik): una vez al día, desde la hora elegida, Mate escribe una copia fechada de la base de datos (`leapmotor_mate-AAAAMMDD-HHMM.db.gz`, el mismo formato que Exportar, así que Restaurar la acepta) en una carpeta y conserva las más recientes (14 por defecto). *Copiar ahora* hace una al momento. Copiar también `secret.key` es opcional: sin ella, una restauración vuelve a pedir la contraseña y el PIN de Leapmotor; con ella, cualquiera que pueda abrir la carpeta puede descifrarlos. Se rechazan la instalación de Mate y su propia carpeta de datos. En Docker la carpeta tiene que ser un volumen montado; en el complemento de Home Assistant solo sobrevive una carpeta dentro de `/data` (p. ej. `/data/backup`). Apagada hasta que la actives.
+- **Viajes** (#551): cuando el coche envía la batería bajada antes que el cuentakilómetros, un viaje que Mate no vio se reconstruye con la batería de antes de la bajada, no con 0 kWh. Su duración queda vacía, porque esas lecturas no dicen cuándo se condujo.
+- **Eventos** (#552, @moknik): el movimiento del parasol a un porcentaje aparece como *Mover el parasol*.
+
+### Novedades de la versión 5.12.0
 
 - **Cargas** (#547, @arekm): la tarjeta de la carga en curso dice cuánto lleva, cuánta energía ha metido en la batería y el final que anuncia el coche, con la línea de lo que dicen sus lecturas (temperatura de la batería y exterior, potencia media). En el gráfico de carga, el *Tiempo restante* del coche por encima de dos horas va en horas.
 - **Cargas contadas bien** (#547, @arekm): una carga en pausa con el cable conectado termina después de su pausa; una desconectada mientras Mate no veía el coche cuenta hasta lleno si pasaron más de 15 minutos; la primera lectura de una carga es suya; el final estimado ya no se equivoca en una hora con el cambio de hora. Las cargas guardadas conservan sus cifras.

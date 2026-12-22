@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.12.0 · **Langue :** Français
+> **Version de Mate :** v5.13.0 · **Langue :** Français
 
-## Nouveautés de la version 5.12.0
+## Nouveautés de la version 5.13.0
+
+- **Paramètres → Sauvegarde automatique** (#542, @moknik) : une fois par jour, à partir de l'heure choisie, Mate écrit une copie datée de la base de données (`leapmotor_mate-AAAAMMJJ-HHMM.db.gz`, le même format que l'Export, donc la Restauration l'accepte) dans un dossier et garde les plus récentes (14 par défaut). *Sauvegarder maintenant* en fait une tout de suite. Copier aussi `secret.key` est facultatif : sans, une restauration redemande le mot de passe et le PIN Leapmotor ; avec, quiconque peut ouvrir le dossier peut les déchiffrer. L'installation de Mate et son dossier de données lui-même sont refusés. Sous Docker, le dossier doit être un volume monté ; dans le module complémentaire Home Assistant, seul un dossier dans `/data` (p. ex. `/data/backup`) survit. Désactivée tant que vous ne l'activez pas.
+- **Trajets** (#551) : quand la voiture envoie la batterie baissée avant le compteur kilométrique, un trajet que Mate n'a pas vu est reconstruit avec la batterie d'avant la baisse, et non 0 kWh. Sa durée reste vide, car ces relevés ne disent pas quand il a été fait.
+- **Événements** (#552, @moknik) : le déplacement du pare-soleil à un pourcentage apparaît comme *Régler le pare-soleil*.
+
+### Nouveautés de la version 5.12.0
 
 - **Recharges** (#547, @arekm) : la carte de la recharge en cours indique depuis combien de temps elle dure, l'énergie mise dans la batterie et la fin annoncée par la voiture, avec la ligne de ce que disent ses relevés (température de la batterie et extérieure, puissance moyenne). Sur le graphique de recharge, le *Temps restant* de la voiture au-delà de deux heures est en heures.
 - **Recharges comptées juste** (#547, @arekm) : une recharge en pause câble branché se termine après sa pause ; une recharge débranchée pendant que Mate ne voyait pas la voiture compte jusqu'au plein si plus de 15 minutes se sont écoulées ; le premier relevé d'une recharge est le sien ; la fin estimée ne se trompe plus d'une heure au changement d'heure. Les recharges enregistrées gardent leurs chiffres.

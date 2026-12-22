@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.12.0:** the card of the charge in progress says how long, until when and how much, and four kinds of charge are counted right ([#547](https://github.com/ProtossBlaster/leapmotor-mate/pull/547), @arekm); on a B10 the sunshade goes to any percent from Commands ([#548](https://github.com/ProtossBlaster/leapmotor-mate/pull/548), @moknik).
-See [release notes and upgrade impact](docs/releases/v5.12.0.md).
+**v5.13.0:** Settings can back up the database to a folder once a day ([#542](https://github.com/ProtossBlaster/leapmotor-mate/pull/542), @moknik); a drive Mate could not see keeps its consumption when the car reports the battery before the odometer ([#551](https://github.com/ProtossBlaster/leapmotor-mate/issues/551)); Events names the sunshade's percent move ([#552](https://github.com/ProtossBlaster/leapmotor-mate/pull/552), @moknik).
+See [release notes and upgrade impact](docs/releases/v5.13.0.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.12.0:** la carta della ricarica in corso dice da quanto dura, quanto ha caricato e quando finisce, e quattro casi di ricariche vengono contati giusti ([#547](https://github.com/ProtossBlaster/leapmotor-mate/pull/547), @arekm); sulla B10 il parasole va a qualsiasi percentuale da Comandi ([#548](https://github.com/ProtossBlaster/leapmotor-mate/pull/548), @moknik).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.12.0.md#italiano).
+**v5.13.0:** dalle Impostazioni Mate può fare un backup del database in una cartella una volta al giorno ([#542](https://github.com/ProtossBlaster/leapmotor-mate/pull/542), @moknik); un viaggio che Mate non ha visto tiene il suo consumo quando l'auto manda la batteria prima dell'odometro ([#551](https://github.com/ProtossBlaster/leapmotor-mate/issues/551)); in Eventi lo spostamento del parasole a percentuale ha il suo nome ([#552](https://github.com/ProtossBlaster/leapmotor-mate/pull/552), @moknik).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.13.0.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

@@ -3,6 +3,18 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.13.0] — 2026-12-22
+
+See [the notes](docs/releases/v5.13.0.md).
+
+- **Settings: automatic daily backup to a folder** ([#542](https://github.com/ProtossBlaster/leapmotor-mate/pull/542), @moknik).
+  Once a day, from the hour you pick, Mate writes a dated copy of the database to a folder and keeps the newest
+  ones. Same format as Export, so Restore takes it. Off until you turn it on.
+- **Trips: a drive Mate could not see keeps its consumption** ([#551](https://github.com/ProtossBlaster/leapmotor-mate/issues/551)).
+  When the car reports the battery down before the odometer, the rebuilt trip counts the battery from before
+  the drop instead of 0 kWh, and its duration stays empty.
+- **Events: the sunshade's percent move has its name** ([#552](https://github.com/ProtossBlaster/leapmotor-mate/pull/552), @moknik).
+
 ## [5.12.0] — 2026-12-22
 
 See [the notes](docs/releases/v5.12.0.md).

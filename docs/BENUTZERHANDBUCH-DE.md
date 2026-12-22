@@ -1,8 +1,14 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.12.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.13.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.12.0
+## Neu in Version 5.13.0
+
+- **Einstellungen → Automatische Sicherung** (#542, @moknik): Einmal am Tag, ab der gewählten Stunde, schreibt Mate eine datierte Kopie der Datenbank (`leapmotor_mate-JJJJMMTT-HHMM.db.gz`, dasselbe Format wie der Export, also nimmt die Wiederherstellung sie an) in einen Ordner und behält die neuesten (standardmäßig 14). *Jetzt sichern* macht sofort eine. `secret.key` mitzukopieren ist freiwillig: ohne fragt eine Wiederherstellung erneut nach Leapmotor-Passwort und PIN; mit kann jeder, der den Ordner öffnen kann, sie entschlüsseln. Mates eigene Installation und sein Datenordner selbst werden abgelehnt. In Docker muss der Ordner ein eingebundenes Volume sein; im Home-Assistant-Add-on übersteht nur ein Ordner in `/data` (z. B. `/data/backup`). Aus, bis Sie es einschalten.
+- **Fahrten** (#551): Meldet das Auto die gesunkene Batterie vor dem Kilometerstand, wird eine Fahrt, die Mate nicht gesehen hat, mit der Batterie von vor dem Abfall rekonstruiert, nicht mit 0 kWh. Ihre Dauer bleibt leer, weil sich aus diesen Messwerten nicht sagen lässt, wann sie gefahren wurde.
+- **Ereignisse** (#552, @moknik): Die prozentgenaue Bewegung der Sonnenblende erscheint als *Sonnenblende verstellen*.
+
+### Neu in Version 5.12.0
 
 - **Ladevorgänge** (#547, @arekm): Die Karte des laufenden Ladevorgangs zeigt, wie lange er schon läuft, wie viel Energie er in die Batterie gebracht hat und das vom Auto angekündigte Ende, mit der Zeile dessen, was die Messwerte sagen (Batterie- und Außentemperatur, mittlere Leistung). Im Ladediagramm steht die *Restzeit* des Autos über zwei Stunden in Stunden.
 - **Ladevorgänge richtig gezählt** (#547, @arekm): Ein mit eingestecktem Kabel pausierter Ladevorgang endet nach seiner Pause; einer, der abgesteckt wurde, während Mate das Auto nicht sah, zählt bis voll, wenn mehr als 15 Minuten vergangen sind; der erste Messwert eines Ladevorgangs gehört ihm; das geschätzte Ende liegt bei der Zeitumstellung nicht mehr eine Stunde daneben. Gespeicherte Ladevorgänge behalten ihre Werte.

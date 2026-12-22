@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.12.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.13.0 · **Lingua:** Italiano
 
-## Novità della 5.12.0
+## Novità della 5.13.0
+
+- **Impostazioni → Backup automatico** (#542, @moknik): una volta al giorno, dall'ora scelta, Mate scrive una copia datata del database (`leapmotor_mate-AAAAMMGG-HHMM.db.gz`, lo stesso formato dell'Esporta, quindi Ripristina la accetta) in una cartella e tiene le più recenti (14 di base). *Backup ora* ne fa una subito. Copiare anche `secret.key` è facoltativo: senza, un ripristino chiede di nuovo password e PIN Leapmotor; con, chiunque possa aprire la cartella può decifrarli. L'installazione di Mate e la sua cartella dei dati vengono rifiutate. In Docker la cartella deve essere un volume montato; nell'add-on di Home Assistant sopravvive solo una cartella dentro `/data` (es. `/data/backup`). Spento finché non lo accendi.
+- **Viaggi** (#551): quando l'auto manda la batteria scesa prima dell'odometro, un viaggio che Mate non ha visto viene ricostruito con la batteria di prima del calo, non con 0 kWh. La sua durata resta vuota, perché da quelle letture non si sa quando è stato guidato.
+- **Eventi** (#552, @moknik): lo spostamento del parasole a percentuale compare come *Regola il parasole*.
+
+### Novità della 5.12.0
 
 - **Ricariche** (#547, @arekm): la carta della ricarica in corso dice da quanto dura, quanta energia ha messo nella batteria e la fine annunciata dall'auto, con la riga di ciò che dicono le letture (temperatura della batteria ed esterna, potenza media). Nel grafico della ricarica il *Tempo rimanente* dell'auto sopra le due ore è in ore.
 - **Ricariche contate giuste** (#547, @arekm): una ricarica in pausa col cavo attaccato finisce dopo la pausa; una staccata mentre Mate non vedeva l'auto conta fino al pieno se sono passati più di 15 minuti; la prima lettura di una ricarica è sua; la *Fine ca.* non sbaglia di un'ora al cambio dell'ora legale. Le ricariche già salvate tengono le loro cifre.

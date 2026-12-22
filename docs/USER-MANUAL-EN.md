@@ -1,8 +1,14 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.12.0 · **Language:** English
+> **Mate version:** v5.13.0 · **Language:** English
 
-## New in 5.12.0
+## New in 5.13.0
+
+- **Settings → Automatic backup** (#542, @moknik): once a day, from the hour you pick, Mate writes a dated copy of the database (`leapmotor_mate-YYYYMMDD-HHMM.db.gz`, the same format as Export, so Restore takes it) to a folder and keeps the newest ones (14 by default). *Back up now* runs one at once. Copying `secret.key` alongside is optional: without it a restore asks for the Leapmotor password and PIN again; with it, anyone who can open the folder can decrypt them. Mate's own installation and its data folder itself are refused. In Docker the folder must be a mounted volume; in the Home Assistant add-on only a folder inside `/data` (e.g. `/data/backup`) survives. Off until you turn it on.
+- **Trips** (#551): when the car reports the battery down before the odometer, a drive Mate could not see is rebuilt with the battery from before the drop, not 0 kWh. Its duration stays empty, because when it was driven cannot be told from those readings.
+- **Events** (#552, @moknik): the sunshade's percent move appears as *Move the sunshade*.
+
+### New in 5.12.0
 
 - **Charges** (#547, @arekm): the card of the charge in progress gives how long it has run, the energy it has put into the battery and the end the car announces, with the line of what its readings say (battery and outside temperature, average power). On the charge chart the car's *Time remaining* reads in hours past two hours.
 - **Charges counted right** (#547, @arekm): a charge paused with the cable in ends after its pause; one unplugged while Mate could not see the car counts to full when more than 15 minutes passed; a charge's first reading is its own; *Est. end* is not an hour off across a clock change. Stored charges keep their figures.
