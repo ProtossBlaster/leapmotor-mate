@@ -1681,7 +1681,7 @@
     "auto_backup_enabled": "Automatski izrađuj kopiju svaki dan",
     "auto_backup_dir": "Mapa",
     "auto_backup_dir_placeholder": "npr. C:\\Users\\ja\\OneDrive\\Kopija Mate",
-    "auto_backup_dir_hint": "Putanja na računalu na kojem Mate radi (u Dockeru ili Home Assistantu: unutar kontejnera, npr. montirani /backup ili /share).",
+    "auto_backup_dir_hint": "Putanja na računalu na kojem Mate radi. U Dockeru to mora biti montirani volumen (npr. -v /srv/mate-backup:/backup): nemontirana mapa je unutar kontejnera i nestaje kad se kontejner ponovno stvori.",
     "auto_backup_hour": "Od",
     "auto_backup_keep": "Zadrži kopija",
     "auto_backup_key": "Kopiraj i secret.key",
@@ -1691,7 +1691,9 @@
     "auto_backup_last_failed": "Zadnja kopija nije uspjela",
     "auto_backup_never": "Još nema kopije.",
     "auto_backup_in_folder": "Kopija u mapi",
-    "auto_backup_need_dir": "Najprije odaberite mapu."
+    "auto_backup_need_dir": "Najprije odaberite mapu.",
+    "auto_backup_dir_hint_addon": "U Home Assistant dodatku ažuriranje ili ponovnu instalaciju preživljava samo mapa unutar /data, npr. /data/backup. Da kopije budu i izvan uređaja, uključite dodatak u sigurnosne kopije Home Assistanta.",
+    "auto_backup_own_folder": "Odaberite mapu izvan Mateovih mapa: u njima bi se kopija i ključ mogli preuzeti s Mateove web-stranice."
   },
   "months": {
     "full": [

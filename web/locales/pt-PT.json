@@ -1681,7 +1681,7 @@
     "auto_backup_enabled": "Fazer cópia automática todos os dias",
     "auto_backup_dir": "Pasta",
     "auto_backup_dir_placeholder": "ex. C:\\Users\\eu\\OneDrive\\Cópia Mate",
-    "auto_backup_dir_hint": "Um caminho na máquina onde o Mate corre (em Docker ou Home Assistant: dentro do contentor, p. ex. um /backup ou /share montado).",
+    "auto_backup_dir_hint": "Um caminho na máquina onde o Mate corre. Em Docker tem de ser um volume montado (p. ex. -v /srv/mate-backup:/backup): uma pasta não montada fica dentro do contentor e desaparece quando o contentor é recriado.",
     "auto_backup_hour": "A partir das",
     "auto_backup_keep": "Cópias a manter",
     "auto_backup_key": "Copiar também o secret.key",
@@ -1691,7 +1691,9 @@
     "auto_backup_last_failed": "A última cópia falhou",
     "auto_backup_never": "Ainda não foi feita nenhuma cópia.",
     "auto_backup_in_folder": "Cópias na pasta",
-    "auto_backup_need_dir": "Escolha primeiro uma pasta."
+    "auto_backup_need_dir": "Escolha primeiro uma pasta.",
+    "auto_backup_dir_hint_addon": "No add-on do Home Assistant só uma pasta dentro de /data sobrevive a uma atualização ou reinstalação, p. ex. /data/backup. Para levar as cópias para fora da máquina, inclua o add-on nas cópias de segurança do Home Assistant.",
+    "auto_backup_own_folder": "Escolha uma pasta fora das pastas do Mate: lá dentro a cópia e a chave poderiam ser descarregadas da página web do Mate."
   },
   "months": {
     "full": [

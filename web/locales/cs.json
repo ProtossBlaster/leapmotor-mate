@@ -1681,7 +1681,7 @@
     "auto_backup_enabled": "Zálohovat automaticky každý den",
     "auto_backup_dir": "Složka",
     "auto_backup_dir_placeholder": "např. C:\\Users\\já\\OneDrive\\Záloha Mate",
-    "auto_backup_dir_hint": "Cesta na počítači, kde Mate běží (v Dockeru nebo Home Assistantu: uvnitř kontejneru, např. připojené /backup nebo /share).",
+    "auto_backup_dir_hint": "Cesta na počítači, kde Mate běží. V Dockeru musí jít o připojený svazek (např. -v /srv/mate-backup:/backup): nepřipojená složka je uvnitř kontejneru a při jeho novém vytvoření zmizí.",
     "auto_backup_hour": "Od",
     "auto_backup_keep": "Ponechat záloh",
     "auto_backup_key": "Kopírovat i secret.key",
@@ -1691,7 +1691,9 @@
     "auto_backup_last_failed": "Poslední záloha selhala",
     "auto_backup_never": "Zatím žádná záloha.",
     "auto_backup_in_folder": "Záloh ve složce",
-    "auto_backup_need_dir": "Nejdřív zadejte složku."
+    "auto_backup_need_dir": "Nejdřív zadejte složku.",
+    "auto_backup_dir_hint_addon": "V doplňku pro Home Assistant přežije aktualizaci nebo přeinstalaci jen složka uvnitř /data, např. /data/backup. Aby zálohy byly i mimo tento stroj, zahrňte doplněk do záloh Home Assistantu.",
+    "auto_backup_own_folder": "Zvolte složku mimo složky Mate: v nich by šla záloha i klíč stáhnout z webové stránky Mate."
   },
   "months": {
     "full": [

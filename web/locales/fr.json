@@ -1681,7 +1681,7 @@
     "auto_backup_enabled": "Sauvegarder automatiquement chaque jour",
     "auto_backup_dir": "Dossier",
     "auto_backup_dir_placeholder": "ex. C:\\Users\\moi\\OneDrive\\Sauvegarde Mate",
-    "auto_backup_dir_hint": "Un chemin sur la machine où tourne Mate (sous Docker ou Home Assistant : dans le conteneur, p. ex. un /backup ou /share monté).",
+    "auto_backup_dir_hint": "Un chemin sur la machine où tourne Mate. Sous Docker, ce doit être un volume monté (p. ex. -v /srv/mate-backup:/backup) : un dossier non monté vit dans le conteneur et disparaît quand le conteneur est recréé.",
     "auto_backup_hour": "À partir de",
     "auto_backup_keep": "Sauvegardes conservées",
     "auto_backup_key": "Copier aussi secret.key",
@@ -1691,7 +1691,9 @@
     "auto_backup_last_failed": "Dernière sauvegarde échouée",
     "auto_backup_never": "Aucune sauvegarde pour l'instant.",
     "auto_backup_in_folder": "Sauvegardes dans le dossier",
-    "auto_backup_need_dir": "Choisissez d'abord un dossier."
+    "auto_backup_need_dir": "Choisissez d'abord un dossier.",
+    "auto_backup_dir_hint_addon": "Dans l'add-on Home Assistant, seul un dossier dans /data survit à une mise à jour ou une réinstallation, p. ex. /data/backup. Pour sortir les sauvegardes de la machine, incluez l'add-on dans les sauvegardes de Home Assistant.",
+    "auto_backup_own_folder": "Choisissez un dossier hors des dossiers de Mate : dedans, la sauvegarde et la clé pourraient être téléchargées depuis la page web de Mate."
   },
   "months": {
     "full": [

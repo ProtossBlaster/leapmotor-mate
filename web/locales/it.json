@@ -1681,7 +1681,7 @@
     "auto_backup_enabled": "Esegui il backup automatico ogni giorno",
     "auto_backup_dir": "Cartella",
     "auto_backup_dir_placeholder": "es. C:\\Users\\io\\OneDrive\\Backup Mate",
-    "auto_backup_dir_hint": "Un percorso sulla macchina dove gira Mate (in Docker o Home Assistant: dentro il container, es. un /backup o /share montato).",
+    "auto_backup_dir_hint": "Un percorso sulla macchina dove gira Mate. In Docker deve essere un volume montato (es. -v /srv/mate-backup:/backup): una cartella non montata sta dentro il container e sparisce quando il container viene ricreato.",
     "auto_backup_hour": "Dalle",
     "auto_backup_keep": "Backup da tenere",
     "auto_backup_key": "Copia anche secret.key",
@@ -1691,7 +1691,9 @@
     "auto_backup_last_failed": "Ultimo backup non riuscito",
     "auto_backup_never": "Nessun backup ancora.",
     "auto_backup_in_folder": "Backup nella cartella",
-    "auto_backup_need_dir": "Scegli prima una cartella."
+    "auto_backup_need_dir": "Scegli prima una cartella.",
+    "auto_backup_dir_hint_addon": "Nell'add-on di Home Assistant sopravvive a un aggiornamento o a una reinstallazione solo una cartella dentro /data, es. /data/backup. Per portare i backup fuori dalla macchina, includi l'add-on nei backup di Home Assistant.",
+    "auto_backup_own_folder": "Scegli una cartella fuori da quelle di Mate: lì dentro il backup e la chiave si potrebbero scaricare dalla pagina web di Mate."
   },
   "months": {
     "full": [

@@ -130,3 +130,26 @@ def test_a_failed_backup_does_not_mark_the_day_done():
     assert "auto_backup_last_ts" not in store and "WinError" in store["auto_backup_last"]
     auto_backup.record(store.__setitem__, {"ok": True})
     assert store["auto_backup_last_ts"]
+
+
+def test_mates_own_folders_are_refused(tmp_path):
+    """Inside the install the backup lands in `web/static` (served without a login when no password
+    is set), so the database and the copied secret.key would be a download away."""
+    db = tmp_path / "leapmotor_mate.db"
+    _db(db).close()
+    static = os.path.join(auto_backup._INSTALL_DIR, "web", "static")
+    res = auto_backup.run_backup(str(db), _cfg(static, key=True), datetime(2026, 12, 20, 3, 5))
+    assert not res["ok"] and "installation" in res["error"]
+    assert not auto_backup.list_backups(static)
+    assert not os.path.exists(os.path.join(static, "secret.key"))
+    # the data folder itself is refused, a folder inside it is fine (the add-on's /data/backup)
+    assert auto_backup.refused_folder(str(tmp_path), str(db))
+    assert not auto_backup.refused_folder(str(tmp_path / "backup"), str(db))
+
+
+def test_the_backup_needs_no_module_the_desktop_shell_lacks():
+    """MateDesktop's shell declares the stdlib it carries; `gzip` is not among them, `zlib` is."""
+    import ast
+    tree = ast.parse(open(auto_backup.__file__, encoding="utf-8").read())
+    names = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names}
+    assert "gzip" not in names

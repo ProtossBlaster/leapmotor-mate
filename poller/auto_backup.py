@@ -23,13 +23,13 @@ The poller calls `maybe_backup(db)` once per loop; the web calls `run_backup()` 
 """
 from __future__ import annotations
 
-import gzip
 import json
 import logging
 import os
 import shutil
 import sqlite3
 import time
+import zlib
 from datetime import datetime
 
 log = logging.getLogger(__name__)
@@ -38,6 +38,41 @@ PREFIX = "leapmotor_mate-"
 SUFFIX = ".db.gz"
 DEFAULT_HOUR = 3
 DEFAULT_KEEP = 14
+
+# Mate's install: the code, and `web/static`, which the web serves to anyone who can reach it.
+_INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _real(path: str) -> str:
+    return os.path.normcase(os.path.realpath(os.path.abspath(path)))
+
+
+def _inside(path: str, folder: str) -> bool:
+    try:
+        return os.path.commonpath([path, folder]) == folder
+    except ValueError:      # another drive on Windows
+        return False
+
+
+def refused_folder(folder: str, db_path: str | None = None) -> str:
+    """Why `folder` cannot take backups, or "" when it can.
+
+    Mate's own folders are refused. Inside the install a backup lands in `web/static` or next to
+    it, and the web serves that folder without a login when no password is set: the database and,
+    with "copy secret.key", the key would be a download away. A code update can also replace the
+    install. The data folder itself is refused too: the copied key would overwrite the live
+    `secret.key` with itself and the backups would sit beside the database they are meant to
+    survive. A folder *inside* the data folder is allowed: in the Home Assistant add-on that is the
+    only place that outlives the container."""
+    if not folder:
+        return "no folder set"
+    target = _real(folder)
+    if _inside(target, _real(_INSTALL_DIR)):
+        return "the folder is inside Mate's own installation"
+    data_dir = os.path.dirname(os.path.abspath(db_path or os.environ.get("DB_PATH", "leapmotor_mate.db")))
+    if target == _real(data_dir):
+        return "the folder is Mate's own data folder; use a folder inside it or elsewhere"
+    return ""
 
 
 def _int(value, default: int, lo: int, hi: int) -> int:
@@ -90,8 +125,9 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
     result = {"ok": False, "at": now.isoformat(timespec="seconds"), "file": "", "size_kb": 0,
               "check": "", "error": ""}
     folder = cfg.get("dir") or ""
-    if not folder:
-        result["error"] = "no folder set"
+    refused = refused_folder(folder, db_path)
+    if refused:
+        result["error"] = refused
         return result
     tmp = None
     try:
@@ -119,8 +155,12 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
         finally:
             chk.close()
 
-        with open(raw, "rb") as fin, gzip.open(tmp, "wb", compresslevel=6) as fout:
-            shutil.copyfileobj(fin, fout, 256 * 1024)
+        # gzip format through zlib (wbits 31): `gzip` is not in the MateDesktop shell, `zlib` is.
+        packer = zlib.compressobj(6, zlib.DEFLATED, 31)
+        with open(raw, "rb") as fin, open(tmp, "wb") as fout:
+            for chunk in iter(lambda: fin.read(256 * 1024), b""):
+                fout.write(packer.compress(chunk))
+            fout.write(packer.flush())
         os.remove(raw)
         os.replace(tmp, final)
         tmp = None
