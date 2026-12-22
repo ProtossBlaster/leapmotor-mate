@@ -143,7 +143,7 @@ def test_mates_own_folders_are_refused(tmp_path):
     assert not auto_backup.list_backups(static)
     assert not os.path.exists(os.path.join(static, "secret.key"))
     # the data folder itself is refused, a folder inside it is fine (the add-on's /data/backup)
-    assert auto_backup.refused_folder(str(tmp_path), str(db))
+    assert auto_backup.refused_folder(str(tmp_path), str(db)) == auto_backup.REFUSED_DATA
     assert not auto_backup.refused_folder(str(tmp_path / "backup"), str(db))
 
 

@@ -5229,8 +5229,11 @@ async def save_auto_backup(request: Request):
     if enabled and not folder:
         return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('auto_backup_need_dir')}</span>")
     ab = _auto_backup_module()
-    if folder and ab.refused_folder(folder, db_reader.DB_PATH):
-        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('auto_backup_own_folder')}</span>")
+    refused = ab.refused_folder(folder, db_reader.DB_PATH) if folder else ""
+    if refused:
+        # each refusal has its own reason: the install is served by the web, the data folder is not
+        key = "auto_backup_own_folder" if refused == ab.REFUSED_INSTALL else "auto_backup_data_folder"
+        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t(key)}</span>")
     db_reader.set_setting("auto_backup_enabled", "1" if enabled else "0")
     db_reader.set_setting("auto_backup_dir", folder)
     db_reader.set_setting("auto_backup_hour", str(ab._int(form.get("auto_backup_hour"), ab.DEFAULT_HOUR, 0, 23)))

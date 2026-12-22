@@ -1693,7 +1693,8 @@
     "auto_backup_in_folder": "Copias en la carpeta",
     "auto_backup_need_dir": "Elige primero una carpeta.",
     "auto_backup_dir_hint_addon": "En el complemento de Home Assistant solo una carpeta dentro de /data sobrevive a una actualización o reinstalación, p. ej. /data/backup. Para sacar las copias de la máquina, incluye el complemento en las copias de seguridad de Home Assistant.",
-    "auto_backup_own_folder": "Elige una carpeta fuera de las de Mate: dentro de ellas la copia y la clave se podrían descargar desde la página web de Mate."
+    "auto_backup_own_folder": "Elige una carpeta fuera de la instalación de Mate: dentro de ella la copia y la clave se podrían descargar desde la página web de Mate.",
+    "auto_backup_data_folder": "Elige una carpeta distinta de la propia carpeta de datos de Mate: la clave se copiaría sobre sí misma y las copias quedarían junto a la base de datos que deben proteger. Una carpeta dentro de ella, como backup, sirve."
   },
   "months": {
     "full": [

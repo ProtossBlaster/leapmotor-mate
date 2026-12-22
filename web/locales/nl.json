@@ -1693,7 +1693,8 @@
     "auto_backup_in_folder": "Back-ups in de map",
     "auto_backup_need_dir": "Kies eerst een map.",
     "auto_backup_dir_hint_addon": "In de Home Assistant-add-on overleeft alleen een map binnen /data een update of herinstallatie, bijv. /data/backup. Neem de add-on op in de back-ups van Home Assistant om de back-ups ook buiten de machine te hebben.",
-    "auto_backup_own_folder": "Kies een map buiten de mappen van Mate: daarin zijn de back-up en de sleutel te downloaden via de webpagina van Mate."
+    "auto_backup_own_folder": "Kies een map buiten de installatie van Mate: daarin zijn de back-up en de sleutel te downloaden via de webpagina van Mate.",
+    "auto_backup_data_folder": "Kies een andere map dan de gegevensmap van Mate zelf: de sleutel zou over zichzelf worden gekopieerd en de back-ups zouden naast de database staan die ze moeten beschermen. Een map daarin, zoals backup, kan wel."
   },
   "months": {
     "full": [

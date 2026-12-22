@@ -54,6 +54,11 @@ def _inside(path: str, folder: str) -> bool:
         return False
 
 
+REFUSED_NO_FOLDER = "no folder set"
+REFUSED_INSTALL = "the folder is inside Mate's own installation"
+REFUSED_DATA = "the folder is Mate's own data folder; use a folder inside it or elsewhere"
+
+
 def refused_folder(folder: str, db_path: str | None = None) -> str:
     """Why `folder` cannot take backups, or "" when it can.
 
@@ -65,13 +70,13 @@ def refused_folder(folder: str, db_path: str | None = None) -> str:
     survive. A folder *inside* the data folder is allowed: in the Home Assistant add-on that is the
     only place that outlives the container."""
     if not folder:
-        return "no folder set"
+        return REFUSED_NO_FOLDER
     target = _real(folder)
     if _inside(target, _real(_INSTALL_DIR)):
-        return "the folder is inside Mate's own installation"
+        return REFUSED_INSTALL
     data_dir = os.path.dirname(os.path.abspath(db_path or os.environ.get("DB_PATH", "leapmotor_mate.db")))
     if target == _real(data_dir):
-        return "the folder is Mate's own data folder; use a folder inside it or elsewhere"
+        return REFUSED_DATA
     return ""
 
 

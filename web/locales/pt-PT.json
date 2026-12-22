@@ -1693,7 +1693,8 @@
     "auto_backup_in_folder": "Cópias na pasta",
     "auto_backup_need_dir": "Escolha primeiro uma pasta.",
     "auto_backup_dir_hint_addon": "No add-on do Home Assistant só uma pasta dentro de /data sobrevive a uma atualização ou reinstalação, p. ex. /data/backup. Para levar as cópias para fora da máquina, inclua o add-on nas cópias de segurança do Home Assistant.",
-    "auto_backup_own_folder": "Escolha uma pasta fora das pastas do Mate: lá dentro a cópia e a chave poderiam ser descarregadas da página web do Mate."
+    "auto_backup_own_folder": "Escolha uma pasta fora da instalação do Mate: lá dentro a cópia e a chave poderiam ser descarregadas da página web do Mate.",
+    "auto_backup_data_folder": "Escolha uma pasta que não seja a própria pasta de dados do Mate: a chave seria copiada sobre si mesma e as cópias ficariam ao lado da base de dados que devem proteger. Uma pasta dentro dela, como backup, serve."
   },
   "months": {
     "full": [

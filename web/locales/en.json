@@ -1693,7 +1693,8 @@
     "auto_backup_in_folder": "Backups in the folder",
     "auto_backup_need_dir": "Choose a folder first.",
     "auto_backup_dir_hint_addon": "In the Home Assistant add-on only a folder inside /data survives an update or reinstall, e.g. /data/backup. To get the backups off the machine, include the add-on in Home Assistant's own backups.",
-    "auto_backup_own_folder": "Choose a folder outside Mate's own folders: inside them the backup and the key could be downloaded from Mate's web page."
+    "auto_backup_own_folder": "Choose a folder outside Mate's installation: inside it the backup and the key could be downloaded from Mate's web page.",
+    "auto_backup_data_folder": "Choose a folder other than Mate's data folder itself: the key would be copied over itself, and the backups would sit beside the database they are meant to survive. A folder inside it, such as backup, is fine."
   },
   "months": {
     "full": [

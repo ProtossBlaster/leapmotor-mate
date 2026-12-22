@@ -1693,7 +1693,8 @@
     "auto_backup_in_folder": "Sauvegardes dans le dossier",
     "auto_backup_need_dir": "Choisissez d'abord un dossier.",
     "auto_backup_dir_hint_addon": "Dans l'add-on Home Assistant, seul un dossier dans /data survit à une mise à jour ou une réinstallation, p. ex. /data/backup. Pour sortir les sauvegardes de la machine, incluez l'add-on dans les sauvegardes de Home Assistant.",
-    "auto_backup_own_folder": "Choisissez un dossier hors des dossiers de Mate : dedans, la sauvegarde et la clé pourraient être téléchargées depuis la page web de Mate."
+    "auto_backup_own_folder": "Choisissez un dossier hors de l'installation de Mate : dedans, la sauvegarde et la clé pourraient être téléchargées depuis la page web de Mate.",
+    "auto_backup_data_folder": "Choisissez un autre dossier que le dossier de données de Mate lui-même : la clé serait copiée sur elle-même et les sauvegardes seraient à côté de la base qu'elles doivent protéger. Un dossier à l'intérieur, par exemple backup, convient."
   },
   "months": {
     "full": [

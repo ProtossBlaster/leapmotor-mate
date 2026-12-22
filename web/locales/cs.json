@@ -1693,7 +1693,8 @@
     "auto_backup_in_folder": "Záloh ve složce",
     "auto_backup_need_dir": "Nejdřív zadejte složku.",
     "auto_backup_dir_hint_addon": "V doplňku pro Home Assistant přežije aktualizaci nebo přeinstalaci jen složka uvnitř /data, např. /data/backup. Aby zálohy byly i mimo tento stroj, zahrňte doplněk do záloh Home Assistantu.",
-    "auto_backup_own_folder": "Zvolte složku mimo složky Mate: v nich by šla záloha i klíč stáhnout z webové stránky Mate."
+    "auto_backup_own_folder": "Zvolte složku mimo instalaci Mate: v ní by šla záloha i klíč stáhnout z webové stránky Mate.",
+    "auto_backup_data_folder": "Zvolte jinou složku než samotnou datovou složku Mate: klíč by se kopíroval sám na sebe a zálohy by ležely vedle databáze, kterou mají chránit. Složka uvnitř ní, třeba backup, je v pořádku."
   },
   "months": {
     "full": [

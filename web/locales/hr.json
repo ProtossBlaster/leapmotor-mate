@@ -1693,7 +1693,8 @@
     "auto_backup_in_folder": "Kopija u mapi",
     "auto_backup_need_dir": "Najprije odaberite mapu.",
     "auto_backup_dir_hint_addon": "U Home Assistant dodatku ažuriranje ili ponovnu instalaciju preživljava samo mapa unutar /data, npr. /data/backup. Da kopije budu i izvan uređaja, uključite dodatak u sigurnosne kopije Home Assistanta.",
-    "auto_backup_own_folder": "Odaberite mapu izvan Mateovih mapa: u njima bi se kopija i ključ mogli preuzeti s Mateove web-stranice."
+    "auto_backup_own_folder": "Odaberite mapu izvan Mateove instalacije: u njoj bi se kopija i ključ mogli preuzeti s Mateove web-stranice.",
+    "auto_backup_data_folder": "Odaberite mapu različitu od same Mateove mape s podacima: ključ bi se kopirao sam preko sebe, a kopije bi stajale uz bazu koju trebaju zaštititi. Mapa unutar nje, npr. backup, je u redu."
   },
   "months": {
     "full": [

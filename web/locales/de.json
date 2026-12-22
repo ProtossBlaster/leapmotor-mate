@@ -1693,7 +1693,8 @@
     "auto_backup_in_folder": "Sicherungen im Ordner",
     "auto_backup_need_dir": "Bitte zuerst einen Ordner wählen.",
     "auto_backup_dir_hint_addon": "Im Home-Assistant-Add-on übersteht nur ein Ordner in /data ein Update oder eine Neuinstallation, z. B. /data/backup. Damit die Sicherungen auch woanders liegen, das Add-on in die Sicherungen von Home Assistant aufnehmen.",
-    "auto_backup_own_folder": "Einen Ordner außerhalb von Mates eigenen Ordnern wählen: Darin ließen sich Sicherung und Schlüssel über Mates Webseite herunterladen."
+    "auto_backup_own_folder": "Einen Ordner außerhalb von Mates Installation wählen: Darin ließen sich Sicherung und Schlüssel über Mates Webseite herunterladen.",
+    "auto_backup_data_folder": "Einen anderen Ordner als Mates Datenordner selbst wählen: Der Schlüssel würde auf sich selbst kopiert, und die Sicherungen lägen neben der Datenbank, die sie schützen sollen. Ein Ordner darin, etwa backup, geht."
   },
   "months": {
     "full": [
