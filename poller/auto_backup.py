@@ -125,7 +125,9 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
 
     The snapshot is taken with SQLite's backup API (a consistent point in time even while the poller
     writes), checked with `quick_check`, and only then compressed into place — so a file with the
-    final name is always complete. Files this feature did not write are never touched."""
+    final name is always complete. A copy that fails the check is not kept and nothing is pruned for
+    it: the poller tries again every hour, and each damaged copy would push out a good one. Files this
+    feature did not write are never touched."""
     now = now or datetime.now()
     result = {"ok": False, "at": now.isoformat(timespec="seconds"), "file": "", "size_kb": 0,
               "check": "", "error": ""}
@@ -160,30 +162,31 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
         finally:
             chk.close()
 
-        # gzip format through zlib (wbits 31): `gzip` is not in the MateDesktop shell, `zlib` is.
-        packer = zlib.compressobj(6, zlib.DEFLATED, 31)
-        with open(raw, "rb") as fin, open(tmp, "wb") as fout:
-            for chunk in iter(lambda: fin.read(256 * 1024), b""):
-                fout.write(packer.compress(chunk))
-            fout.write(packer.flush())
-        os.remove(raw)
-        os.replace(tmp, final)
-        tmp = None
-        result.update(file=name, size_kb=os.path.getsize(final) // 1024)
-
-        key_src = os.path.join(os.path.dirname(os.path.abspath(db_path)), "secret.key")
-        key_dst = os.path.join(folder, "secret.key")
-        if cfg.get("key") and os.path.exists(key_src):
-            shutil.copy2(key_src, key_dst)
-
-        for old in list_backups(folder)[:-int(cfg.get("keep") or DEFAULT_KEEP)]:
-            try:
-                os.remove(os.path.join(folder, old))
-            except OSError as e:
-                log.warning("auto backup: could not remove %s: %s", old, e)
-        result["ok"] = result["check"] == "ok"
-        if not result["ok"]:
+        if result["check"] != "ok":
             result["error"] = "integrity check: " + result["check"]
+        else:
+            # gzip format through zlib (wbits 31): `gzip` is not in the MateDesktop shell, `zlib` is.
+            packer = zlib.compressobj(6, zlib.DEFLATED, 31)
+            with open(raw, "rb") as fin, open(tmp, "wb") as fout:
+                for chunk in iter(lambda: fin.read(256 * 1024), b""):
+                    fout.write(packer.compress(chunk))
+                fout.write(packer.flush())
+            os.remove(raw)
+            os.replace(tmp, final)
+            tmp = None
+            result.update(file=name, size_kb=os.path.getsize(final) // 1024)
+
+            key_src = os.path.join(os.path.dirname(os.path.abspath(db_path)), "secret.key")
+            key_dst = os.path.join(folder, "secret.key")
+            if cfg.get("key") and os.path.exists(key_src):
+                shutil.copy2(key_src, key_dst)
+
+            for old in list_backups(folder)[:-int(cfg.get("keep") or DEFAULT_KEEP)]:
+                try:
+                    os.remove(os.path.join(folder, old))
+                except OSError as e:
+                    log.warning("auto backup: could not remove %s: %s", old, e)
+            result["ok"] = True
     except Exception as e:  # noqa: BLE001 — a backup must never take the poller down
         result["error"] = f"{type(e).__name__}: {e}"[:300]
     finally:
