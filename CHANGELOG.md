@@ -3,6 +3,20 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.12.0] — 2026-12-22
+
+See [the notes](docs/releases/v5.12.0.md).
+
+- **Charges: the card of the charge in progress says how long, until when and how much** ([#547](https://github.com/ProtossBlaster/leapmotor-mate/pull/547), @arekm).
+  It gives the duration, the energy and the estimated end, with the line of what the readings say. A long
+  countdown on the charge chart reads in hours.
+- **Charges counted right** ([#547](https://github.com/ProtossBlaster/leapmotor-mate/pull/547), @arekm): a charge
+  paused with the cable in ends after its pause; one unplugged while Mate could not see the car counts to full;
+  a charge counts the reading it opened on; the estimated end is not an hour off across a clock change.
+- **Commands: the B10's sunshade to any percent** ([#548](https://github.com/ProtossBlaster/leapmotor-mate/pull/548), @moknik).
+  A slider in 5 % steps, timed and corrected from the car's own reading.
+- The car picture's refresh test passes on Chromium 161 ([#550](https://github.com/ProtossBlaster/leapmotor-mate/pull/550), @arekm).
+
 ## [5.11.0] — 2026-12-12
 
 See [the notes](docs/releases/v5.11.0.md).

@@ -1,8 +1,14 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.11.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.12.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.11.0
+## Neu in Version 5.12.0
+
+- **Ladevorgänge** (#547, @arekm): Die Karte des laufenden Ladevorgangs zeigt, wie lange er schon läuft, wie viel Energie er in die Batterie gebracht hat und das vom Auto angekündigte Ende, mit der Zeile dessen, was die Messwerte sagen (Batterie- und Außentemperatur, mittlere Leistung). Im Ladediagramm steht die *Restzeit* des Autos über zwei Stunden in Stunden.
+- **Ladevorgänge richtig gezählt** (#547, @arekm): Ein mit eingestecktem Kabel pausierter Ladevorgang endet nach seiner Pause; einer, der abgesteckt wurde, während Mate das Auto nicht sah, zählt bis voll, wenn mehr als 15 Minuten vergangen sind; der erste Messwert eines Ladevorgangs gehört ihm; das geschätzte Ende liegt bei der Zeitumstellung nicht mehr eine Stunde daneben. Gespeicherte Ladevorgänge behalten ihre Werte.
+- **Befehle** (#548, @moknik): Auf einem B10 hat die Kachel der Sonnenblende einen Schieberegler in 5-%-Schritten. Das Auto kann nur öffnen oder schließen, also misst Mate die Bewegung aus und stoppt sie mit dem Gegenbefehl, dann korrigiert es nach der vom Auto gemeldeten Position, in höchstens drei Durchgängen. Andere Modelle behalten den Balken und die zwei Tasten.
+
+### Neu in Version 5.11.0
 
 - **Standardtyp für neue Ladevorgänge** (D#536): In den *Einstellungen* steht neben *Immer zu Hause* jetzt *Immer öffentlich*. Damit wird jeder neue Ladevorgang am Ende als AC oder DC markiert und mit dem Preis dieses Typs berechnet. HPC kann Mate nicht erkennen: Diese Ladevorgänge werden als DC markiert und von Hand korrigiert, ebenso kostenlose und solche zu Hause.
 - **Statistik → Diagramme** (#537, @arekm): Eine fertige Ansicht ändert, was gezeichnet wird, und behält den gewählten Zeitraum; die gezeichnete Ansicht ist markiert. Vorher wechselte jede Ansicht zu einem eigenen Zeitraum (der Reifendruck zu 90 Tagen): Um dessen Verlauf zu sehen, wählen Sie jetzt einen langen Zeitraum. Das Ende eines Von–bis-Zeitraums bleibt wie eingestellt, auch wenn es in der aktuellen Minute oder später liegt.

@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.11.0 · **Langue :** Français
+> **Version de Mate :** v5.12.0 · **Langue :** Français
 
-## Nouveautés de la version 5.11.0
+## Nouveautés de la version 5.12.0
+
+- **Recharges** (#547, @arekm) : la carte de la recharge en cours indique depuis combien de temps elle dure, l'énergie mise dans la batterie et la fin annoncée par la voiture, avec la ligne de ce que disent ses relevés (température de la batterie et extérieure, puissance moyenne). Sur le graphique de recharge, le *Temps restant* de la voiture au-delà de deux heures est en heures.
+- **Recharges comptées juste** (#547, @arekm) : une recharge en pause câble branché se termine après sa pause ; une recharge débranchée pendant que Mate ne voyait pas la voiture compte jusqu'au plein si plus de 15 minutes se sont écoulées ; le premier relevé d'une recharge est le sien ; la fin estimée ne se trompe plus d'une heure au changement d'heure. Les recharges enregistrées gardent leurs chiffres.
+- **Commandes** (#548, @moknik) : sur une B10, la tuile du Pare-soleil a un curseur par pas de 5 %. La voiture sait seulement ouvrir ou fermer : Mate chronomètre le mouvement et l'arrête par la commande inverse, puis corrige d'après la position lue sur la voiture, en trois passes au plus. Les autres modèles gardent la barre et les deux boutons.
+
+### Nouveautés de la version 5.11.0
 
 - **Type par défaut des nouvelles recharges** (D#536) : dans les *Paramètres*, à côté de *Toujours à la maison*, il y a *Toujours en public*. Avec cette option, chaque nouvelle recharge est marquée AC ou DC à la fin, au prix de ce type. Mate ne peut pas reconnaître les HPC : elles sont marquées DC et se corrigent à la main, comme les gratuites et celles à la maison.
 - **Statistiques → Graphiques** (#537, @arekm) : une vue prête change ce qui est dessiné et garde la période choisie, et la vue dessinée est marquée. Avant, chaque vue passait à une période à elle (*Pression des pneus* à 90 jours) : maintenant, pour voir la pression évoluer, choisissez une longue période. La fin d'une période du–au reste telle que réglée, même à la minute actuelle ou plus tard.

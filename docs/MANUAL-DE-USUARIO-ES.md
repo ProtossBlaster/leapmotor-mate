@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.11.0 · **Idioma:** Español
+> **Versión de Mate:** v5.12.0 · **Idioma:** Español
 
-## Novedades de la versión 5.11.0
+## Novedades de la versión 5.12.0
+
+- **Cargas** (#547, @arekm): la tarjeta de la carga en curso dice cuánto lleva, cuánta energía ha metido en la batería y el final que anuncia el coche, con la línea de lo que dicen sus lecturas (temperatura de la batería y exterior, potencia media). En el gráfico de carga, el *Tiempo restante* del coche por encima de dos horas va en horas.
+- **Cargas contadas bien** (#547, @arekm): una carga en pausa con el cable conectado termina después de su pausa; una desconectada mientras Mate no veía el coche cuenta hasta lleno si pasaron más de 15 minutos; la primera lectura de una carga es suya; el final estimado ya no se equivoca en una hora con el cambio de hora. Las cargas guardadas conservan sus cifras.
+- **Comandos** (#548, @moknik): en un B10 la tarjeta del Parasol tiene un control deslizante en pasos del 5 %. El coche solo sabe abrir o cerrar, así que Mate cronometra el movimiento y lo detiene con la orden contraria, y luego corrige según la posición que lee del coche, en tres pasadas como máximo. Los demás modelos conservan la barra y los dos botones.
+
+### Novedades de la versión 5.11.0
 
 - **Tipo predeterminado de las nuevas cargas** (D#536): en *Ajustes*, junto a *Siempre en casa*, está *Siempre en público*. Con esto activado, cada nueva carga se marca como AC o DC al terminar, con el precio de ese tipo. Mate no puede reconocer las HPC: se marcan como DC y se corrigen a mano, igual que las gratuitas y las de casa.
 - **Estadísticas → Gráficos** (#537, @arekm): una vista lista cambia lo que se dibuja y mantiene el periodo elegido, y la vista dibujada queda marcada. Antes cada vista pasaba a un periodo propio (*Presión de los neumáticos* a 90 días): ahora, para ver cómo cambia la presión, elige un periodo largo. El final de un periodo desde–hasta se queda como se puso, también cuando es el minuto actual o posterior.

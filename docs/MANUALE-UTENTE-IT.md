@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.11.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.12.0 · **Lingua:** Italiano
 
-## Novità della 5.11.0
+## Novità della 5.12.0
+
+- **Ricariche** (#547, @arekm): la carta della ricarica in corso dice da quanto dura, quanta energia ha messo nella batteria e la fine annunciata dall'auto, con la riga di ciò che dicono le letture (temperatura della batteria ed esterna, potenza media). Nel grafico della ricarica il *Tempo rimanente* dell'auto sopra le due ore è in ore.
+- **Ricariche contate giuste** (#547, @arekm): una ricarica in pausa col cavo attaccato finisce dopo la pausa; una staccata mentre Mate non vedeva l'auto conta fino al pieno se sono passati più di 15 minuti; la prima lettura di una ricarica è sua; la *Fine ca.* non sbaglia di un'ora al cambio dell'ora legale. Le ricariche già salvate tengono le loro cifre.
+- **Comandi** (#548, @moknik): sulla B10 il riquadro del Parasole ha uno slider a passi del 5 %. L'auto sa solo aprire o chiudere, quindi Mate cronometra il movimento e lo ferma col comando opposto, poi corregge da dove l'auto dice che si è fermato, fino a tre passaggi. Gli altri modelli tengono la barra e i due pulsanti.
+
+### Novità della 5.11.0
 
 - **Tipo predefinito delle nuove ricariche** (D#536): in *Impostazioni*, accanto a *Sempre a casa*, c'è *Sempre in pubblico*. Con questo attivo ogni nuova ricarica viene segnata AC o DC quando finisce, con il prezzo di quel tipo. Mate non sa riconoscere le HPC: vengono segnate DC e si correggono a mano, come quelle gratis e quelle a casa.
 - **Statistiche → Grafici** (#537, @arekm): una vista pronta cambia ciò che è disegnato e tiene il periodo scelto, e la vista disegnata è evidenziata. Prima ogni vista passava a un periodo suo (*Pressione gomme* a 90 giorni): ora, per vedere muoversi la pressione, scegli un periodo lungo. La fine di un periodo da–a resta quella impostata anche quando è al minuto attuale o più avanti.

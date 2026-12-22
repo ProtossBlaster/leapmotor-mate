@@ -1,8 +1,14 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.11.0 · **Language:** English
+> **Mate version:** v5.12.0 · **Language:** English
 
-## New in 5.11.0
+## New in 5.12.0
+
+- **Charges** (#547, @arekm): the card of the charge in progress gives how long it has run, the energy it has put into the battery and the end the car announces, with the line of what its readings say (battery and outside temperature, average power). On the charge chart the car's *Time remaining* reads in hours past two hours.
+- **Charges counted right** (#547, @arekm): a charge paused with the cable in ends after its pause; one unplugged while Mate could not see the car counts to full when more than 15 minutes passed; a charge's first reading is its own; *Est. end* is not an hour off across a clock change. Stored charges keep their figures.
+- **Commands** (#548, @moknik): on a B10 the Sunshade tile has a slider in 5 % steps. The car only opens or closes, so Mate times the move and stops it with the opposite command, then corrects from the car's own reading, up to three passes. Other models keep the bar and the two buttons.
+
+### New in 5.11.0
 
 - **Default type for new charges** (D#536): under *Settings*, next to *Always at home*, there is *Always in public*. With it on, every new charge is marked AC or DC when it ends and priced at that type's rate. Mate cannot recognise HPC: those charges are marked DC and corrected by hand, like free and home ones.
 - **Statistics → Charts** (#537, @arekm): a ready-made view changes what is drawn and keeps the period you picked, and the view drawn is marked. Before, each view moved to a period of its own (*Tyre pressure* to 90 days): now pick a long one to see tyre pressure move. The end of a from–to period stays as set when it is at the current minute or later.

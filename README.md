@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.11.0:** new charges can default to public: each one is marked AC or DC when it ends, with its price ([D#536](https://github.com/ProtossBlaster/leapmotor-mate/discussions/536)); on Statistics → Charts a ready-made view keeps the period you picked ([#537](https://github.com/ProtossBlaster/leapmotor-mate/pull/537), @arekm).
-See [release notes and upgrade impact](docs/releases/v5.11.0.md).
+**v5.12.0:** the card of the charge in progress says how long, until when and how much, and four kinds of charge are counted right ([#547](https://github.com/ProtossBlaster/leapmotor-mate/pull/547), @arekm); on a B10 the sunshade goes to any percent from Commands ([#548](https://github.com/ProtossBlaster/leapmotor-mate/pull/548), @moknik).
+See [release notes and upgrade impact](docs/releases/v5.12.0.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.11.0:** le nuove ricariche possono essere pubbliche di default: ognuna viene segnata AC o DC quando finisce, con il suo prezzo ([D#536](https://github.com/ProtossBlaster/leapmotor-mate/discussions/536)); in Statistiche → Grafici una vista pronta tiene il periodo scelto ([#537](https://github.com/ProtossBlaster/leapmotor-mate/pull/537), @arekm).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.11.0.md#italiano).
+**v5.12.0:** la carta della ricarica in corso dice da quanto dura, quanto ha caricato e quando finisce, e quattro casi di ricariche vengono contati giusti ([#547](https://github.com/ProtossBlaster/leapmotor-mate/pull/547), @arekm); sulla B10 il parasole va a qualsiasi percentuale da Comandi ([#548](https://github.com/ProtossBlaster/leapmotor-mate/pull/548), @moknik).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.12.0.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 
