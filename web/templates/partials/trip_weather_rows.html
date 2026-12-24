@@ -1,0 +1,35 @@
+{# Wind and weather of the trip (web/trip_weather.py). `w` is trip.weather or none. #}
+{% set w = trip.weather %}
+      <div class="flex justify-between">
+        <span class="text-slate-400">{{ t('trip_weather') }} <span class="text-slate-600 cursor-help" tabindex="0" data-tip="{{ t('trip_weather_help') }}">ⓘ</span></span>
+        <span class="text-white font-medium text-right">
+          {%- if w and w.group -%}
+          {{ w.icon }} {{ t('weather_' ~ w.group) }}
+          {%- if w.precip_mm and w.precip_mm >= 0.1 %} · {{ w.precip_mm|dec(1) }} mm/h{% endif -%}
+          {%- if w.cloud_pct is not none %} · ☁ {{ w.cloud_pct|dec(0) }} %{% endif -%}
+          {%- else -%}—{%- endif -%}
+        </span>
+      </div>
+      <div class="flex justify-between">
+        <span class="text-slate-400">{{ t('trip_wind') }} <span class="text-slate-600 cursor-help" tabindex="0" data-tip="{{ t('trip_wind_help') }}">ⓘ</span></span>
+        <span class="text-white font-medium text-right">
+          {%- if w and w.wind_kmh is not none -%}
+          {%- if w.wind_dir_deg is not none -%}
+          <span class="inline-block" style="transform: rotate({{ w.wind_dir_deg }}deg)" title="{{ w.wind_dir_deg|dec(0) }}°">↓</span>
+          {{ t('compass_' ~ w.compass) }}&nbsp;
+          {%- endif -%}
+          {{ w.wind_kmh|speed(0) }}
+          {%- if w.gust_kmh is not none %} <span class="text-slate-400">({{ t('trip_wind_gusts') }} {{ w.gust_kmh|speed(0) }})</span>{% endif -%}
+          {%- else -%}—{%- endif -%}
+        </span>
+      </div>
+      {% if w and w.headwind_kmh is not none %}
+      <div class="flex justify-between">
+        <span class="text-slate-400">{{ t('trip_headwind') }} <span class="text-slate-600 cursor-help" tabindex="0" data-tip="{{ t('trip_headwind_help') }}">ⓘ</span></span>
+        <span class="font-medium {% if w.headwind_kmh >= 1 %}text-amber-300{% elif w.headwind_kmh <= -1 %}text-emerald-300{% else %}text-white{% endif %}">
+          {%- if w.headwind_kmh >= 1 -%}{{ t('trip_headwind_against') }} {{ w.headwind_kmh|speed(0) }}
+          {%- elif w.headwind_kmh <= -1 -%}{{ t('trip_headwind_tail') }} {{ (-w.headwind_kmh)|speed(0) }}
+          {%- else -%}{{ t('trip_headwind_none') }}{%- endif -%}
+        </span>
+      </div>
+      {% endif %}

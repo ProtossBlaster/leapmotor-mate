@@ -365,6 +365,7 @@
           {%- else -%}—{%- endif -%}
         </span>
       </div>
+      {% include "partials/trip_weather_rows.html" %}
       {% if not trip.elevation_profile_available and trip.distance_km %}
       <!-- Manual on-demand Open-Meteo lookup (elevation + temperature) — for trips recorded before
            this feature existed, ones the background sweep hasn't succeeded on yet, OR (elevation_gain_m
