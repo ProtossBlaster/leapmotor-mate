@@ -5239,8 +5239,10 @@ async def save_auto_backup(request: Request):
     ab = _auto_backup_module()
     refused = ab.refused_folder(folder, db_reader.DB_PATH) if folder else ""
     if refused:
-        # each refusal has its own reason: the install is served by the web, the data folder is not
-        key = "auto_backup_own_folder" if refused == ab.REFUSED_INSTALL else "auto_backup_data_folder"
+        # each refusal has its own reason: the install is served by the web, the data folder is not,
+        # and a path that is not a full one here cannot be told apart from either
+        key = {ab.REFUSED_INSTALL: "auto_backup_own_folder",
+               getattr(ab, "REFUSED_NOT_FULL", None): "auto_backup_full_path"}.get(refused, "auto_backup_data_folder")
         return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t(key)}</span>")
     db_reader.set_setting("auto_backup_enabled", "1" if enabled else "0")
     db_reader.set_setting("auto_backup_dir", folder)

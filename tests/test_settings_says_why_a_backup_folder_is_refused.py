@@ -58,3 +58,30 @@ def test_every_language_has_both_reasons(lang):
     assert t("auto_backup_own_folder") != "auto_backup_own_folder"
     assert t("auto_backup_data_folder") != "auto_backup_data_folder"
     assert t("auto_backup_own_folder") != t("auto_backup_data_folder")
+
+
+# #542 (@ikorpershoek): a network path typed as on Windows, or as a URL, is not a path on a Linux
+# machine. It was resolved against Mate's working folder, inside the install in Docker and the
+# add-on, and refused as "inside Mate's installation" — true of the resolved path, useless to the
+# person who typed it. Such a path now gets a message of its own that says what is wrong.
+
+@pytest.mark.parametrize("folder", ["backup", "smb://nas/mate", "nas/share/mate"]
+                         + ([] if os.name == "nt" else [r"\\nas\mate"]))
+def test_a_path_that_is_not_full_says_so(client, folder):
+    t = i18n.get_t(db_reader.get_language())
+    html = _save(client, folder)
+    assert t("auto_backup_full_path") in html
+    assert t("auto_backup_own_folder") not in html
+    assert db_reader.get_setting("auto_backup_dir", "") == ""
+
+
+@pytest.mark.skipif(os.name != "nt", reason="a UNC path is a full path only on Windows")
+def test_a_windows_network_path_is_a_full_path_on_windows():
+    import auto_backup
+    assert auto_backup.refused_folder(r"\\nas\mate") != auto_backup.REFUSED_NOT_FULL
+
+
+@pytest.mark.parametrize("lang", ["en", "it", "fr", "de", "pl", "pt-PT", "nl", "es", "cs", "hr"])
+def test_every_language_explains_a_full_path(lang):
+    t = i18n.get_t(lang)
+    assert t("auto_backup_full_path") != "auto_backup_full_path" and "/data/backup" in t("auto_backup_full_path")

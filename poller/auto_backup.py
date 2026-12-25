@@ -57,6 +57,7 @@ def _inside(path: str, folder: str) -> bool:
 REFUSED_NO_FOLDER = "no folder set"
 REFUSED_INSTALL = "the folder is inside Mate's own installation"
 REFUSED_DATA = "the folder is Mate's own data folder; use a folder inside it or elsewhere"
+REFUSED_NOT_FULL = "the folder is not a full path on the machine Mate runs on"
 
 
 def refused_folder(folder: str, db_path: str | None = None) -> str:
@@ -71,6 +72,12 @@ def refused_folder(folder: str, db_path: str | None = None) -> str:
     only place that outlives the container."""
     if not folder:
         return REFUSED_NO_FOLDER
+    # A path that is not absolute here would be resolved against Mate's working folder — inside
+    # the install in the Docker image and the add-on — and then refused as "inside Mate", which
+    # says nothing about what was really wrong. That is what a network path typed as on Windows
+    # (\\nas\share) or as a URL (smb://nas/share) becomes on Linux (#542, @ikorpershoek).
+    if not os.path.isabs(folder) or "://" in folder:
+        return REFUSED_NOT_FULL
     target = _real(folder)
     if _inside(target, _real(_INSTALL_DIR)):
         return REFUSED_INSTALL
