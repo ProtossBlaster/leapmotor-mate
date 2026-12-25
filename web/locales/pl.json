@@ -1699,7 +1699,8 @@
     "auto_backup_need_dir": "Najpierw wybierz folder.",
     "auto_backup_dir_hint_addon": "W dodatku Home Assistant aktualizację lub ponowną instalację przetrwa tylko folder wewnątrz /data, np. /data/backup. Aby kopie trafiły poza to urządzenie, uwzględnij dodatek w kopiach zapasowych Home Assistant.",
     "auto_backup_own_folder": "Wybierz folder poza instalacją Mate: w niej kopię i klucz dałoby się pobrać ze strony Mate.",
-    "auto_backup_data_folder": "Wybierz inny folder niż sam folder danych Mate: klucz zostałby skopiowany sam na siebie, a kopie leżałyby obok bazy, którą mają chronić. Folder w jego wnętrzu, np. backup, jest w porządku."
+    "auto_backup_data_folder": "Wybierz inny folder niż sam folder danych Mate: klucz zostałby skopiowany sam na siebie, a kopie leżałyby obok bazy, którą mają chronić. Folder w jego wnętrzu, np. backup, jest w porządku.",
+    "auto_backup_full_path": "Podaj pełną ścieżkę folderu na komputerze, na którym działa Mate, np. /data/backup. Udziału sieciowego (\\\\nas\\udzial, smb://…) nie da się użyć bezpośrednio: w dodatku Home Assistant zachowuje się tylko /data, a kopia zapasowa Home Assistanta przenosi go na NAS."
   },
   "months": {
     "full": [
