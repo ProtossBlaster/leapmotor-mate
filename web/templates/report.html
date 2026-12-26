@@ -312,7 +312,7 @@
   <div id="report-map" style="height:420px"></div>
   <link rel="stylesheet" href="static/vendor/leaflet/leaflet.css"/>
   <script src="static/vendor/leaflet/leaflet.js"></script>
-  <script src="static/trip-track.js"></script>
+  <script src="{{ script('trip-track.js') }}"></script>
   <script>
   (function () {
     const segments = {{ track | tojson }};
