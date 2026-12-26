@@ -16,20 +16,10 @@
     </div>
   </div>
 {% if chart %}
-  {% set has_temp = (chart.temp_min + chart.temp_max)|reject('none')|list %}
   <script type="application/json" id="tyre-history-data">{{ chart|tojson }}</script>
   <div class="flex justify-between items-center mb-1 gap-2 flex-wrap">
     <span class="text-[11px] text-slate-500">― {{ t('tyre_history_min') }} &nbsp; ┄ {{ t('tyre_history_max') }}</span>
-    <span id="tyre-history-legend" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500">
-      <button type="button" class="whitespace-nowrap" data-series="fl" aria-pressed="true" style="display:none"><span data-swatch style="color:#fbbf24">■</span> {{ t('tyre_fl') }}</button>
-      <button type="button" class="whitespace-nowrap" data-series="fr" aria-pressed="true" style="display:none"><span data-swatch style="color:#34d399">■</span> {{ t('tyre_fr') }}</button>
-      <button type="button" class="whitespace-nowrap" data-series="rl" aria-pressed="true" style="display:none"><span data-swatch style="color:#f472b6">■</span> {{ t('tyre_rl') }}</button>
-      <button type="button" class="whitespace-nowrap" data-series="rr" aria-pressed="true" style="display:none"><span data-swatch style="color:#a78bfa">■</span> {{ t('tyre_rr') }}</button>
-      {% if has_temp %}
-      <span class="text-slate-700" aria-hidden="true">|</span>
-      <button type="button" class="whitespace-nowrap" data-series="temp" aria-pressed="true" style="display:none"><span data-swatch style="color:#38bdf8">■</span> {{ t('outside_temp_label') }}</button>
-      {% endif %}
-    </span>
+    <span id="tyre-history-legend" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500"></span>
   </div>
   <div id="tyre-history-chart" class="-mx-1"></div>
   <script>

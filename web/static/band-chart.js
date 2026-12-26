@@ -3,13 +3,15 @@
    lower four, the fifth is an empty gap above them. Labels print on the side a band names, three to a
    band, in the colour of the line they measure, the unit at the top.
 
-   The legend's buttons ([data-series="<id>"], a [data-swatch] inside) switch their line on and off;
-   an empty square is a line switched off. A band with every line off folds away, and the choice is
-   kept in localStorage under `storageKey`. The ApexCharts instance is left on `el._c`.
+   The legend has a button for each line with readings ([data-series="<id>"], a [data-swatch] inside),
+   band by band, that switches it on and off; an empty square is a line switched off. A band with every
+   line off folds away, and the choice is kept in localStorage under `storageKey`. The ApexCharts
+   instance is left on `el._c`.
 
    mateBandChart(el, {
      labels,            // the x categories
-     lines,             // id -> { name, color, data, unit, dec, scale: [lo, hi], axisDec: decimals the
+     lines,             // id -> { name, color, data, unit, dec, scale: [lo, hi], help: the tooltip of its
+                        //         button, axisDec: decimals the
                         //         scale prints with (0 when absent; niceScale's `dec` must match),
                         //         rangeHover: the hover box gives "data – dashed" (lowest – highest),
                         //         dots: a reading with no neighbour drawn as a dot,
@@ -26,7 +28,7 @@
      bands,             // [{ ids, left, right, height }]: the lines of a band, whose scale prints on
                         // each side (a shared scale prints while any line on it shows), and its height
                         // in px, a multiple of 25 (125 when absent; a band of 25 has no gap above it)
-     legend,            // the element holding the buttons; without one, every line with data shows
+     legend,            // the element the buttons go in; without one, every line with data shows
      storageKey,        // where the browser remembers which lines show
      shownByDefault,    // id -> bool for a line never switched (every line, when absent)
      hoverTitle(i),     // the heading of the hover box at category i
@@ -128,6 +130,36 @@
         }
       });
       return html;
+    }
+
+    var entries = {};
+    function entry(id) {
+      var e = entries[id] = document.createElement('button');
+      e.className = 'whitespace-nowrap';
+      e.innerHTML = '<span data-swatch style="color:' + C[id].color + '"></span> ' + esc(C[id].name);
+      if (C[id].help) e.dataset.tip = C[id].help;
+      e.type = 'button';
+      e.dataset.series = id;
+      e.onclick = function () { toggle(id); };
+      paintEntry(id);
+      return e;
+    }
+    function paintEntry(id) {
+      var on = isShown(id), e = entries[id];
+      e.setAttribute('aria-pressed', on ? 'true' : 'false');
+      e.querySelector('[data-swatch]').textContent = on ? '■' : '□';
+    }
+    function toggle(id) {
+      shown[id] = !isShown(id);
+      // The browser's copy takes this one change and keeps the rest: another chart on the page may have
+      // saved since this one started. This chart's own state is `shown`, whatever the storage does.
+      try {
+        var saved = JSON.parse(localStorage.getItem(opts.storageKey)) || {};
+        saved[id] = shown[id];
+        localStorage.setItem(opts.storageKey, JSON.stringify(saved));
+      } catch (e) {}
+      paintEntry(id);
+      render();
     }
 
     function render() {
@@ -289,33 +321,15 @@
       });
     }
 
-    function button(id) { return opts.legend ? opts.legend.querySelector('[data-series="' + id + '"]') : null; }
-    function paintLegend(id) {
-      var b = button(id);
-      if (C[id].present && b) b.style.display = '';
-      if (!b) return;
-      b.setAttribute('aria-pressed', isShown(id) ? 'true' : 'false');
-      b.querySelector('[data-swatch]').textContent = isShown(id) ? '■' : '□';
+    if (opts.legend) {
+      BANDS.map(function (b) { return b.ids.filter(function (id) { return C[id].present; }); })
+           .filter(function (ids) { return ids.length; })
+           .forEach(function (ids, n) {
+             if (n) opts.legend.insertAdjacentHTML('beforeend', '<span class="text-slate-700" aria-hidden="true">|</span>');
+             ids.forEach(function (id) { opts.legend.appendChild(entry(id)); });
+           });
     }
-    Object.keys(C).forEach(function (id) {
-      if (!C[id].present) return;
-      paintLegend(id);
-      if (!button(id)) return;   // a line without a button just shows
-      button(id).onclick = function () {
-        shown[id] = !isShown(id);
-        // The browser's copy takes this one change and keeps the rest: another chart on the page may have
-        // saved since this one started. This chart's own state is `shown`, whatever the storage does.
-        try {
-          var saved = JSON.parse(localStorage.getItem(opts.storageKey)) || {};
-          saved[id] = shown[id];
-          localStorage.setItem(opts.storageKey, JSON.stringify(saved));
-        } catch (e) {}
-        paintLegend(id);
-        render();
-      };
-    });
     render();
-    return { render: render, isShown: isShown };
   }
 
   mateBandChart.niceScale = niceScale;

@@ -76,7 +76,6 @@ def test_no_temperature_no_temperature_line(tmp_path, monkeypatch):
     c = _client(tmp_path, monkeypatch, [(1, 2.5, 2.5, 2.5, 2.5, None)])
     d = _data(c.get("/api/tyre-history").text)
     assert all(v is None for v in d["temp_min"] + d["temp_max"])
-    assert 'data-series="temp"' not in c.get("/api/tyre-history").text
 
 
 @pytest.mark.parametrize("asked, used", [("30", 30), ("90", 90), ("7", 30), ("abc", 30), ("", 30)])

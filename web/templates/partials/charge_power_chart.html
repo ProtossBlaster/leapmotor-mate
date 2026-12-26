@@ -13,19 +13,8 @@
   {% if facts.avg_kw %}<span>⚡ {{ facts.avg_kw|dec(1) }} kW {{ t('charge_avg_power') }}</span>{% endif %}
 </div>
 {% endif %}
-{# Each entry switches its line on and off; an empty square is a line switched off. The bars
-   separate the bands, top to bottom. A line the session has no readings for stays hidden. #}
 <div class="flex justify-end mb-1">
-<span id="pcl-{{ cid }}" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500">
-  <button type="button" class="whitespace-nowrap" data-series="power" aria-pressed="true"><span data-swatch style="color:#fbbf24">■</span> {{ t('wb_series_car') if has_wb else t('power') }}</button>
-  <button type="button" class="whitespace-nowrap" data-series="wallbox" aria-pressed="true" style="display:none"><span data-swatch style="color:#34d399">■</span> {{ t('wb_series_wallbox') }}</button>
-  <button type="button" class="whitespace-nowrap" data-series="remaining" aria-pressed="true" data-tip="{{ t('chart_time_remaining_help') }}" style="display:none"><span data-swatch style="color:#f472b6">■</span> {{ t('time_remaining') }}</button>
-  <span class="text-slate-700" aria-hidden="true">|</span>
-  <button type="button" class="whitespace-nowrap" data-series="soc" aria-pressed="true" style="display:none"><span data-swatch style="color:#22c55e">■</span> {{ t('soc') }}</button>
-  <span id="pcl-bar3-{{ cid }}" class="text-slate-700" aria-hidden="true" style="display:none">|</span>
-  <button type="button" class="whitespace-nowrap" data-series="batt" aria-pressed="true" data-tip="{{ t('chart_battery_temp_help') }}" style="display:none"><span data-swatch style="color:#facc15">■</span> {{ t('battery_temp') }}</button>
-  <button type="button" class="whitespace-nowrap" data-series="outside" aria-pressed="true" data-tip="{{ t('chart_outside_temp_help') }}" style="display:none"><span data-swatch style="color:#38bdf8">■</span> {{ t('outside_temp_label') }}</button>
-</span>
+<span id="pcl-{{ cid }}" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500"></span>
 </div>
 <div id="pc-{{ cid }}" class="-mx-1"></div>
 <script>
@@ -74,10 +63,13 @@
   var C = {
     power:     { name: {{ (t('wb_series_car') if has_wb else t('power'))|tojson }}, color: '#fbbf24', data: col({{ power|tojson }}), unit: 'kW', dec: 2 },
     wallbox:   { name: {{ t('wb_series_wallbox')|tojson }}, color: '#34d399', data: col({{ (wb_power or [])|tojson }}), unit: 'kW', dec: 2 },
-    remaining: { name: {{ t('time_remaining')|tojson }}, color: '#f472b6', data: col({{ remaining_min|tojson }}), unit: 'min', dec: 0 },
+    remaining: { name: {{ t('time_remaining')|tojson }}, color: '#f472b6', data: col({{ remaining_min|tojson }}), unit: 'min', dec: 0,
+                 help: {{ t('chart_time_remaining_help')|tojson }} },
     soc:       { name: {{ t('soc')|tojson }}, color: '#22c55e', data: col({{ soc|tojson }}), unit: '%', dec: 1 },
-    batt:      { name: {{ t('battery_temp')|tojson }}, color: '#facc15', data: scaled(col({{ battery_temp|tojson }}), tempA, tempB), unit: tempUnit, dec: 0 },
-    outside:   { name: {{ t('outside_temp_label')|tojson }}, color: '#38bdf8', data: scaled(col({{ outside_temp|tojson }}), tempA, tempB), unit: tempUnit, dec: 1 },
+    batt:      { name: {{ t('battery_temp')|tojson }}, color: '#facc15', data: scaled(col({{ battery_temp|tojson }}), tempA, tempB), unit: tempUnit, dec: 0,
+                 help: {{ t('chart_battery_temp_help')|tojson }} },
+    outside:   { name: {{ t('outside_temp_label')|tojson }}, color: '#38bdf8', data: scaled(col({{ outside_temp|tojson }}), tempA, tempB), unit: tempUnit, dec: 1,
+                 help: {{ t('chart_outside_temp_help')|tojson }} },
   };
   // Lines of one unit in a band share a scale, so the two powers and the two temperatures compare by eye.
   // A power and a countdown start at zero: their scale grows upwards to its least span, never below.
@@ -100,7 +92,6 @@
   var BANDS = [{ ids: ['power', 'wallbox', 'remaining'], left: 'power', right: 'remaining' },
                { ids: ['soc'], left: 'soc', right: null },
                { ids: ['batt', 'outside'], left: 'batt', right: null }];
-  if (present(temps)) document.getElementById('pcl-bar3-{{ cid }}').style.display = '';
 
   // Which lines show is remembered in this browser for every charge.
   mateBandChart(el, {

@@ -126,9 +126,8 @@ def test_a_tyre_the_car_never_sends_has_no_legend_and_the_others_draw(tmp_path, 
     pw = pytest.importorskip("playwright.sync_api")
     with pw.sync_playwright() as p:
         browser, page = _open(tmp_path, monkeypatch, p, rr=None)
-        shown = page.evaluate("""() => Object.fromEntries([...document.querySelectorAll(
-            '#tyre-history-legend [data-series]')].map(b => [b.dataset.series, b.style.display !== 'none']))""")
-        assert shown == {"fl": True, "fr": True, "rl": True, "rr": False}, shown
+        shown = page.eval_on_selector_all("#tyre-history-legend [data-series]", "bs => bs.map(b => b.dataset.series)")
+        assert shown == ["fl", "fr", "rl"], shown
         paths = page.evaluate("document.querySelectorAll('#tyre-history-chart path.apexcharts-line').length")
         assert paths >= 6, paths        # three tyres, each a solid and a dashed line
         browser.close()
