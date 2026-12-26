@@ -1,9 +1,9 @@
 """The chart under a charge is one chart in bands — charging, battery, temperatures — with one
 hover box across them, like the trip's. The battery band holds the SoC alone: the car's range
-climbs with it through a charge, so its line would only repeat the SoC's. Its legend switches each line on and off, a band whose
-lines are all off folds away, and the choice is remembered in the browser for every charge. A
-line the session has no readings for is not offered, and a session without temperatures has no
-third band.
+climbs with it through a charge, so its line would only repeat the SoC's. Each line's name above
+its band switches it on and off, a band whose lines are all off folds to its names, and the choice
+is remembered in the browser for every charge. A line the session has no readings for is not
+offered, and a session without temperatures has no third band.
 
 Measured in a real browser, because the chart is drawn by ApexCharts at run time.
 Skips where it cannot run (no playwright, no Chromium), like the other browser tests.
@@ -57,7 +57,7 @@ def mate(tmp_path_factory):
 _STATE = """(cid) => {
   const chart = document.getElementById('pc-' + cid)._c;
   const legend = {};
-  document.querySelectorAll('#pcl-' + cid + ' [data-series]').forEach(b => {
+  document.querySelectorAll('#pc-' + cid + ' [data-series]').forEach(b => {
     if (b.offsetParent !== null) legend[b.dataset.series] = [b.getAttribute('aria-pressed'), b.querySelector('[data-swatch]').textContent];
   });
   const names = chart ? chart.w.globals.seriesNames : [];
@@ -79,7 +79,7 @@ def _open(page, url, cid):
 
 
 def _click(page, cid, series):
-    page.click(f'#pcl-{cid} [data-series="{series}"]')
+    page.click(f'#pc-{cid} [data-series="{series}"]')
     return page.evaluate(_STATE, cid)
 
 
@@ -115,15 +115,15 @@ def test_the_legend_switches_a_line_folds_an_empty_band_and_remembers_it(mate):
         assert off["legend"]["power"] == ["false", "□"] and "Power" not in off["lines"] and off["bands"] == 3
 
         folded = _click(page, 1, "remaining")
-        assert folded["lines"] == ["SOC", "Battery temp", "Outside"] and folded["bands"] == 2, \
-            "a band with every line switched off still takes its height"
+        assert folded["lines"] == ["SOC", "Battery temp", "Outside"] and folded["bands"] == 2.2, \
+            "a band with every line switched off does not fold to the row of its names"
         assert "kW" not in folded["units"] and "min" not in folded["units"]
 
         other = _open(page, mate, 2)
         assert list(other["legend"]) == ["power", "soc"], "a session without temperatures offers their lines"
         assert other["legend"]["power"] == ["false", "□"] and other["lines"] == ["SOC"], \
             "the choice was not remembered for the next charge"
-        assert other["bands"] == 1, "a session with only the power and the SoC has a temperatures band"
+        assert other["bands"] == 1.2, "a session with only the power and the SoC has a temperatures band"
 
         back = _click(page, 2, "power")
         assert back["lines"] == ["Power", "SOC"] and back["bands"] == 2

@@ -4,10 +4,7 @@
    the page's Leaflet `map`. -#}
     <!-- Trip data: one chart in bands — driving (speed, power), battery (SoC, temperature, range), altitude -->
     <div id="trip-profile-panel" style="padding:12px 16px 16px; background:#1e293b; border-top:1px solid #334155">
-      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-1">
-        <span style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">{{ t('trip_profile') }}</span>
-        <span id="trip-profile-legend" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500"></span>
-      </div>
+      <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">{{ t('trip_profile') }}</div>
       <div id="trip-profile"></div>
     </div>
     <script>
@@ -176,7 +173,7 @@
       // Which lines show is remembered in this browser for every trip.
       mateBandChart(el, {
         labels: labels, lines: C, bands: BANDS,
-        legend: document.getElementById('trip-profile-legend'),
+        switches: true,
         storageKey: 'mate.tripChart.shown',
         hoverTitle: clockAt,
         annotations: pauseAnns,

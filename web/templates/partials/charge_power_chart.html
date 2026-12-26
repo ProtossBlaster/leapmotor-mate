@@ -13,9 +13,6 @@
   {% if facts.avg_kw %}<span>⚡ {{ facts.avg_kw|dec(1) }} kW {{ t('charge_avg_power') }}</span>{% endif %}
 </div>
 {% endif %}
-<div class="flex justify-end mb-1">
-<span id="pcl-{{ cid }}" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500"></span>
-</div>
 <div id="pc-{{ cid }}" class="-mx-1"></div>
 <script>
 (function () {
@@ -96,7 +93,7 @@
   // Which lines show is remembered in this browser for every charge.
   mateBandChart(el, {
     labels: labels, lines: C, bands: BANDS,
-    legend: document.getElementById('pcl-{{ cid }}'),
+    switches: true,
     storageKey: 'mate.chargeChart.shown',
     hoverTitle: clockAt,
   });

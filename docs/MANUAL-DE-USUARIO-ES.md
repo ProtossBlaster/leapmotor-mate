@@ -1714,7 +1714,7 @@ temperatura **desconocida** no dispara la preparación, y lo dice en el registro
   por encima de cero la entrega, por debajo vuelve a ella), **batería** (SoC y autonomía que estima
   el coche) y **altitud con la temperatura de la batería** (la de la celda más fría). Una franja
   tiene como mucho dos escalas, una a cada lado, cada una con la unidad arriba y los números en el
-  color de su línea. Cada entrada de la leyenda muestra u oculta su línea — un cuadrado vacío señala
+  color de su línea. El nombre de cada línea sobre su franja la muestra u oculta — un cuadrado vacío señala
   una línea oculta — y una franja con todas sus líneas ocultas se pliega. Todas las líneas empiezan
   visibles; la elección se recuerda en el navegador para todos los trayectos. El recuadro empieza
   con la hora del día, al segundo, y el minuto del trayecto. Mientras el coche circula, el mismo gráfico
@@ -1895,7 +1895,7 @@ El tipo se clasifica con una etiqueta:
   un viaje: **carga** (la potencia DC del coche, al lado la potencia AC del wallbox en una carga en casa
   con wallbox asignado, y cuántos minutos decía el coche que faltaban), **batería** (SoC) y
   **temperaturas** (la de la celda más fría y, si la temperatura exterior está activada en Ajustes, el
-  aire exterior donde está el coche). Cada entrada de la leyenda enciende y apaga su línea, una banda con
+  aire exterior donde está el coche). El nombre de cada línea sobre su banda la enciende y la apaga, una banda con
   todas las líneas apagadas se pliega, el navegador recuerda la elección y el cuadro al pasar el ratón
   empieza por la hora y el tiempo desde la primera lectura. La comparación AC-DC de la página Wallbox es
   este mismo gráfico. Mientras una carga está en curso, el mismo gráfico aparece en directo junto a las

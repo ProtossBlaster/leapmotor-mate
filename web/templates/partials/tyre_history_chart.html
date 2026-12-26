@@ -17,10 +17,7 @@
   </div>
 {% if chart %}
   <script type="application/json" id="tyre-history-data">{{ chart|tojson }}</script>
-  <div class="flex justify-between items-center mb-1 gap-2 flex-wrap">
-    <span class="text-[11px] text-slate-500">― {{ t('tyre_history_min') }} &nbsp; ┄ {{ t('tyre_history_max') }}</span>
-    <span id="tyre-history-legend" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500"></span>
-  </div>
+  <div class="text-[11px] text-slate-500 mb-1">― {{ t('tyre_history_min') }} &nbsp; ┄ {{ t('tyre_history_max') }}</div>
   <div id="tyre-history-chart" class="-mx-1"></div>
   <script>
   (function () {
@@ -72,7 +69,7 @@
     }
     mateBandChart(el, {
       labels: labels, lines: C, bands: BANDS,
-      legend: document.getElementById('tyre-history-legend'),
+      switches: true,
       storageKey: 'mate.tyreHistory.shown',
       decimalComma: {{ (lang != 'en')|tojson }},   // the rule of units.decimal_point, as the tyre card above
       hoverTitle: function (i) { return hoverFmt.format(at(D.days[i])); },
