@@ -26,7 +26,7 @@
   if (!el || typeof ApexCharts === 'undefined' || typeof mateBandChart === 'undefined') return;
   // htmx swaps the chart for a new one only with the page, but a chart left behind would keep its listeners.
   var holder = document.getElementById('stats-chart');
-  if (holder && holder._chart) { try { holder._chart.destroy(); } catch (e) {} holder._chart = null; }
+  if (holder && holder._drawnIn && holder._drawnIn._c) { try { holder._drawnIn._c.destroy(); } catch (e) {} }
   var D = JSON.parse(document.getElementById('stats-chart-data').textContent);
   var niceScale = mateBandChart.niceScale, extent = mateBandChart.extent, present = mateBandChart.present;
 
@@ -134,7 +134,7 @@
       return D.times[i] == null ? '' : hover.format(D.times[i]);
     },
   });
-  if (holder) holder._chart = el._c;
+  if (holder) holder._drawnIn = el;
 })();
 </script>
 {% endif %}

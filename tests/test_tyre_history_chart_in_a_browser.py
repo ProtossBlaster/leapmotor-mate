@@ -33,10 +33,12 @@ def _open(tmp_path, monkeypatch, p, days=DAYS, lang="en", rr=2.5):
     monkeypatch.setattr(main.command_client, "get_fresh_signals", lambda: None)
     browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1000, "height": 900})
-    # Counts the charts destroyed, to tell a switch of period that drops the old one from one that leaks it.
-    page.add_init_script("window.destroyed = 0; document.addEventListener('DOMContentLoaded', () => {"
-                         " const d = ApexCharts.prototype.destroy;"
-                         " ApexCharts.prototype.destroy = function () { window.destroyed++; return d.apply(this, arguments); }; });")
+    # The charts drawn and not destroyed: one that a switch of period leaves behind stays here.
+    page.add_init_script("""window.alive = new Set(); document.addEventListener('DOMContentLoaded', () => {
+        const { render, destroy } = ApexCharts.prototype;
+        ApexCharts.prototype.render = function () { window.alive.add(this); return render.apply(this, arguments); };
+        ApexCharts.prototype.destroy = function () { window.alive.delete(this); return destroy.apply(this, arguments); };
+    });""")
     page.route("**/api/car-picture*", lambda r: r.abort())        # never the cloud
     page.route("**/*", serve(client))
     page.goto("http://mate.test/vehicle")
@@ -101,16 +103,22 @@ def test_the_numbers_take_the_languages_decimal_mark(tmp_path, monkeypatch):
         browser.close()
 
 
-def test_switching_the_period_drops_the_old_chart(tmp_path, monkeypatch):
-    """htmx swaps the card for a new one: the old chart is destroyed, not left with its listeners."""
+@pytest.mark.parametrize("width", [1000, 320])
+def test_switching_the_period_drops_the_old_chart(tmp_path, monkeypatch, width):
+    """htmx swaps the card for a new one: the old chart is destroyed, not left with its listeners, also
+    when a line switched off or a narrower page has drawn it anew since the card came."""
     pw = pytest.importorskip("playwright.sync_api")
     with pw.sync_playwright() as p:
         browser, page = _open(tmp_path, monkeypatch, p)
-        before = page.evaluate("window.destroyed")
-        page.get_by_role("button", name="90 days").click()
-        page.locator("button[aria-pressed=true]", has_text="90 days").wait_for()
-        page.locator("#tyre-history-chart svg").first.wait_for()
-        assert page.evaluate("window.destroyed") == before + 1
+        page.set_viewport_size({"width": width, "height": 900})
+        page.wait_for_timeout(600)   # the library redraws half a second after a resize
+        for days in (90, 30):
+            page.locator("[data-series=fl]").click()
+            page.get_by_role("button", name=f"{days} days").click()
+            page.locator("button[aria-pressed=true]", has_text=f"{days} days").wait_for()
+            page.locator("#tyre-history-chart svg").first.wait_for()
+            page.wait_for_timeout(200)
+            assert page.evaluate("[...window.alive].map(c => c.el.isConnected)") == [True]
         browser.close()
 
 
