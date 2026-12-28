@@ -2397,6 +2397,19 @@ ist in drei Spalten unterteilt.
   **sowohl** die komprimierte Datei **als auch** ein vor dieser Änderung gesichertes `.db` an — nichts
   von dem, was Sie schon haben, hört auf zu funktionieren, und eine kleinere Datei lässt sich
   leichter aufbewahren oder dorthin synchronisieren, wo Sie sichern.
+- **Automatische Sicherung** — einmal am Tag, ab der gewählten Stunde, eine datierte Kopie der Datenbank in
+  einem Ordner Ihrer Wahl; die neuesten bleiben erhalten (standardmäßig 14). *Jetzt sichern* schreibt
+  sofort eine. Welcher Ordner:
+  - **Home-Assistant-Add-on**: einer in `/data` oder `/share`. Ein NAS fügen Sie in Home Assistant als
+    Netzwerkspeicher mit der Verwendung *Share* hinzu: Es erscheint in `/share` unter dem vergebenen Namen,
+    `/share/NAS/mate` ist also ein Ordner auf dem NAS. `/data/backup` verlässt den Rechner nur mit den
+    Sicherungen von Home Assistant, wenn sie das Add-on enthalten.
+  - **Docker**: ein Ordner auf einem eingebundenen Volume, mit seinem Pfad im Container
+    (`-v /srv/mate-backup:/backup`, dann `/backup`).
+  - **MateDesktop**: jeder Ordner des Computers, auch einer, den ein Sync-Client hochlädt.
+
+  Ein Ordner im Container wird abgelehnt: Die Sicherung wäre weg, wenn der Container neu erstellt wird, und
+  das geschieht bei jedem Update.
 - **🩺 Diagnose** — eine Momentaufnahme des Systems (Version, Modell, Zählwerte, letzte Abfrage, aktive
   Integrationen), die Möglichkeit, die **Logs anzusehen** (Poller/Web) und vor allem ein **Diagnosepaket
   herunterzuladen**, indem Sie die gewünschten Teile ankreuzen (Info, Poller-Log, Web-Log, **Rohsignale**). Das

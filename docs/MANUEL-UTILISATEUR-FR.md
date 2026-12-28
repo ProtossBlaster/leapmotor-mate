@@ -2417,6 +2417,19 @@ Elle est divisée en trois colonnes.
   restauration accepte **aussi bien** le fichier compressé **qu'un** `.db` enregistré avant ce
   changement : rien de ce que vous avez déjà ne cesse de fonctionner — et un fichier plus petit est
   plus facile à conserver ou à synchroniser là où vous sauvegardez.
+- **Sauvegarde automatique** — une fois par jour, à partir de l'heure choisie, une copie datée de la base
+  dans un dossier de votre choix ; les plus récentes sont conservées (14 par défaut). *Sauvegarder
+  maintenant* en écrit une tout de suite. Quel dossier :
+  - **Add-on Home Assistant** : un dossier dans `/data` ou `/share`. Pour un NAS, ajoutez-le à Home
+    Assistant comme stockage réseau avec l'usage *Share* : il apparaît dans `/share` sous le nom que vous
+    lui donnez, donc `/share/NAS/mate` est un dossier sur le NAS. `/data/backup` ne quitte la machine
+    qu'avec les sauvegardes de Home Assistant, si elles incluent l'add-on.
+  - **Docker** : un dossier sur un volume monté, par son chemin dans le conteneur
+    (`-v /srv/mate-backup:/backup`, puis `/backup`).
+  - **MateDesktop** : n'importe quel dossier de l'ordinateur, même envoyé par un client de synchronisation.
+
+  Un dossier à l'intérieur du conteneur est refusé : la sauvegarde disparaîtrait quand le conteneur est
+  recréé, ce que fait chaque mise à jour.
 - **🩺 Diagnostic** — une photographie du système (version, modèle, comptages, dernier relevé, intégrations
   actives), la possibilité de **voir les journaux** (poller/web) et surtout de **télécharger un paquet de
   diagnostic** en cochant les parties voulues (infos, journal poller, journal web, **signaux bruts**). Le

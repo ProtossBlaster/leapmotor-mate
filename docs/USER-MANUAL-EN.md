@@ -2238,6 +2238,18 @@ divided into three columns.
   database never has to fit in memory whole. Restore takes **both** the compressed file and a plain
   `.db` saved before this change, so nothing you already have stops working — and a smaller file is
   easier to keep or to sync wherever you back things up.
+- **Automatic backup** — once a day, from the hour you pick, a dated copy of the database in a folder of
+  your choice, the newest ones kept (14 by default). *Back up now* writes one at once. Which folder:
+  - **Home Assistant add-on**: one inside `/data` or `/share`. For a NAS, add it to Home Assistant as
+    network storage with usage *Share* (*Settings → System → Storage*): it appears in `/share` under the
+    name you give it, so `/share/NAS/mate` is a folder on it. `/data/backup` leaves the machine only with
+    Home Assistant's own backups, when they include the add-on.
+  - **Docker**: a folder on a mounted volume, by its path in the container (`-v /srv/mate-backup:/backup`
+    and then `/backup`).
+  - **MateDesktop**: any folder of the computer, one a sync client uploads included.
+
+  A folder inside the container is refused: the backup would be gone when the container is recreated,
+  which every update does.
 - **🩺 Diagnostics** — a snapshot of the system (version, model, counts, last poll, active
   integrations), the ability to **view the logs** (poller/web) and, above all, to **download a
   diagnostics bundle** by ticking the parts you want (info, poller log, web log, **raw signals**). The

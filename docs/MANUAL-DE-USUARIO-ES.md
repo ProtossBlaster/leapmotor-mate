@@ -2361,6 +2361,19 @@ dividida en tres columnas.
   acepta **tanto** el archivo comprimido **como** un `.db` guardado antes de este cambio, así que
   nada de lo que ya tienes deja de funcionar — y un archivo más pequeño es más cómodo de guardar o
   de sincronizar donde hagas las copias.
+- **Copia de seguridad automática** — una vez al día, a partir de la hora elegida, una copia fechada de la
+  base de datos en una carpeta a tu elección; se conservan las más recientes (14 por defecto). *Copiar
+  ahora* escribe una al momento. Qué carpeta:
+  - **Complemento de Home Assistant**: una dentro de `/data` o `/share`. Para un NAS, añádelo a Home
+    Assistant como almacenamiento de red con el uso *Share*: aparece en `/share` con el nombre que le des,
+    así que `/share/NAS/mate` es una carpeta del NAS. `/data/backup` solo sale de la máquina con las copias
+    de seguridad de Home Assistant, cuando incluyen el complemento.
+  - **Docker**: una carpeta en un volumen montado, con su ruta en el contenedor
+    (`-v /srv/mate-backup:/backup` y luego `/backup`).
+  - **MateDesktop**: cualquier carpeta del ordenador, también una que suba un cliente de sincronización.
+
+  Una carpeta dentro del contenedor se rechaza: la copia desaparecería al recrear el contenedor, cosa que
+  hace cada actualización.
 - **🩺 Diagnóstico** — una foto del sistema (versión, modelo, recuentos, última consulta, integraciones
   activas), la posibilidad de **ver los registros** (poller/web) y, sobre todo, de **descargar un
   paquete de diagnóstico** marcando las partes que quieras (información, registro del poller, registro

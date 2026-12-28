@@ -5234,6 +5234,17 @@ def _auto_backup_module():
     return auto_backup
 
 
+def _auto_backup_refusal(ab, t, reason: str) -> str | None:
+    """Why the folder is refused, in the page's language; None when `reason` is not a refusal. Each has its
+    own: the install is served by the web, the data folder is not, a path that is not a full one here cannot
+    be told apart from either, and a folder inside the container is gone at the next update."""
+    addon = "_addon" if auth.is_addon() else ""
+    key = {ab.REFUSED_INSTALL: "auto_backup_own_folder", ab.REFUSED_DATA: "auto_backup_data_folder",
+           ab.REFUSED_NOT_FULL: "auto_backup_full_path" + addon,
+           ab.REFUSED_NOT_KEPT: "auto_backup_not_kept" + addon}.get(reason)
+    return t(key) if key else None
+
+
 def _auto_backup_status_html(t) -> str:
     """The last attempt and what is in the folder — the card's status line."""
     from html import escape as _esc
@@ -5248,7 +5259,7 @@ def _auto_backup_status_html(t) -> str:
                          f"{_esc(last.get('file', ''))} · {last.get('size_kb', 0)} kB</div>")
         else:
             parts.append(f"<div class='text-red-400'>⚠️ {t('auto_backup_last_failed')}: {when} · "
-                         f"{_esc(last.get('error', ''))}</div>")
+                         f"{_auto_backup_refusal(ab, t, last.get('error', '')) or _esc(last.get('error', ''))}</div>")
     else:
         parts.append(f"<div class='text-slate-500'>{t('auto_backup_never')}</div>")
     if cfg["dir"]:
@@ -5274,12 +5285,7 @@ async def save_auto_backup(request: Request):
     ab = _auto_backup_module()
     refused = ab.refused_folder(folder, db_reader.DB_PATH) if folder else ""
     if refused:
-        # each refusal has its own reason: the install is served by the web, the data folder is not,
-        # and a path that is not a full one here cannot be told apart from either
-        key = {ab.REFUSED_INSTALL: "auto_backup_own_folder",
-               getattr(ab, "REFUSED_NOT_FULL", None): "auto_backup_full_path_addon" if auth.is_addon()
-               else "auto_backup_full_path"}.get(refused, "auto_backup_data_folder")
-        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t(key)}</span>")
+        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {_auto_backup_refusal(ab, t, refused)}</span>")
     db_reader.set_setting("auto_backup_enabled", "1" if enabled else "0")
     db_reader.set_setting("auto_backup_dir", folder)
     db_reader.set_setting("auto_backup_hour", str(ab._int(form.get("auto_backup_hour"), ab.DEFAULT_HOUR, 0, 23)))

@@ -26,6 +26,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import shutil
 import sqlite3
 import time
@@ -58,6 +59,27 @@ REFUSED_NO_FOLDER = "no folder set"
 REFUSED_INSTALL = "the folder is inside Mate's own installation"
 REFUSED_DATA = "the folder is Mate's own data folder; use a folder inside it or elsewhere"
 REFUSED_NOT_FULL = "the folder is not a full path on the machine Mate runs on"
+REFUSED_NOT_KEPT = "the folder is inside the container and is gone when the container is recreated"
+
+
+def _mount_points(table: str = "/proc/self/mountinfo") -> list[str]:
+    """What is mounted, as the kernel lists it: the fifth field, a space in a name written \\040."""
+    with open(table, encoding="utf-8", errors="surrogateescape") as f:
+        return [re.sub(r"\\([0-7]{3})", lambda m: chr(int(m[1], 8)), line.split()[4]) for line in f]
+
+
+def _goes_with_the_container(target: str) -> bool:
+    """Whether a folder is on the container's own disk: nothing mounted into the container holds it.
+    The backup would be written, reported as done and thrown away at the next update (@ikorpershoek:
+    /share in an add-on that did not mount it). The image sets MATE_CONTAINER; anywhere else a folder
+    stays where it is."""
+    if os.environ.get("MATE_CONTAINER") != "1":
+        return False
+    try:
+        mounted = _mount_points()
+    except (OSError, IndexError):      # not readable here: never a reason to refuse a backup
+        return False
+    return not any(point != "/" and _inside(target, point) for point in mounted)
 
 
 def refused_folder(folder: str, db_path: str | None = None) -> str:
@@ -68,8 +90,8 @@ def refused_folder(folder: str, db_path: str | None = None) -> str:
     with "copy secret.key", the key would be a download away. A code update can also replace the
     install. The data folder itself is refused too: the copied key would overwrite the live
     `secret.key` with itself and the backups would sit beside the database they are meant to
-    survive. A folder *inside* the data folder is allowed: in the Home Assistant add-on that is the
-    only place that outlives the container."""
+    survive. A folder *inside* the data folder is allowed: the add-on's own backups in Home Assistant
+    take it along. In a container, a folder that nothing mounted holds is refused as well."""
     if not folder:
         return REFUSED_NO_FOLDER
     # A path that is not absolute here would be resolved against Mate's working folder — inside
@@ -86,6 +108,8 @@ def refused_folder(folder: str, db_path: str | None = None) -> str:
     data_dir = os.path.dirname(os.path.abspath(db_path or os.environ.get("DB_PATH", "leapmotor_mate.db")))
     if target == _real(data_dir):
         return REFUSED_DATA
+    if _goes_with_the_container(target):
+        return REFUSED_NOT_KEPT
     return ""
 
 

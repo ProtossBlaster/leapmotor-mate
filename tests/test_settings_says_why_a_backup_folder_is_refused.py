@@ -106,3 +106,78 @@ def test_every_language_explains_a_full_path(lang):
     everywhere, addon = t("auto_backup_full_path"), t("auto_backup_full_path_addon")
     assert "Windows" in everywhere and "Docker" in everywhere and "Home Assistant" not in everywhere
     assert "/data/backup" in addon and "Home Assistant" in addon
+
+
+# @ikorpershoek (on #555): the add-on mounted only /data, took /share/Leapmotor, reported the backup as
+# done and left it inside the container, where the next update throws it away. In a container a folder
+# has to be on something mounted into it.
+
+@pytest.fixture
+def container(monkeypatch):
+    import auto_backup
+    monkeypatch.setenv("MATE_CONTAINER", "1")
+    monkeypatch.setattr(auto_backup, "_mount_points", lambda: ["/", "/proc", "/data", "/share"])
+    return auto_backup
+
+
+@pytest.mark.skipif(os.name == "nt", reason="paths of a Linux container")
+@pytest.mark.parametrize("folder, kept", [("/data/backup", True), ("/share/Leapmotor", True), ("/share", True),
+                                          ("/shared/mate", False), ("/backup", False), ("/media/mate", False),
+                                          ("/share/../backup", False)])
+def test_a_folder_that_goes_with_the_container_is_refused(container, folder, kept):
+    assert container.refused_folder(folder, "/data/mate.db") == ("" if kept else container.REFUSED_NOT_KEPT)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="paths of a Linux container")
+def test_out_of_a_container_every_folder_is_kept(container, monkeypatch):
+    monkeypatch.delenv("MATE_CONTAINER")
+    assert container.refused_folder("/backup", "/data/mate.db") == ""
+
+
+def test_the_image_says_it_is_a_container():
+    with open(os.path.join(main._auto_backup_module()._INSTALL_DIR, "Dockerfile"), encoding="utf-8") as f:
+        assert "\nENV MATE_CONTAINER=1\n" in f.read()
+
+
+def test_the_mounts_are_read_as_the_kernel_writes_them(tmp_path):
+    """By the list, not by comparing disks: where Docker keeps its containers in plain folders (the vfs
+    driver) a mounted folder and the container's own are on one disk."""
+    import auto_backup
+    table = tmp_path / "mountinfo"
+    table.write_text("1 0 0:50 / / rw,relatime - overlay overlay rw\n"
+                     "2 1 8:1 /srv/a /data rw - ext4 /dev/sda1 rw\n"
+                     "3 1 0:61 / /share/My\\040NAS rw shared:7 - cifs //nas/mate rw\n")
+    assert auto_backup._mount_points(str(table)) == ["/", "/data", "/share/My NAS"]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="paths of a Linux container")
+@pytest.mark.parametrize("addon", [False, True])
+def test_settings_does_not_save_a_folder_that_goes_with_the_container(client, container, monkeypatch, addon):
+    monkeypatch.setattr(main.auth, "is_addon", lambda: addon)
+    t = i18n.get_t(db_reader.get_language())
+    html = _save(client, "/backup")
+    assert t("auto_backup_not_kept_addon" if addon else "auto_backup_not_kept") in html
+    assert db_reader.get_setting("auto_backup_dir", "") == ""
+
+
+@pytest.mark.skipif(os.name == "nt", reason="paths of a Linux container")
+def test_a_folder_saved_before_is_refused_at_the_next_run_and_the_card_says_why(client, container, tmp_path):
+    """5.13.0 and 5.14.0 saved it. The run writes nothing, and the card gives the reason in the page's language."""
+    lost = tmp_path / "container" / "backup"
+    db_reader.set_setting("language", "it")
+    db_reader.set_setting("auto_backup_dir", str(lost))
+    try:
+        html = client.post("/api/auto-backup/run").text
+    finally:
+        db_reader.set_setting("language", "en")      # the language is remembered for the whole process
+    assert i18n.get_t("it")("auto_backup_not_kept") in html and "✓" not in html
+    assert not lost.exists()
+
+
+@pytest.mark.parametrize("lang", ["en", "it", "fr", "de", "pl", "pt-PT", "nl", "es", "cs", "hr"])
+def test_every_language_names_both_folders_of_the_add_on(lang):
+    t = i18n.get_t(lang)
+    for key in ("auto_backup_dir_hint_addon", "auto_backup_full_path_addon", "auto_backup_not_kept_addon"):
+        assert "/data" in t(key) and "/share" in t(key), key
+        assert "<" not in t(key), key            # Settings puts these in the page as they are
+    assert "/backup" in t("auto_backup_not_kept") and "/share" not in t("auto_backup_not_kept")

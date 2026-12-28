@@ -2344,6 +2344,19 @@ volta. È divisa in tre colonne.
   database grande deve stare tutto in memoria. Il ripristino accetta **sia** il file compresso **sia**
   un `.db` salvato prima di questa modifica, quindi niente di quello che hai già smette di
   funzionare — e un file più piccolo è più comodo da tenere o da sincronizzare dove fai i backup.
+- **Backup automatico** — una volta al giorno, dall'ora scelta, una copia datata del database in una
+  cartella a tua scelta; restano le più recenti (14 di base). *Backup ora* ne scrive una subito. Quale
+  cartella:
+  - **Add-on di Home Assistant**: una dentro `/data` o `/share`. Per un NAS, aggiungilo a Home Assistant
+    come archiviazione di rete con utilizzo *Share*: compare in `/share` con il nome che gli dai, quindi
+    `/share/NAS/mate` è una cartella sul NAS. `/data/backup` esce dalla macchina solo con i backup di
+    Home Assistant, quando comprendono l'add-on.
+  - **Docker**: una cartella su un volume montato, con il suo percorso nel container
+    (`-v /srv/mate-backup:/backup` e poi `/backup`).
+  - **MateDesktop**: qualunque cartella del computer, anche una caricata da un client di sincronizzazione.
+
+  Una cartella dentro il container viene rifiutata: il backup sparirebbe quando il container viene
+  ricreato, cosa che succede a ogni aggiornamento.
 - **🩺 Diagnostica** — una fotografia del sistema (versione, modello, conteggi, ultimo poll,
   integrazioni attive), la possibilità di **vedere i log** (poller/web) e soprattutto di **scaricare
   un pacchetto diagnostico** spuntando le parti volute (info, log poller, log web, **segnali grezzi**).
