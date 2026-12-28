@@ -7058,8 +7058,9 @@ async def prepare_car_schedules_api(request: Request):
     """Render the current one-touch prepare-car schedule list (cmd 361, read-only)."""
     import asyncio
     entries = await asyncio.get_event_loop().run_in_executor(None, command_client.get_prepare_car_schedule)
-    return templates.TemplateResponse(request, "partials/prepare_car_list.html",
-                                      _ctx(entries=entries or []))
+    return templates.TemplateResponse(request, "partials/prepare_car_list.html", _ctx(
+        unreadable=entries is None,
+        entries=[command_client.items_switched_on(e) for e in entries or []]))
 
 
 @app.post("/api/prepare-car/schedule", response_class=HTMLResponse)
@@ -7080,7 +7081,9 @@ async def save_prepare_car_schedule_api(request: Request):
         return HTMLResponse(f'<span style="color:#ef4444">✗ {t("prep_pick_one")}</span>', status_code=400)
 
     def _save():
-        cur = command_client.get_prepare_car_schedule() or []
+        cur = command_client.get_prepare_car_schedule()
+        if cur is None:      # not read is not empty: this write replaces the whole list on the car
+            return False, t("prep_unreadable")
         entry = command_client.build_prepare_entry(
             bundle=bundle, start_hhmm=start, day_positions=days, set_id=set_id)
         others = []
@@ -7090,7 +7093,7 @@ async def save_prepare_car_schedule_api(request: Request):
             e = dict(e)
             e.setdefault("update_time", str(int(_t.time() * 1000)))  # keep preserved entries writable
             others.append(e)
-        return command_client.set_prepare_car_schedule(others + [entry])
+        return command_client.set_prepare_car_schedule(others, entry)
 
     ok, msg = await asyncio.get_event_loop().run_in_executor(None, _save)
     if ok:
@@ -7108,7 +7111,9 @@ async def delete_prepare_car_schedule_api(request: Request):
     set_id = (form.get("set_id") or "").strip()
 
     def _del():
-        cur = command_client.get_prepare_car_schedule() or []
+        cur = command_client.get_prepare_car_schedule()
+        if cur is None:      # not read is not empty: this write replaces the whole list on the car
+            return False, t("prep_unreadable")
         remaining = []
         for e in cur:
             if e.get("set_id") == set_id:

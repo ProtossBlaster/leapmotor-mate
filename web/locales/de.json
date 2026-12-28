@@ -927,6 +927,7 @@
     "prep_time": "Uhrzeit",
     "prep_once": "Einmalig",
     "prep_no_sched": "Keine geplanten Vorbereitungen.",
+    "prep_unreadable": "Die geplanten Vorbereitungen konnten nicht aus der Leapmotor-Cloud gelesen werden. Bitte erneut versuchen.",
     "prep_del_confirm": "Diese geplante Vorbereitung löschen?",
     "prep_pick_one": "Mindestens eine Option auswählen.",
     "prep_sent": "Gesendet",

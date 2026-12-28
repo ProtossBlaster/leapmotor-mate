@@ -1,5 +1,7 @@
 {% import 'partials/_icons.html' as ico %}
-{% if not entries %}
+{% if unreadable %}
+  <div class="text-sm text-amber-300 py-2">{{ t('prep_unreadable') }}</div>
+{% elif not entries %}
   <div class="text-sm text-slate-500 py-2">{{ t('prep_no_sched') }}</div>
 {% else %}
 {% set _dl = {0: t('dow_sun'), 1: t('dow_mon'), 2: t('dow_tue'), 3: t('dow_wed'), 4: t('dow_thu'), 5: t('dow_fri'), 6: t('dow_sat')} %}

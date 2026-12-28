@@ -94,9 +94,10 @@ RESULT_PATH = CONTROL_PATH + '/query'
 # How far a reading may be dated after this computer's clock and still count as current (D#437).
 CLOCK_BEHIND_CAR_MARGIN = timedelta(seconds=60)
 CONFIRMED_BY_THE_CAR = frozenset({'180', '190'})
-# Left out of the command log, which a diagnostics bundle publishes: a destination is a place, and
-# set_id names the phone that wrote a climate schedule.
-_UNLOGGED = frozenset({'address', 'addressname', 'latitude', 'longitude', 'set_id'})
+# Left out of the command log, which a diagnostics bundle publishes: a destination is a place, set_id
+# names the phone that wrote a schedule, and `name`, `desc` and `addresskey` are what its owner typed.
+_UNLOGGED = frozenset({'address', 'addressname', 'addresskey', 'latitude', 'longitude', 'set_id',
+                       'name', 'desc'})
 VERIFY_PATH = '/carownerservice/oversea/vehicle/v1/operPwd/verify'
 COMMAND_ABILITIES = {cmd:rule[1] for cmd,rule in COMMAND_RULES.items()}
 # Where the old library read a car's status, its model in the path (B10 and B11 read as c10). It still
@@ -728,7 +729,12 @@ class NewAPIClient(MateClientCompatibility):
         current['chargesoc']=charge_limit_percent
         return self._remote_control_raw(vin=vin,cmd_id='190',cmd_content=json.dumps(current),action_label='set_charge_limit')
 
-    def _remote_control_raw(self,*,vin,cmd_id,cmd_content,action_label,vehicle=None):
+    def _remote_control_raw(self,*,vin,cmd_id,cmd_content,action_label,vehicle=None,received=()):
+        """Check one command against its contract and send it once. `received` is for a schedule, which
+        replaces the car's whole list: the entries already on it, as the cloud gave them. They go back
+        unread. The contract holds the form the iPhone app writes; the Android one adds `isHeat` to the
+        seats and leaves an item switched off in place, and an entry of its own refused every save (#556).
+        → tests/test_a_preparation_the_app_wrote_goes_back_as_it_came.py"""
         with self._mutex:
             self.last_new_command_receipt=None
             cmd_id=str(cmd_id)
@@ -743,6 +749,7 @@ class NewAPIClient(MateClientCompatibility):
             state=prepare(cmd_id,json.loads(cmd_content,object_pairs_hook=_unique_object,
                                            parse_constant=_invalid_constant),vehicle,
                           timezone_name=os.environ.get('TZ'))
+            if received:state=dict(state,controls=[*received,*state['controls']])
             data=self._get_vehicle_raw_status(vehicle)['data']
             signals=data.get('signal')
             if signals is None:

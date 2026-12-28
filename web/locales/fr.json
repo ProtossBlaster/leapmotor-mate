@@ -927,6 +927,7 @@
     "prep_time": "Heure",
     "prep_once": "Une fois",
     "prep_no_sched": "Aucune préparation programmée.",
+    "prep_unreadable": "Impossible de lire les préparations programmées sur le cloud Leapmotor. Réessayez.",
     "prep_del_confirm": "Supprimer cette préparation programmée ?",
     "prep_pick_one": "Sélectionnez au moins une option.",
     "prep_sent": "Envoyé",

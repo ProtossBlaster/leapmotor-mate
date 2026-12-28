@@ -560,7 +560,8 @@ class LeapmotorSession:
              "days": [int]  # 0=Sun..6=Sat ([]=once),
              "datacontent": {"air_condition": {...climate vocab...}, "seat_setting": {...},
                              "steeringWheelHeatCtrl": {...}, "rearMirrorHeating": {...}, "syn_path": {...}}}
-        Only the ENABLED dimensions are present in datacontent."""
+        The iPhone app writes only the ENABLED dimensions in datacontent; the Android one leaves a
+        dimension switched off in place with `enable: false` (#556) — see `items_switched_on`."""
         with self._lock:
             for attempt in range(2):
                 try:
@@ -1194,6 +1195,14 @@ def get_prepare_car_schedule() -> list | None:
     return _session.get_prepare_car_schedule()
 
 
+def items_switched_on(entry: dict) -> dict:
+    """A schedule entry with only the items that are on, for the page: the Android app leaves one
+    switched off in `datacontent` with `enable: false`, where the iPhone one leaves it out (#556)."""
+    return dict(entry, datacontent={
+        name: item for name, item in (entry.get("datacontent") or {}).items()
+        if not (isinstance(item, dict) and item.get("enable") is False)})
+
+
 def _drop_past_oneshots(controls: list) -> list:
     """Drop spent one-shot entries before a full-state cmd-361 write, so one of them can't
     -2-reject the whole batch (#116).
@@ -1225,16 +1234,18 @@ def _drop_past_oneshots(controls: list) -> list:
     return out
 
 
-def set_prepare_car_schedule(controls: list) -> tuple:
-    """Write the FULL prepare-car schedule list (cmd 361, full-state replacement — pass every entry
-    you want to keep; [] cancels all). The lib has no setter for 361, so we drive the proven lower-level
-    PIN/signing path directly with cmd_id=361 and the same {"controls":[...]} envelope as the climate
-    schedule (verified gateway-recognised; PrepareCarT01). Spent one-shot entries are dropped first so
-    one already-fired 'once' appointment can't -2-reject the whole batch (#116)."""
-    controls = _drop_past_oneshots(controls)
-    body = json.dumps({"controls": controls}, separators=(",", ":"))
+def set_prepare_car_schedule(kept: list, written: dict | None = None) -> tuple:
+    """Write the FULL prepare-car schedule list (cmd 361, full-state replacement): `kept`, the entries
+    read from the car that stay on it, and `written`, the one Mate built; neither cancels all. The kept
+    ones go back as they came, whichever app wrote them (#556); only `written` is checked. The lib has no
+    setter for 361, so we drive the proven lower-level PIN/signing path directly with cmd_id=361 and the
+    same {"controls":[...]} envelope as the climate schedule (verified gateway-recognised;
+    PrepareCarT01). Spent one-shot entries are dropped first so one already-fired 'once' appointment
+    can't -2-reject the whole batch (#116)."""
+    kept = _drop_past_oneshots(kept)
+    body = json.dumps({"controls": [written] if written else []}, separators=(",", ":"))
     return _session.execute(lambda api, vin: api._remote_control_raw(
-        vin=vin, cmd_id="361", cmd_content=body, action_label="prepare_car_alarm"))
+        vin=vin, cmd_id="361", cmd_content=body, action_label="prepare_car_alarm", received=kept))
 
 
 def cancel_prepare_car_schedule() -> tuple:

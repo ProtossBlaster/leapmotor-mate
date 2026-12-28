@@ -927,6 +927,7 @@
     "prep_time": "Čas",
     "prep_once": "Jednou",
     "prep_no_sched": "Žádné naplánované přípravy.",
+    "prep_unreadable": "Naplánované přípravy se nepodařilo načíst z cloudu Leapmotor. Zkuste to znovu.",
     "prep_del_confirm": "Smazat tuto naplánovanou přípravu?",
     "prep_pick_one": "Vyberte alespoň jednu možnost.",
     "prep_sent": "Odesláno",

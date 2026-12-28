@@ -927,6 +927,7 @@
     "prep_time": "Tijd",
     "prep_once": "Eenmalig",
     "prep_no_sched": "Geen geplande voorbereidingen.",
+    "prep_unreadable": "De geplande voorbereidingen konden niet uit de Leapmotor-cloud worden gelezen. Probeer het opnieuw.",
     "prep_del_confirm": "Deze geplande voorbereiding verwijderen?",
     "prep_pick_one": "Kies minstens één optie.",
     "prep_sent": "Verstuurd",
