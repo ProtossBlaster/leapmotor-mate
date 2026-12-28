@@ -11,6 +11,7 @@ from datetime import timedelta
 import pytest
 from events_fixture import Car, serve, web
 from test_a_charge_opened_from_a_trip_leads_back_to_it import NOW, _trip
+from web_in_a_browser import COUNT_CALENDAR_SWAPS, calendar_drawn, wired
 
 INGRESS = "/api/hassio_ingress/tok"
 
@@ -45,6 +46,7 @@ def _browse(tmp_path, monkeypatch, check, route=lambda handle: handle):
         page = browser.new_page(viewport={"width": 390, "height": 844})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script(COUNT_CALENDAR_SWAPS)
         page.route("**/*", route(serve(client, INGRESS)))
         check(page, ids)
         assert errors == []
@@ -93,6 +95,7 @@ def test_the_row_comes_into_view_once_the_results_load(tmp_path, monkeypatch):
 def test_back_from_a_result_keeps_the_month_the_search_was_made_on(tmp_path, monkeypatch):
     def check(page, ids):
         page.goto(f"http://mate.test{INGRESS}/trips")
+        calendar_drawn(page)
         page.locator("#trips-calendar-month button", has_text="◀").click()        # no new page drawn
         page.wait_for_url(lambda url: "month=" in url)
         month = page.locator("[data-cal-month]").get_attribute("data-cal-month")
@@ -100,6 +103,7 @@ def test_back_from_a_result_keeps_the_month_the_search_was_made_on(tmp_path, mon
         page.locator(f'#trips-calendar-month-wrap a[data-trip-id="{ids[11]}"]').click()
         page.get_by_text("← Trips").click()
         page.wait_for_url(lambda url: "q=dentist" in url)
+        calendar_drawn(page)
         page.locator("#trips-calendar-month-wrap button", has_text="Back to calendar").click()
         page.wait_for_function(f"document.querySelector('[data-cal-month]')?.dataset.calMonth === {month!r}")
     _browse(tmp_path, monkeypatch, check)
@@ -129,7 +133,7 @@ def test_the_address_keeps_the_search_the_results_show(tmp_path, monkeypatch):
         page.locator("#trips-search-q").press_sequentially("missing")
         page.wait_for_timeout(600)          # past the search's delay: the next search waits for the answer
         handlers[0](held[0])
-        page.locator("#trips-calendar-month-wrap a[data-trip-id]").first.wait_for()
+        wired(page.locator("#trips-calendar-month-wrap a[data-trip-id]").first)     # the address follows the results
         page.wait_for_load_state("networkidle")
         assert "q=dentist" in page.url
     _browse(tmp_path, monkeypatch, check, slow_then_failing)
@@ -140,6 +144,7 @@ def test_the_calendar_takes_the_search_out_of_the_address(tmp_path, monkeypatch)
         page.goto(f"http://mate.test{INGRESS}/trips?q=dentist&km_min=1&eff_max=99&duration_max=999")
         assert page.input_value("#trips-search-q") == "dentist" and page.input_value("[name=km_min]") == "1"
         assert page.locator("#trips-adv-filters").is_visible()
+        calendar_drawn(page)
         page.locator("#trips-calendar-month-wrap button", has_text="Back to calendar").click()
         page.wait_for_url(lambda url: all(k not in url for k in ("q=", "km_min", "eff_max", "duration_max")))
         assert page.input_value("#trips-search-q") == "" and page.input_value("[name=km_min]") == ""

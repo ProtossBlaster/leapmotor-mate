@@ -20,7 +20,7 @@ pytest.importorskip("fastapi", reason="web/main.py needs fastapi (absent in the 
 pytest.importorskip("uvicorn", reason="the page has to be SERVED, not rendered in-process")
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs playwright + `playwright install chromium`")
 
-from web_in_a_browser import COUNT_CALENDAR_SWAPS, chromium, seed_database, served
+from web_in_a_browser import COUNT_CALENDAR_SWAPS, chromium, redrawn, seed_database, served, wired
 
 _CHARGE = ("INSERT INTO charges (id, vehicle_id, started_at, ended_at, start_soc, end_soc, energy_added_kwh, cost,"
            " duration_min, max_power_kw, latitude, longitude, location_type, location_name, location_url, note)"
@@ -167,8 +167,8 @@ def test_a_split_and_a_merge_leave_the_charges_row_open(browser, mate):
     page.locator("#charge-card-7").wait_for()
     page.wait_for_function("() => document.getElementById('charge-card-6').open")
     page.locator("#charge-card-7").evaluate("d => { d.open = true; }")
-    page.locator("#charge-card-7 button[hx-get*='merge-preview']").click()
-    page.locator("#charge-merge-modal button[hx-post*='charges/merge']").click()
+    wired(page.locator("#charge-card-7 button[hx-get*='merge-preview']")).click()
+    wired(page.locator("#charge-merge-modal button[hx-post*='charges/merge']")).click()
     page.locator("#charge-card-7").wait_for(state="detached")
     page.wait_for_function("() => document.getElementById('charge-card-6').open")
     assert page.locator('#charge-card-6 button[hx-post*="unmerge?parent=6"]').is_visible()
@@ -180,9 +180,13 @@ def test_a_click_on_the_row_opens_it_and_asks_for_the_chart_once_wherever_its_bo
     page = _open(browser, mate, highlight=2, height=360)
     asked = lambda: [u for u in page.charts if u.endswith("/api/charge/1/power-chart")]
     assert not _is_open(page, 1) and asked() == []
-    page.locator("#charge-card-1 > summary").click()
+    held = []                                             # its answer scrolls the row into view: after the measure
+    page.route("**/api/charge/1/power-chart", lambda route: held.append(route))
+    with page.expect_request("**/api/charge/1/power-chart"):
+        page.locator("#charge-card-1 > summary").click()
     assert _is_open(page, 1)
     assert page.locator("#pchart-1").evaluate("e => e.getBoundingClientRect().top > innerHeight"), "the chart's place is on screen; the case is moot"
+    held[0].continue_()
     page.wait_for_function("() => document.querySelector('#pchart-1').innerText.trim() !== '…'")
     assert len(asked()) == 1
     page.locator("#charge-card-1 > summary").click()
@@ -215,11 +219,13 @@ def test_a_row_opened_at_the_screens_bottom_edge_comes_into_view(browser, mate, 
     row = _at_the_bottom_edge(page, 1)
     row.click(position={"x": 6, "y": row.bounding_box()["height"] - 6})   # its padding, clear of the bars at the top
     page.wait_for_function("() => document.querySelector('#pchart-1').innerText.trim() !== '…'")
+    wired(page.locator("#pchart-1 > *").first)                            # the row is scrolled to after that
     page.wait_for_function("""cid => new Promise(r => { const c = document.getElementById('charge-card-' + cid);
       const y = c.getBoundingClientRect().top; setTimeout(() => r(c.getBoundingClientRect().top === y), 300); })""", arg=1)
     place = page.evaluate(_IN_VIEW, 1)
     if width == 1280:
-        assert place["top"] > 0 and -2 <= place["below"] <= 0, place   # no further than its bottom edge needs
+        # No further than its bottom edge needs. A row ends on a fraction of a pixel and the page scrolls by whole ones.
+        assert place["top"] > 0 and -2 <= place["below"] <= 1, place
     else:
         assert place["top"] == 0, place
 
@@ -267,7 +273,7 @@ def test_the_editors_in_the_row_keep_their_own_click(browser, mate, charge_1_kep
     page.locator("#loc-1 [data-place-lookup-said]").wait_for()
     assert not _is_open(page, 1)
 
-    page.locator("#loc-1 button", has_text="✏️").click()
+    wired(page.locator("#loc-1 button", has_text="✏️")).click()
     assert page.locator("#loc-manual-1").is_visible() and not _is_open(page, 1)
     page.locator("#loc-manual-1 input").press_sequentially("Colonnina Lingotto")   # key by key: a released Space
     assert not _is_open(page, 1)                                                     # is a summary's own key
@@ -275,13 +281,13 @@ def test_the_editors_in_the_row_keep_their_own_click(browser, mate, charge_1_kep
     page.wait_for_function("() => document.querySelector('#loc-1').innerText.includes('Colonnina Lingotto')")
     assert not _is_open(page, 1)
 
-    page.locator("#place-1 button").click()                                   # the place picker, a <select> in the row
-    page.locator("#place-1 select").select_option("1")
+    wired(page.locator("#place-1 button")).click()                            # the place picker, a <select> in the row
+    wired(page.locator("#place-1 select")).select_option("1")
     page.locator("#place-1 button[type=submit]").click()
     page.locator("#place-1 select").wait_for(state="detached")
     assert "Office ·" in page.locator("#place-1").inner_text() and not _is_open(page, 1)
 
-    page.locator("#cm-1 > button").click()                                    # the price's ✎ box and its words
+    wired(page.locator("#cm-1 > button")).click()                             # the price's ✎ box and its words
     page.locator("#cm-form-1 > div").click()
     assert page.locator("#cm-form-1").is_visible() and not _is_open(page, 1)
     page.locator("#cm-form-1 button", has_text="Cancel").click()
@@ -289,8 +295,8 @@ def test_the_editors_in_the_row_keep_their_own_click(browser, mate, charge_1_kep
     assert page.locator("#ct-menu-1").is_visible() and not _is_open(page, 1)
     page.locator('#ct-menu-1 form[hx-post$="/cost"] span').click()            # the menu's ✎ Manual, plain text
     assert page.locator("#ct-menu-1").is_visible() and not _is_open(page, 1)
-    page.locator('#ct-menu-1 form[hx-post$="/type"] input[value="HOME"] + button').click()
-    page.locator("#charge-type-1 form[hx-post$='/free']").wait_for()         # a home charge offers 🆓
+    # The place made it a home charge already, 🆓 included: the badge drawn again, not the one before, takes the click.
+    redrawn(page, "#charge-type-1", page.locator('#ct-menu-1 form[hx-post$="/type"] input[value="HOME"] + button').click)
     assert "Home" in page.locator('#charge-type-1 > div > button[onclick*="ct-menu-1"]').inner_text() and not _is_open(page, 1)
 
     page.locator("#charge-type-1 form[hx-post$='/free'] button").click()

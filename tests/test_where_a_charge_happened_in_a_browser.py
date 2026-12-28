@@ -14,7 +14,7 @@ pytest.importorskip("uvicorn", reason="the page has to be SERVED, not rendered i
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs playwright + `playwright install chromium`")
 
 import geohash
-from web_in_a_browser import COUNT_CALENDAR_SWAPS, chromium, seed_database, served
+from web_in_a_browser import COUNT_CALENDAR_SWAPS, chromium, seed_database, served, wired
 
 WORK, SHOP, FAR, NOWHERE = (45.08, 7.69), (45.09, 7.70), (45.10, 7.71), (45.11, 7.72)
 _CHARGE = ("INSERT INTO charges (id, vehicle_id, started_at, ended_at, start_soc, end_soc, energy_added_kwh,"
@@ -62,8 +62,8 @@ def _credit_shown(page):
 
 
 def _assign_office(page, cid):
-    page.locator(f"#place-{cid} button").click()
-    page.locator(f"#place-{cid} select").select_option("1")
+    wired(page.locator(f"#place-{cid} button")).click()
+    wired(page.locator(f"#place-{cid} select")).select_option("1")
     page.locator(f"#place-{cid} button[type=submit]").click()
     page.locator(f"#place-{cid} select").wait_for(state="detached")       # the picker gave way to the line
     assert "Office ·" in page.locator(f"#place-{cid}").inner_text()

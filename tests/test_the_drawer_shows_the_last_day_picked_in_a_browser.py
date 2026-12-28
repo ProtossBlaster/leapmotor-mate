@@ -11,7 +11,7 @@ pytest.importorskip("fastapi", reason="web/main.py needs fastapi (absent in the 
 pytest.importorskip("uvicorn", reason="the page has to be SERVED, not rendered in-process")
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs playwright + `playwright install chromium`")
 
-from web_in_a_browser import CHARGE_SQL, TRIP_SQL, chromium, seed_database, served
+from web_in_a_browser import CHARGE_SQL, TRIP_SQL, chromium, seed_database, served, wired
 
 _MONTH = datetime.now(timezone.utc).date().replace(day=1)
 # The first day's answer is held back, as a slow add-on would hold it.
@@ -82,7 +82,7 @@ def test_a_slow_merge_view_does_not_replace_the_day_picked_after_it(mate):
         page.locator('.cal-day[hx-get$="&day=3"]').click()
         page.wait_for_selector('#trips-day-drawer button[hx-get*="merge=1"]')
         held = _held(page, lambda url: "merge=1" in url)
-        page.locator('#trips-day-drawer button[hx-get*="merge=1"]').click()        # 🔗, held back
+        wired(page.locator('#trips-day-drawer button[hx-get*="merge=1"]')).click()        # 🔗, held back
         page.wait_for_timeout(200)
         page.locator('.cal-day[hx-get$="&day=5"]').click()
         page.wait_for_timeout(500)

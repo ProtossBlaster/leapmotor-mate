@@ -15,6 +15,7 @@ import sqlite3
 import db as poller_db
 import db_reader
 import pytest
+from web_in_a_browser import wired
 
 STAMP_START, STAMP_END = "2026-11-27T17:04:00+00:00", "2026-11-27T17:49:00+00:00"   # 18:04 Rome
 
@@ -104,7 +105,7 @@ def test_in_the_page_picking_dc_shows_the_pencil_without_leaving_the_day(cli, tm
         page.goto("http://mate.test/charges?highlight=1")
         page.wait_for_selector("#typed-kwh-1", state="attached")
         assert page.locator("#gk-1").count() == 0
-        page.locator("#ct-menu-1 form:has(input[value=FAST]) button").evaluate("b => b.click()")
+        wired(page.locator("#ct-menu-1 form:has(input[value=FAST]) button")).evaluate("b => b.click()")
         page.wait_for_selector("#gk-1", state="attached", timeout=5000)
         assert page.locator("#typed-kwh-1").count() == 1 and page.locator("#cost-1").count() == 1
         assert errors == []

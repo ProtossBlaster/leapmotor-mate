@@ -52,6 +52,34 @@ def swapped(page, act):
     page.wait_for_function(f"window.settled >= {n + 1}")
 
 
+def calendar_drawn(page):
+    """Waits for the calendar block to have drawn itself again, as it does on load: what is clicked before that is
+    replaced. For a page with COUNT_CALENDAR_SWAPS."""
+    page.wait_for_function("window.settled >= 1")
+
+
+def wired(locator):
+    """`locator`, once htmx has wired it. What htmx puts in the page shows some 20 ms before its buttons and forms
+    work, and carries the class htmx-added until then: a click in between is lost, or is the form's own submit, which
+    leaves the page. A person never clicks that fast; a test does, on a slow machine."""
+    for _ in range(1000):
+        locator.wait_for(state="attached")
+        if not locator.evaluate("e => !!e.closest('.htmx-added')"):
+            return locator
+        locator.page.wait_for_timeout(20)
+    raise AssertionError(f"htmx never wired {locator}")
+
+
+def redrawn(page, spot, act):
+    """Does `act` and waits until htmx has put its answer in `spot`, a CSS selector, and wired it. For an answer that
+    looks like what it replaces: waiting for what is there already waits for nothing."""
+    page.evaluate("""spot => { window.redrawn = false; document.body.addEventListener('htmx:afterSettle', function seen(e) {
+        if (!e.target.closest(spot)) return;
+        window.redrawn = true; document.body.removeEventListener('htmx:afterSettle', seen); }); }""", spot)
+    act()
+    page.wait_for_function("() => window.redrawn")
+
+
 def ringed(page):
     """The days ringed on the calendar, by number."""
     return [int(d) for d in page.eval_on_selector_all(

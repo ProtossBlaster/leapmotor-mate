@@ -22,7 +22,7 @@ pytest.importorskip("fastapi", reason="web/main.py needs fastapi (absent in the 
 pytest.importorskip("uvicorn", reason="the page has to be SERVED, not rendered in-process")
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs playwright + `playwright install chromium`")
 
-from web_in_a_browser import chromium, seed_database, served
+from web_in_a_browser import chromium, seed_database, served, wired
 
 VIN = "LVIN0000000000001"
 PLUGGED_IN = datetime(2026, 10, 11, 6, 13, tzinfo=timezone.utc)
@@ -191,7 +191,7 @@ def _left(page):
 
 
 def _a_note(page, text):
-    page.click("#cnote-edit-8")
+    wired(page.locator("#cnote-edit-8")).click()
     page.fill("#cnote-8", text)
     _left(page)
 
