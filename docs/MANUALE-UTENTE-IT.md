@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.15.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.15.1 · **Lingua:** Italiano
 
-## Novità della 5.15.0
+## Novità della 5.15.1
+
+- **Ricariche** (#558): cancellare una ricarica unita ne cancella tutti i pezzi, come per i viaggi. Prima spariva solo il primo: gli altri non erano su nessuna pagina, ma Statistiche li contava. Mate unisce da solo una ricarica che una pausa ha diviso in due, quindi poteva succedere anche senza unire niente. I pezzi già rimasti tornano nella pagina Ricariche come ricariche a sé, dove li puoi guardare e cancellare.
+- **Prezzi di ricarica** (#559): una ricarica di casa col prezzo da un sensore di Home Assistant non resta più senza costo. Con *Sempre a casa* attivo Mate cercava solo un prezzo fisso e saltava il sensore, e anche le fasce orarie: ora contano tutti e due, e le ricariche rimaste senza costo vengono prezzate fin dove arriva lo storico del sensore. Il costo si calcola entro pochi minuti dalla fine della ricarica, senza aspettare che apri Mate, e se Home Assistant non risponde Mate glielo richiede. Se manca il prezzo di riserva, la pagina lo dice e mostra il campo.
+
+### Novità della 5.15.0
 
 - **Preparazione veicolo → Preparazioni programmate** (#556): una programmazione scritta dall'app ufficiale su Android non impedisce più a Mate di salvare o cancellare le altre. Prima la pagina rispondeva *unsupported payload fields* o *preparation items must be explicitly enabled*. Una voce spenta nell'app non compare più come accesa, e *Modifica* non la seleziona più. Quando la lista non si riesce a leggere dal cloud Leapmotor la pagina lo dice e non manda niente: prima un salvataggio lasciava sull'auto solo la programmazione nuova, e una cancellazione le toglieva tutte.
 - **Grafici** (#557, @arekm): ogni linea ha il nome sopra la sua fascia, nel suo colore e dal lato della sua scala: Viaggi, Ricariche, Wallbox, *Veicolo → Pressione gomme per giorno* e *Statistiche → Grafici*, dove hanno un nome anche le strisce degli eventi. Il nome accende e spegne la linea, come faceva la legenda, e le scelte già fatte nel browser restano. *Statistiche → Consumi* chiama le sue serie allo stesso modo. Dopo un aggiornamento il browser carica da solo gli script nuovi; una pagina rimasta aperta durante l'aggiornamento mostra i nomi quando la ricarichi.
@@ -1902,7 +1907,10 @@ tra:
 - **Dinamico (sensore Home Assistant) 🆕** — Mate legge il prezzo da un'entità che **cambia nel
   tempo** (Nordpool, Tibber, l'integrazione del tuo fornitore) e lo pesa sulla curva di potenza
   della sessione: una ricarica a cavallo di un cambio di prezzo viene addebitata per quello che
-  ogni sua parte è costata davvero.
+  ogni sua parte è costata davvero. Il **prezzo di riserva** serve quando il sensore non ha niente da
+  dire per una ricarica: Home Assistant di norma tiene dieci giorni di storico. Finché manca, la pagina
+  mostra il campo e avvisa che una ricarica così resterebbe senza costo; una volta salvato, il campo si
+  nasconde di nuovo.
 - **kWh personalizzati (Home Assistant) 🆕** — serve quando il prezzo è fisso ma **quanta parte della
   ricarica hai pagato** non lo è. Col fotovoltaico solo una parte della sessione viene dalla rete, e
   quella divisione non la conosce né l'auto né il cloud: la conosce un helper di Home Assistant.

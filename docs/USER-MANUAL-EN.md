@@ -1,8 +1,13 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.15.0 · **Language:** English
+> **Mate version:** v5.15.1 · **Language:** English
 
-## New in 5.15.0
+## New in 5.15.1
+
+- **Charges** (#558): deleting a merged charge deletes every piece of it, as for trips. Before, only the first one went: the others were on no page, while Statistics counted them. Mate joins by itself a charge that a pause split in two, so it could happen without merging anything. The pieces already left behind come back on the Charges page as charges of their own, where you can look at them and delete them.
+- **Charge Prices** (#559): a home charge priced by a Home Assistant sensor is no longer left without a cost. With *Always at home* turned on, Mate looked only for a fixed price and skipped the sensor, and the time-of-use bands too: now both count, and the charges left without a cost are priced as far as the sensor's history goes. The cost is worked out within minutes of the end of the charge, without waiting for Mate to be opened, and when Home Assistant does not answer Mate asks again. If there is no fallback price, the page says so and shows the field.
+
+### New in 5.15.0
 
 - **Prepare car → Scheduled preparations** (#556): a schedule written by the official app on Android no longer stops Mate from saving or deleting the others. Before, the page answered *unsupported payload fields* or *preparation items must be explicitly enabled*. An item switched off in the app is no longer listed as on, and *Edit* no longer ticks it. When the list cannot be read from the Leapmotor cloud the page says so and sends nothing: before, a save left only the new schedule on the car, and a delete removed them all.
 - **Charts** (#557, @arekm): each line is named above its band, in its colour and on the side of its scale: Trips, Charges, Wallbox, *Vehicle → Tyre pressure by day* and *Statistics → Charts*, where the event strips have a name too. The name switches its line on and off, as the legend did, and the choices already made in the browser stay. *Statistics → Consumption* names its series the same way. After an update the browser loads the new scripts by itself; a page left open during the update shows the names once it is reloaded.
@@ -1820,7 +1825,9 @@ costs. You can define a price **for each type** of charge (Home, AC, Fast, HPC) 
 - **Dynamic (Home Assistant sensor) 🆕** — Mate reads the price from an entity that **changes over
   time** (Nordpool, Tibber, your utility's own integration) and weighs it across the session's own
   power curve, so a charge that ran across a price change is billed at what each part of it really
-  cost.
+  cost. The **fallback price** is used when the sensor has nothing to say for a charge: Home Assistant
+  keeps ten days of history by default. While there is none, the page shows the field and says that
+  such a charge would stay without a cost; once it is saved, the field hides again.
 - **Custom kWh (Home Assistant) 🆕** — for when the price is fixed but **how much of the charge you
   paid for** is not. With solar on the roof only part of a session comes off the grid, and nothing
   in the car or in the cloud knows the split — a Home Assistant helper does. Pick the entity that

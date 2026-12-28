@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.15.0:** schedules written by the official app on Android no longer block *Prepare car* ([#556](https://github.com/ProtossBlaster/leapmotor-mate/issues/556)); each line of a chart is named above its band ([#557](https://github.com/ProtossBlaster/leapmotor-mate/pull/557), @arekm); the Home Assistant add-on can back up to `/share`, so to a NAS.
-See [release notes and upgrade impact](docs/releases/v5.15.0.md).
+**v5.15.1:** deleting a merged charge deletes all of it ([#558](https://github.com/ProtossBlaster/leapmotor-mate/issues/558)); a home charge priced by a Home Assistant sensor or by time bands is not left without a cost ([#559](https://github.com/ProtossBlaster/leapmotor-mate/issues/559)).
+See [release notes and upgrade impact](docs/releases/v5.15.1.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -276,7 +276,7 @@ Set what each kWh costs on the dedicated **Charge Prices** page (💰 in the sid
 
 - **Fixed (24h)** — one price per charge type (Home / AC / DC / HPC).
 - **Time-of-use bands** — add one or more time windows, choose the **days of the week** each applies to (All / Weekdays / Weekend shortcuts), and set a price per charge type for every band. Leave a price blank to fall back to the base price, or enter `0` if it's free in that band. A session spanning two bands is split by its real power curve, and one crossing midnight on a Sat→Sun boundary is priced per day correctly.
-- **Dynamic (Home Assistant sensor)** — the price comes from an entity that changes over time (Nordpool, Tibber, your utility's own integration), weighted across the session's own power curve, so a charge that ran across a price change is billed at what each part of it really cost.
+- **Dynamic (Home Assistant sensor)** — the price comes from an entity that changes over time (Nordpool, Tibber, your utility's own integration), weighted across the session's own power curve, so a charge that ran across a price change is billed at what each part of it really cost. Give Home a fallback price too: it is used when the sensor has nothing to say for a charge, and Home Assistant keeps ten days of history by default.
 - **Custom kWh (Home Assistant)** — for a fixed price where what varies is *how much of the charge you paid for*: with solar on the roof only part of a session comes off the grid, and only your own HA helper knows the split. Pick the entity holding the kWh to bill; Mate reads it when the charge ends and multiplies by your fixed price. The energy Mate reports for the charge is untouched — that stays what reached the battery.
 - **Solar kWh (manual)** — the same case without Home Assistant: type, charge by charge, how many kWh came off your own roof and Mate subtracts them from what the wallbox measured, billing only the rest. The opened charge row spells the sum out — *20.0 delivered − 8.0 solar = 12.0 paid* — so a number typed the wrong way round shows itself immediately, and a figure above what the wallbox measured is refused. Offered only on home charges the wallbox actually measured; the energy Mate reports is untouched.
 
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.15.0:** le programmazioni scritte dall'app ufficiale su Android non bloccano più *Preparazione veicolo* ([#556](https://github.com/ProtossBlaster/leapmotor-mate/issues/556)); ogni linea di un grafico ha il nome sopra la sua fascia ([#557](https://github.com/ProtossBlaster/leapmotor-mate/pull/557), @arekm); l'add-on di Home Assistant può fare il backup in `/share`, quindi su un NAS.
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.15.0.md#italiano).
+**v5.15.1:** cancellare una ricarica unita la cancella tutta ([#558](https://github.com/ProtossBlaster/leapmotor-mate/issues/558)); una ricarica di casa col prezzo da un sensore di Home Assistant o dalle fasce orarie non resta senza costo ([#559](https://github.com/ProtossBlaster/leapmotor-mate/issues/559)).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.15.1.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

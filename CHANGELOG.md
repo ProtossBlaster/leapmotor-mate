@@ -3,6 +3,16 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.15.1] — 2026-12-28
+
+See [the notes](docs/releases/v5.15.1.md).
+
+- **Charges: deleting a merged charge deletes every piece of it** ([#558](https://github.com/ProtossBlaster/leapmotor-mate/issues/558)). One piece stayed in the database, on no
+  page, and Statistics counted it. The pieces left behind come back on the Charges page.
+- **Charge prices: a home charge priced by a Home Assistant sensor, or by time bands, is not left without a cost**
+  ([#559](https://github.com/ProtossBlaster/leapmotor-mate/issues/559)). The cost no longer waits for Mate to be opened, a Home Assistant that does not answer is asked again, and
+  the page says when there is no fallback price.
+
 ## [5.15.0] — 2026-12-28
 
 See [the notes](docs/releases/v5.15.0.md).

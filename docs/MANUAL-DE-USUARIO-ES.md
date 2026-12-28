@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.15.0 · **Idioma:** Español
+> **Versión de Mate:** v5.15.1 · **Idioma:** Español
 
-## Novedades de la versión 5.15.0
+## Novedades de la versión 5.15.1
+
+- **Cargas** (#558): borrar una carga unida borra todas sus partes, como en los trayectos. Antes solo desaparecía la primera: las demás no estaban en ninguna página, pero Estadísticas las contaba. Mate une por su cuenta una carga que una pausa partió en dos, así que podía pasar sin unir nada. Las partes que ya habían quedado vuelven a la página Cargas como cargas propias, donde puedes verlas y borrarlas.
+- **Precios de la carga** (#559): una carga en casa cuyo precio viene de un sensor de Home Assistant ya no se queda sin coste. Con *Siempre en casa* activado, Mate buscaba solo un precio fijo y se saltaba el sensor, y también las franjas horarias: ahora cuentan los dos, y las cargas que quedaron sin coste se calculan hasta donde llega el historial del sensor. El coste se calcula a los pocos minutos de terminar la carga, sin esperar a que abras Mate, y si Home Assistant no responde, Mate vuelve a preguntar. Si falta el precio de reserva, la página lo dice y muestra el campo.
+
+### Novedades de la versión 5.15.0
 
 - **Preparar el coche → Preparaciones programadas** (#556): una programación escrita por la aplicación oficial en Android ya no impide a Mate guardar o borrar las demás. Antes la página respondía *unsupported payload fields* o *preparation items must be explicitly enabled*. Un elemento desactivado en la aplicación ya no aparece como activado, y *Editar* ya no lo marca. Cuando la lista no se puede leer de la nube de Leapmotor, la página lo dice y no envía nada: antes, guardar dejaba en el coche solo la programación nueva, y borrar las quitaba todas.
 - **Gráficos** (#557, @arekm): cada línea tiene su nombre sobre su franja, en su color y en el lado de su escala: Trayectos, Cargas, Wallbox, *Vehículo → Presión de neumáticos por día* y *Estadísticas → Gráficos*, donde también tienen nombre las franjas de eventos. El nombre muestra y oculta la línea, como hacía la leyenda, y se conservan las elecciones ya hechas en el navegador. *Estadísticas → Consumo* nombra sus series igual. Tras una actualización, el navegador carga por sí solo los scripts nuevos; una página que quedó abierta durante la actualización muestra los nombres al recargarla.
@@ -1919,7 +1924,10 @@ HPC) y elegir entre:
 - **Dinámico (sensor de Home Assistant) 🆕** — Mate lee el precio de una entidad que **cambia con el
   tiempo** (Nordpool, Tibber, la integración de tu comercializadora) y lo pondera sobre la curva de
   potencia de la sesión: una carga a caballo de un cambio de precio se factura por lo que cada parte
-  costó de verdad.
+  costó de verdad. El **precio de reserva** se usa
+  cuando el sensor no tiene nada que decir de una carga: Home Assistant guarda diez días de historial por
+  defecto. Mientras falte, la página muestra el campo y avisa de que una carga así se quedaría sin coste;
+  una vez guardado, el campo vuelve a ocultarse.
 - **kWh personalizados (Home Assistant) 🆕** — sirve cuando el precio es fijo pero **cuánta parte de
   la carga has pagado** no lo es. Con solar en el tejado solo una parte de la sesión viene de la
   red, y ese reparto no lo conoce ni el coche ni la nube: lo conoce un helper de Home Assistant.

@@ -1,8 +1,13 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.15.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.15.1 · **Sprache:** Deutsch
 
-## Neu in Version 5.15.0
+## Neu in Version 5.15.1
+
+- **Ladevorgänge** (#558): Das Löschen eines zusammengeführten Ladevorgangs löscht alle seine Teile, wie bei den Fahrten. Vorher verschwand nur der erste: Die übrigen standen auf keiner Seite, wurden in der Statistik aber gezählt. Mate führt einen durch eine Pause geteilten Ladevorgang von selbst zusammen, es konnte also auch ohne eigenes Zutun passieren. Bereits zurückgebliebene Teile erscheinen wieder als eigene Ladevorgänge auf der Seite, wo Sie sie ansehen und löschen können.
+- **Ladepreise** (#559): Ein Ladevorgang zu Hause, dessen Preis von einem Home-Assistant-Sensor kommt, bleibt nicht mehr ohne Kosten. Mit *Immer zu Hause* suchte Mate nur einen Festpreis und überging den Sensor, ebenso die Zeitfenster: Jetzt zählt beides, und Ladevorgänge ohne Kosten werden berechnet, soweit der Verlauf des Sensors zurückreicht. Die Kosten entstehen wenige Minuten nach dem Ende des Ladevorgangs, ohne dass Mate geöffnet wird, und antwortet Home Assistant nicht, fragt Mate erneut. Fehlt der Ersatzpreis, sagt die Seite es und zeigt das Feld.
+
+### Neu in Version 5.15.0
 
 - **Fahrzeug vorbereiten → Geplante Vorbereitungen** (#556): Ein Plan, den die offizielle App unter Android geschrieben hat, hindert Mate nicht mehr daran, die anderen zu speichern oder zu löschen. Vorher antwortete die Seite *unsupported payload fields* oder *preparation items must be explicitly enabled*. Ein in der App ausgeschalteter Punkt erscheint nicht mehr als eingeschaltet, und *Bearbeiten* wählt ihn nicht mehr aus. Lässt sich die Liste nicht aus der Leapmotor-Cloud lesen, sagt die Seite es und sendet nichts: Vorher ließ ein Speichern nur den neuen Plan im Auto, und ein Löschen entfernte alle.
 - **Diagramme** (#557, @arekm): Jede Linie hat ihren Namen über ihrem Streifen, in ihrer Farbe und auf der Seite ihrer Skala: Fahrten, Ladevorgänge, Wallbox, *Fahrzeug → Reifendruck pro Tag* und *Statistik → Diagramme*, wo auch die Ereignisstreifen einen Namen haben. Der Name schaltet die Linie ein und aus, wie vorher die Legende, und die im Browser gemerkte Auswahl bleibt. *Statistik → Verbrauch* benennt seine Reihen ebenso. Nach einem Update lädt der Browser die neuen Skripte von selbst; eine während des Updates offene Seite zeigt die Namen nach dem Neuladen.
@@ -1944,7 +1949,10 @@ kann. Sie können einen Preis **für jeden Ladetyp** (Zuhause, AC, Schnell, HPC)
 - **Dynamisch (Home-Assistant-Sensor) 🆕** — Mate liest den Preis aus einer Entität, die sich **über
   die Zeit ändert** (Nordpool, Tibber, die Integration Ihres Versorgers), und gewichtet ihn über die
   Leistungskurve der Sitzung: Ein Ladevorgang über einen Preiswechsel hinweg wird mit dem
-  abgerechnet, was jeder seiner Teile wirklich gekostet hat.
+  abgerechnet, was jeder seiner Teile wirklich gekostet hat. Der **Ersatzpreis** gilt, wenn der Sensor zu
+  einem Ladevorgang nichts sagen kann: Home Assistant behält standardmäßig zehn Tage Verlauf. Solange er
+  fehlt, zeigt die Seite das Feld und weist darauf hin, dass ein solcher Ladevorgang ohne Kosten bliebe;
+  nach dem Speichern wird das Feld wieder ausgeblendet.
 - **Eigene kWh (Home Assistant) 🆕** — für den Fall, dass der Preis fest ist, **wie viel des
   Ladevorgangs Sie bezahlt haben** aber nicht. Mit Solar auf dem Dach kommt nur ein Teil der Sitzung
   aus dem Netz, und diese Aufteilung kennt weder das Auto noch die Cloud — ein Home-Assistant-Helper

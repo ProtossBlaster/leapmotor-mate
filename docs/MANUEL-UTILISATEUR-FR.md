@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.15.0 · **Langue :** Français
+> **Version de Mate :** v5.15.1 · **Langue :** Français
 
-## Nouveautés de la version 5.15.0
+## Nouveautés de la version 5.15.1
+
+- **Recharges** (#558) : supprimer une recharge fusionnée en supprime tous les morceaux, comme pour les trajets. Avant, seul le premier partait : les autres n'étaient sur aucune page, mais les Statistiques les comptaient. Mate fusionne de lui-même une recharge qu'une pause a coupée en deux, cela pouvait donc arriver sans rien fusionner. Les morceaux déjà restés reviennent dans la page des recharges comme des recharges à part, où vous pouvez les regarder et les supprimer.
+- **Prix de recharge** (#559) : une recharge à la maison dont le prix vient d'un capteur Home Assistant ne reste plus sans coût. Avec *Toujours à la maison*, Mate ne cherchait qu'un prix fixe et ignorait le capteur, ainsi que les plages horaires : les deux comptent maintenant, et les recharges restées sans coût sont tarifées aussi loin que va l'historique du capteur. Le coût est calculé quelques minutes après la fin de la recharge, sans attendre que Mate soit ouvert, et si Home Assistant ne répond pas, Mate redemande. S'il n'y a pas de prix de secours, la page le dit et montre le champ.
+
+### Nouveautés de la version 5.15.0
 
 - **Préparer le véhicule → Préparations programmées** (#556) : une programmation écrite par l'application officielle sous Android n'empêche plus Mate d'enregistrer ou de supprimer les autres. Avant, la page répondait *unsupported payload fields* ou *preparation items must be explicitly enabled*. Un élément désactivé dans l'application n'apparaît plus comme activé, et *Modifier* ne le coche plus. Quand la liste ne peut pas être lue sur le cloud Leapmotor, la page le dit et n'envoie rien : avant, un enregistrement ne laissait sur la voiture que la nouvelle programmation, et une suppression les retirait toutes.
 - **Graphiques** (#557, @arekm) : chaque courbe a son nom au-dessus de sa bande, dans sa couleur et du côté de son échelle : Trajets, Recharges, Wallbox, *Véhicule → Pression des pneus par jour* et *Statistiques → Graphiques*, où les bandes d'événements ont aussi un nom. Le nom affiche et masque la courbe, comme le faisait la légende, et les choix déjà faits dans le navigateur restent. *Statistiques → Consommation* nomme ses séries de la même façon. Après une mise à jour, le navigateur charge de lui-même les nouveaux scripts ; une page restée ouverte pendant la mise à jour montre les noms une fois rechargée.
@@ -1967,7 +1972,10 @@ et choisir entre :
 - **Dynamique (capteur Home Assistant) 🆕** — Mate lit le prix depuis une entité qui **change au fil
   du temps** (Nordpool, Tibber, l'intégration de votre fournisseur) et le pondère sur la courbe de
   puissance de la session : une recharge à cheval sur un changement de prix est facturée à ce que
-  chacune de ses parties a réellement coûté.
+  chacune de ses parties a réellement coûté. Le **prix de secours** sert quand le capteur n'a rien à dire
+  pour une recharge : Home Assistant garde dix jours d'historique par défaut. Tant qu'il n'y en a pas, la
+  page montre le champ et prévient qu'une telle recharge resterait sans coût ; une fois enregistré, le
+  champ se masque de nouveau.
 - **kWh personnalisés (Home Assistant) 🆕** — utile quand le prix est fixe mais que **la part de la
   recharge que vous avez payée** ne l'est pas. Avec du solaire sur le toit, une partie seulement de
   la session vient du réseau, et ce partage n'est connu ni de la voiture ni du cloud : une aide
