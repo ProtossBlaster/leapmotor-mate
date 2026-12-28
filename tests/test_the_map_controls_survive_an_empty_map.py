@@ -51,7 +51,7 @@ def _render(track=(), trips_shown=0, stations_top_n=15, places=(), stations=()):
     return env.get_template("map.html").render(
         t=lambda k: k, track=list(track), places=list(places), stations=list(stations),
         trips_shown=trips_shown, stations_top_n=stations_top_n,
-        page="map", vehicle={}, request=_Richiesta())
+        page="map", vehicle={}, request=_Richiesta(), script=lambda name: f"static/{name}")
 
 
 def _ha_le_caselle(html: str) -> bool:

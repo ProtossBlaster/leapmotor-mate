@@ -1748,8 +1748,8 @@ Verbrauch (kWh/100 km), zurückgewonnene Energie** beim Bremsen und die geschät
   Linien nach Streifen gruppiert: **Fahrt** (Geschwindigkeit und Batterieleistung — über null
   abgegeben, unter null zurückfließend), **Batterie** (SoC und vom Auto geschätzte Reichweite) und
   **Höhe mit Batterietemperatur** (der kältesten Zelle). Ein Streifen hat höchstens zwei Skalen, je
-  eine pro Seite, jede mit der Einheit oben und den Zahlen in der Farbe ihrer Linie. Jeder Eintrag
-  der Legende schaltet seine Linie ein und aus — ein leeres Quadrat steht für eine ausgeschaltete
+  eine pro Seite, jede mit der Einheit oben und den Zahlen in der Farbe ihrer Linie. Der Name jeder
+  Linie über ihrem Streifen schaltet sie ein und aus — ein leeres Quadrat steht für eine ausgeschaltete
   Linie —, und ein Streifen, dessen Linien alle aus sind, klappt zu. Anfangs sind alle Linien
   eingeschaltet; die Auswahl merkt sich der Browser für alle Fahrten. Das Hover-Fenster beginnt mit
   der Uhrzeit auf die Sekunde und der Minute der Fahrt. Während das Auto fährt, steht dasselbe Diagramm
@@ -1921,7 +1921,7 @@ Der Typ ist mit einem Etikett klassifiziert:
   Fahrt: **Laden** (die DC-Leistung des Autos, bei einer Heimladung mit zugeordneter Wallbox daneben deren
   AC-Leistung, und wie viele Minuten das Auto noch veranschlagte), **Batterie** (SoC) und **Temperaturen**
   (die der kältesten Zelle und, wenn die Außentemperatur in den Einstellungen eingeschaltet ist, die
-  Außenluft am Standort des Autos). Jeder Eintrag der Legende schaltet seine Linie ein und aus, ein Band
+  Außenluft am Standort des Autos). Der Name jeder Linie über ihrem Band schaltet sie ein und aus, ein Band
   ohne eingeschaltete Linie klappt zusammen, die Wahl merkt sich der Browser, und das Hover-Feld beginnt
   mit der Uhrzeit und der Zeit seit der ersten Messung. Der AC-DC-Vergleich auf der Wallbox-Seite ist
   dasselbe Diagramm. Während eine Ladung läuft, steht dasselbe Diagramm live bei den Karten oben auf der

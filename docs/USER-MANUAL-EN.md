@@ -1628,7 +1628,7 @@ duration, consumption (kWh/100 km), energy recovered** in braking and the estima
   (speed, and the battery power — above zero out of the battery, below zero back into it),
   **battery** (SoC and the car's range estimate) and **altitude with the battery temperature** (the
   coldest cell's). A band has at most two scales, one on each side, each with its unit at the top
-  and its numbers in its line's colour. Each entry of the legend switches its line on and off — an
+  and its numbers in its line's colour. Each line's name above its band switches it on and off — an
   empty square marks a line switched off — and a band whose lines are all off folds away. All lines
   start switched on; the choice is remembered in the browser for every trip. The hover box opens
   with the time of day, to the second, and the minute of the drive. While the car drives, the same chart
@@ -1797,8 +1797,8 @@ The type is classified with a label:
   average power; then one chart in bands on the session's time axis, like a trip's: **charging** (the
   car's DC power, the wallbox's AC power beside it on a home charge with a mapped wallbox, and how many
   minutes the car said were left), **battery** (SoC) and **temperatures** (the coldest cell's and, when
-  the outside temperature is switched on in Settings, the outside air at the car's spot). Each entry of
-  the legend switches its line on and off, a band with every line off folds away, the choice is remembered
+  the outside temperature is switched on in Settings, the outside air at the car's spot). Each line's
+  name above its band switches it on and off, a band with every line off folds away, the choice is remembered
   in the browser, and the hover box opens with the time of day and the time since the first reading. The
   AC-vs-DC comparison on the Wallbox page is this same chart. While a charge runs, the same chart sits
   with the cards at the top of the page, live, the wallbox's line beside the car's when the charge is at

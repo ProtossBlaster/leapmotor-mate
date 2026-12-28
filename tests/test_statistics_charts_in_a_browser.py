@@ -81,7 +81,7 @@ def test_add_remove_move_back_and_reload(tmp_path, monkeypatch):
         browser, page, errors = _open(tmp_path, monkeypatch, p, "/statistics/charts?range=7d&p=soc,tyre_fl,tyre_fr&e=cable")
         first = _drawn(page)
         assert first["lines"] == STATES + ["SOC", "Front left", "Front right", "Cable connected"]
-        assert first["height"] == 36 + 25 * (1 + 5 + 5 + 1)       # state, percent, pressure, one event strip
+        assert first["height"] == 36 + 25 * (1 + 5 + 5 + 2)       # state, percent, pressure, one event strip with its name
 
         # A third tyre joins the pressure band: no band more.
         page.get_by_text("+ Add").click()

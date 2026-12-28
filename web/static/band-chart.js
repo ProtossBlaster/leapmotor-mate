@@ -1,15 +1,16 @@
 /* One chart in bands on one time axis: each band holds the lines named for it, on their own scales,
-   with one cursor and one hover box across all of them. A band is five ticks tall: its lines use the
-   lower four, the fifth is an empty gap above them. Labels print on the side a band names, three to a
-   band, in the colour of the line they measure, the unit at the top.
+   with one cursor and one hover box across all of them. A band is four rows of 25 px tall, with its
+   lines' names above them, each in its line's colour and on the side its scale prints. Labels print on
+   the side a band names, three to a band, in the colour of the line they measure, the unit at the top.
 
-   The legend's buttons ([data-series="<id>"], a [data-swatch] inside) switch their line on and off;
-   an empty square is a line switched off. A band with every line off folds away, and the choice is
-   kept in localStorage under `storageKey`. The ApexCharts instance is left on `el._c`.
+   With `switches` the names are buttons ([data-series="<id>"], a [data-swatch] inside) that switch their
+   line on and off; an empty square is a line switched off. A band with every line off folds to its names,
+   and the choice is kept in localStorage under `storageKey`. The ApexCharts instance is left on `el._c`.
 
    mateBandChart(el, {
      labels,            // the x categories
-     lines,             // id -> { name, color, data, unit, dec, scale: [lo, hi], axisDec: decimals the
+     lines,             // id -> { name, color, data, unit, dec, scale: [lo, hi], help: the tooltip of its
+                        //         button, axisDec: decimals the
                         //         scale prints with (0 when absent; niceScale's `dec` must match),
                         //         rangeHover: the hover box gives "data – dashed" (lowest – highest),
                         //         dots: a reading with no neighbour drawn as a dot,
@@ -23,10 +24,10 @@
                         //         category i standing for the time up to i + 1; no scale; named in the
                         //         hover box while on; it keeps its row when all null }
                         // lines of a band that share a scale are given the same array
-     bands,             // [{ ids, left, right, height }]: the lines of a band, whose scale prints on
-                        // each side (a shared scale prints while any line on it shows), and its height
-                        // in px, a multiple of 25 (125 when absent; a band of 25 has no gap above it)
-     legend,            // the element holding the buttons; without one, every line with data shows
+     bands,             // [{ ids, left, right, rows, unnamed }]: the lines of a band, whose scale prints on
+                        // each side (a shared scale prints while any line on it shows), its height in
+                        // rows of 25 px (4 when absent), and whether the page names its lines itself
+     switches,          // whether the names switch their lines; without it, every line with data shows
      storageKey,        // where the browser remembers which lines show
      shownByDefault,    // id -> bool for a line never switched (every line, when absent)
      hoverTitle(i),     // the heading of the hover box at category i
@@ -130,64 +131,166 @@
       return html;
     }
 
-    function render() {
+    // Every band with readings, its names above it. They stay when its lines go, so there is always
+    // something to switch a line back on with.
+    var bands = BANDS.map(function (b) {
+      return { ids: b.ids.filter(function (id) { return C[id].present; }), left: b.left, right: b.right,
+               rows: b.rows || 4, names: null, unnamed: b.unnamed };
+    }).filter(function (b) { return b.ids.length; });
+    var ROW = 25, LINE = 20;   // px: a row of the axis, and a line of names in it
+    el.textContent = '';
+    el.style.position = 'relative';
+    el.style.display = bands.length ? '' : 'none';
+    // The bars the names stand on lie under the chart, so they hide nothing it draws; the names lie over it.
+    var bars = el.appendChild(document.createElement('div')), plot = el.appendChild(document.createElement('div'));
+    var names = el.appendChild(document.createElement('div'));
+    var entries = {};
+    bands.forEach(function (b) {
+      if (b.unnamed) return;
+      b.names = names.appendChild(document.createElement('div'));
+      b.bar = bars.appendChild(document.createElement('div'));
+      b.bar.style.cssText = 'position:absolute;background:#0f172a;border-radius:4px 4px 0 0';
+      b.names.style.cssText = 'display:flex;flex-wrap:wrap;align-content:center;column-gap:8px;box-sizing:border-box;padding:0 6px;'
+        + 'font-size:12px;line-height:' + LINE + 'px;color:#94a3b8;border-radius:4px 4px 0 0';
+      var sides = ['0', '0 0 0 auto'].map(function (margin) {
+        var side = b.names.appendChild(document.createElement('div'));
+        side.style.cssText = 'display:flex;flex-wrap:wrap;column-gap:8px;margin:' + margin;
+        return side;
+      });
+      b.ids.forEach(function (id) {
+        sides[b.right && C[id].scale === C[b.right].scale ? 1 : 0].appendChild(entry(id));
+      });
+    });
+
+    function entry(id) {
+      var e = entries[id] = document.createElement(opts.switches ? 'button' : 'span');
+      e.style.cssText = 'text-align:start;pointer-events:auto';
+      e.innerHTML = '<span data-swatch style="color:' + C[id].color + '"></span> ' + esc(C[id].name);
+      if (C[id].help) e.dataset.tip = C[id].help;
+      if (opts.switches) {
+        e.type = 'button';
+        e.dataset.series = id;
+        e.onclick = function () { toggle(id); };
+      }
+      paintEntry(id);
+      return e;
+    }
+    function paintEntry(id) {
+      var on = isShown(id), e = entries[id];
+      if (opts.switches) e.setAttribute('aria-pressed', on ? 'true' : 'false');
+      e.style.color = on ? C[id].color : '';
+      e.querySelector('[data-swatch]').textContent = on ? '■' : '□';
+    }
+    function toggle(id) {
+      shown[id] = !isShown(id);
+      // The browser's copy takes this one change and keeps the rest: another chart on the page may have
+      // saved since this one started. This chart's own state is `shown`, whatever the storage does.
+      try {
+        var saved = JSON.parse(localStorage.getItem(opts.storageKey)) || {};
+        saved[id] = shown[id];
+        localStorage.setItem(opts.storageKey, JSON.stringify(saved));
+      } catch (e) {}
+      paintEntry(id);
+      render();
+    }
+
+    // The rows a band's names take when its axis is `width` px wide.
+    function headRows(b, width) {
+      if (!b.names) return 0;
+      b.names.style.height = 'auto';
+      b.names.style.width = width + 'px';
+      return Math.max(1, Math.round(b.names.offsetHeight / LINE));   // 0 px high in a card still closed
+    }
+    // The names over the rows left for them; the chart is drawn anew when its width wraps them otherwise.
+    function placeNames(chart) {
+      var g = chart.w.globals, top = g.translateY, row = g.gridHeight / render.rows;
+      var fits = bands.every(function (b) { return headRows(b, g.gridWidth) === b.head || !b.names; });
+      if (!fits) { setTimeout(function () { if (el._c === chart && el.isConnected) render(g.gridWidth); }, 0); return; }
+      bands.forEach(function (b) {
+        if (b.names) {
+          b.bar.style.width = g.gridWidth + 'px';
+          [b.names, b.bar].forEach(function (e) {
+            e.style.left = g.translateX + 'px';
+            e.style.top = top + ROW - LINE + 'px';
+            e.style.height = b.head * row - ROW + LINE + 'px';
+          });
+        }
+        top += (b.head + b.body) * row;
+      });
+    }
+
+    function render(axisWidth) {
       if (el._c) { try { el._c.destroy(); } catch (e) {} el._c = null; }
-      // A band with every line switched off folds away; the rest share the height.
-      var bands = BANDS.filter(function (b) { return b.ids.some(isShown); });
-      var nb = bands.length;
-      el.style.display = nb ? '' : 'none';
-      if (!nb) { onLeave(); return; }
-      // The axis counts in bands of 125 px, rows of 25 px from the bottom: a band takes `rows` of them, its
-      // lines the lower ones, the top one an empty gap (none in a strip of one row). bands[0] is the top.
-      var Q = 0;
-      for (var j = nb - 1; j >= 0; j--) {
-        var bj = bands[j];
-        bj.rows = Math.max(1, Math.round((bj.height || 125) / 25));
-        bj.gap = bj.rows > 1 ? 1 : 0;
-        bj.q0 = Q;
-        Q += bj.rows;
-      }
-      function toBand(c, b) {
-        var base = b.q0 / 5, span = (b.rows - b.gap) / 5;
-        return function (v) { return v != null ? base + span * (v - c.scale[0]) / (c.scale[1] - c.scale[0]) : null; };
-      }
-      function bandAt(q) { return bands.filter(function (x) { return q >= x.q0 && q < x.q0 + x.rows; })[0]; }
+      if (!bands.length) { onLeave(); return; }
+      // With every line switched off there is no chart, only the names, one band under the other.
+      var any = bands.some(function (b) { return b.ids.some(isShown); });
+      bars.style.display = any ? '' : 'none';
+      names.style.cssText = any ? 'position:absolute;inset:0;pointer-events:none' : '';
+      bands.forEach(function (b) {
+        if (!b.names) return;
+        b.names.style.position = any ? 'absolute' : '';
+        b.names.style.background = any ? '' : '#0f172a';
+        b.names.style.marginBottom = ROW - LINE + 'px';
+        if (!any) b.names.style.width = b.names.style.height = '';
+      });
+      if (!any) { onLeave(); return; }
+      bands.forEach(function (b) { b.body = b.ids.some(isShown) ? b.rows : 0; });   // the rows its lines take
       // The line a side's numbers measure. A scale shared by lines of a band (given one array) keeps its
       // numbers while any of them shows, in the colour of the first that does.
-      function lineAt(side, q) {
-        var b = bandAt(q), id = b && b[side], k = b ? q - b.q0 : 0;
-        if (!id || !k || k > b.rows - b.gap) return null;
-        return b.ids.filter(function (x) { return isShown(x) && C[x].scale === C[id].scale; })[0] || null;
+      function lineOf(b, side) {
+        var id = b[side];
+        return id ? b.ids.filter(function (x) { return isShown(x) && C[x].scale === C[id].scale; })[0] || null : null;
       }
-      function labelColors(side) {   // each band's numbers in the colour of the line they measure
-        var out = [];
-        for (var q = 0; q <= Q; q++) out.push(lineAt(side, q) ? C[lineAt(side, q)].color : '#94a3b8');
-        return out;
+      // Numbers up a band's scale (three in a band of four rows), its unit at the top, k rows from its foot.
+      function mark(b, side, k) {
+        var id = lineOf(b, side), c = C[id];
+        if (!id || k < 1 || k > b.body) return '';
+        return k < b.body ? (c.scale[0] + k / b.body * (c.scale[1] - c.scale[0])).toFixed(c.axisDec || 0).replace('.', opts.decimalComma ? ',' : '.') : c.unit;
       }
-      function label(side) {   // numbers up a band's scale (three in a band of 125 px), its unit at the top
-        return function (t) {
-          var q = Math.round(t * 5), id = lineAt(side, q);
-          if (!id) return '';
-          var b = bandAt(q), c = C[id], k = q - b.q0, n = b.rows - b.gap;
-          return k < n ? (c.scale[0] + k / n * (c.scale[1] - c.scale[0])).toFixed(c.axisDec || 0).replace('.', opts.decimalComma ? ',' : '.') : c.unit;
-        };
-      }
-      // Two carrier series hold the labelled axes, so switching a line off never moves the plot.
-      var axisRange = { min: 0, max: Q / 5, tickAmount: Q };
-      // As many time labels as the axis is wide for, up to six intervals: the library leaves labels that run into
-      // each other where they are on this axis, and a phone's chart is a third as wide as a computer's. The axis is
-      // the chart's width less the two scales' columns and the padding (66 px); it may print one label more than
-      // the intervals asked for, so each label is given an interval of its own width and 12 px.
-      var shownLabel = opts.labelFormat || function (l) { return l; };
-      var longest = labels.reduce(function (a, l) { var t = String(shownLabel(l)); return t.length > a.length ? t : a; }, '');
       var pen = render.pen || (render.pen = document.createElement('canvas').getContext('2d'));
       pen.font = '10px ' + getComputedStyle(el).fontFamily;
       // The scales' columns are as wide as their widest number, 28 px at least: the library cuts a longer one short.
       var col = 28;
-      ['left', 'right'].forEach(function (side) {
-        for (var q = 0; q <= Q; q++) col = Math.max(col, Math.ceil(pen.measureText(label(side)(q / 5)).width) + 2);
+      bands.forEach(function (b) {
+        ['left', 'right'].forEach(function (side) {
+          for (var k = 1; k <= b.body; k++) col = Math.max(col, Math.ceil(pen.measureText(mark(b, side, k)).width) + 2);
+        });
       });
-      var xTicks = Math.max(1, Math.min(6, Math.floor(((el.clientWidth || 300) - 66 - 2 * col) / (pen.measureText(longest).width + 12)) - 1));
+      // The axis is the chart's width less the two scales' columns and the padding (66 px).
+      axisWidth = axisWidth || (el.clientWidth || 300) - 66 - 2 * col;
+      // The axis counts in fives of rows from the bottom: a band takes the rows of its lines, and above them
+      // the `head` its names wrap to. bands[0] is the top.
+      var Q = 0;
+      for (var j = bands.length - 1; j >= 0; j--) {
+        bands[j].head = headRows(bands[j], axisWidth);
+        bands[j].q0 = Q;
+        Q += bands[j].body + bands[j].head;
+      }
+      render.rows = Q;
+      function toBand(c, b) {
+        var base = b.q0 / 5, span = b.body / 5;
+        return function (v) { return v != null ? base + span * (v - c.scale[0]) / (c.scale[1] - c.scale[0]) : null; };
+      }
+      function bandAt(q) { return bands.filter(function (x) { return q >= x.q0 && q < x.q0 + x.body + x.head; })[0]; }
+      function labelColors(side) {   // each band's numbers in the colour of the line they measure
+        var out = [];
+        for (var q = 0; q <= Q; q++) {
+          var b = bandAt(q), id = b && mark(b, side, q - b.q0) ? lineOf(b, side) : null;
+          out.push(id ? C[id].color : '#94a3b8');
+        }
+        return out;
+      }
+      function label(side) {
+        return function (t) { var q = Math.round(t * 5), b = bandAt(q); return b ? mark(b, side, q - b.q0) : ''; };
+      }
+      // Two carrier series hold the labelled axes, so switching a line off never moves the plot.
+      var axisRange = { min: 0, max: Q / 5, tickAmount: Q };
+      // As many time labels as the axis is wide for, up to six intervals: the library leaves labels that run into
+      // each other where they are on this axis, and a phone's chart is a third as wide as a computer's. It may
+      // print one label more than the intervals asked for, so each label is given an interval of its own width and 12 px.
+      var shownLabel = opts.labelFormat || function (l) { return l; };
+      var longest = labels.reduce(function (a, l) { var t = String(shownLabel(l)); return t.length > a.length ? t : a; }, '');
+      var xTicks = Math.max(1, Math.min(6, Math.floor(axisWidth / (pen.measureText(longest).width + 12)) - 1));
       var series = [{ name: '_left', type: 'line', data: labels.map(function () { return null; }) },
                     { name: '_right', type: 'line', data: labels.map(function () { return null; }) }];
       var colors = ['transparent', 'transparent'], widths = [0, 0], dashes = [0, 0], curves = ['smooth', 'smooth'];
@@ -199,7 +302,7 @@
       // The grid: the library draws a band's box over its own grid lines, so each line between two rows
       // of a box is an annotation, which it draws over the box.
       bands.forEach(function (b) {
-        for (var k = 1; k < b.rows - b.gap; k++) {
+        for (var k = 1; k < b.body; k++) {
           lines.push({ y: (b.q0 + k) / 5, yAxisIndex: 0, borderColor: mateChartGrid, strokeDashArray: 0 });
         }
       });
@@ -219,7 +322,7 @@
           var c = C[id];
           tipSeries.push(series.length);
           if (c.bar) {   // on through the next category, so a single one still draws
-            var mid = (b.q0 + b.rows / 2) / 5, on = c.data;
+            var mid = (b.q0 + b.body / 2) / 5, on = c.data;
             series.push({ name: c.name, type: 'line', data: on.map(function (v, i) {
               return v != null || (i > 0 && on[i - 1] != null) ? mid : null; }) });
             colors.push(c.color); widths.push(c.bar); dashes.push(0); curves.push('straight');
@@ -244,18 +347,18 @@
         });
       });
 
-      // Grid rows from the top: a band's gap, then its rows as a darker box.
+      // Grid rows from the top: a band's names, then its lines' rows as a darker box.
       var rowColors = [];
-      bands.forEach(function (b) { for (var r = 0; r < b.rows; r++) rowColors.push(r < b.gap ? 'transparent' : '#0f172a'); });
+      bands.forEach(function (b) { for (var r = 0; r < b.head + b.body; r++) rowColors.push(r < b.head ? 'transparent' : '#0f172a'); });
       var xLabels = { style: { colors: '#64748b', fontSize: '10px' }, rotate: 0, hideOverlappingLabels: true };
       if (opts.labelFormat) xLabels.formatter = opts.labelFormat;
 
-      el._c = new ApexCharts(el, {
+      el._c = new ApexCharts(plot, {
         chart: { type: 'line', height: 36 + 25 * Q, toolbar: { show: false }, zoom: { enabled: false },
                  fontFamily: 'inherit', background: 'transparent', parentHeightOffset: 0,
                  animations: { enabled: false },
                  events: {
-                   mounted: annotate, updated: annotate,
+                   mounted: drawn, updated: drawn,
                    mouseMove: function (event, ctx, config) { onHover(config.dataPointIndex); },
                    mouseLeave: function () { onLeave(); }
                  } },
@@ -279,43 +382,22 @@
       el._c.render();
     }
 
+    function drawn(chart) { annotate(chart); placeNames(chart); }
+
     // The library finds an x annotation by the text of its category's label, which labelFormat changes and
     // several categories share: it is placed in px here, again whenever the library redraws (a resize).
     function annotate(chart) {
       var g = chart.w.globals, step = g.gridWidth / Math.max(1, labels.length - 1);
+      var above = 0;   // a label starts under the names of the first band with lines
+      bands.some(function (b) { above += b.head; return b.body; });
       function px(i) { return i == null ? null : i * step + 'px'; }
       (opts.annotations || []).forEach(function (a) {
-        chart.addXaxisAnnotation(Object.assign({}, a, { x: px(a.x), x2: px(a.x2) }), false);
+        var label = a.label && Object.assign({}, a.label, { offsetY: above * g.gridHeight / render.rows });
+        chart.addXaxisAnnotation(Object.assign({}, a, { x: px(a.x), x2: px(a.x2) }, label ? { label: label } : {}), false);
       });
     }
 
-    function button(id) { return opts.legend ? opts.legend.querySelector('[data-series="' + id + '"]') : null; }
-    function paintLegend(id) {
-      var b = button(id);
-      if (C[id].present && b) b.style.display = '';
-      if (!b) return;
-      b.setAttribute('aria-pressed', isShown(id) ? 'true' : 'false');
-      b.querySelector('[data-swatch]').textContent = isShown(id) ? '■' : '□';
-    }
-    Object.keys(C).forEach(function (id) {
-      if (!C[id].present) return;
-      paintLegend(id);
-      if (!button(id)) return;   // a line without a button just shows
-      button(id).onclick = function () {
-        shown[id] = !isShown(id);
-        // The browser's copy takes this one change and keeps the rest: another chart on the page may have
-        // saved since this one started. This chart's own state is `shown`, whatever the storage does.
-        try {
-          var saved = JSON.parse(localStorage.getItem(opts.storageKey)) || {};
-          saved[id] = shown[id];
-          localStorage.setItem(opts.storageKey, JSON.stringify(saved));
-        } catch (e) {}
-        paintLegend(id);
-        render();
-      };
-    });
     render();
-    return { render: render, isShown: isShown };
   }
 
   mateBandChart.niceScale = niceScale;

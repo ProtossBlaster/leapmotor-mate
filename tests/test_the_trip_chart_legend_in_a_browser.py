@@ -1,8 +1,10 @@
 """The chart under a trip's map is one chart in bands — driving, battery, altitude — with one
-cursor line and one hover box across them. Its legend switches each line on and off, a band whose
-lines are all off folds away, and the choice is remembered in the browser for every trip.
+cursor line and one hover box across them. Each line is named above its band, on the side its scale
+prints, so a picture of the chart says by itself which line is which. The name switches its line on and
+off, a band whose lines are all off folds to its names, and the choice is remembered in the browser for
+every trip.
 
-A line switched off leaves an empty square in the legend. Measured in a real browser, because the
+A line switched off has an empty square by its name. Measured in a real browser, because the
 chart is drawn by ApexCharts at run time.
 Skips where it cannot run (no playwright, no Chromium), like the other browser tests.
 """
@@ -93,7 +95,7 @@ def mate(tmp_path_factory):
 _STATE = """() => {
   const chart = document.getElementById('trip-profile')._c;
   const legend = {};
-  document.querySelectorAll('#trip-profile-legend [data-series]').forEach(b => {
+  document.querySelectorAll('#trip-profile [data-series]').forEach(b => {
     if (b.offsetParent !== null) legend[b.dataset.series] = [b.getAttribute('aria-pressed'), b.querySelector('[data-swatch]').textContent];
   });
   const names = chart ? chart.w.globals.seriesNames : [];
@@ -113,8 +115,14 @@ def _open(page, url):
     return page.evaluate(_STATE)
 
 
+def _open_without_a_chart(page, url):
+    assert page.goto(url).status == 200
+    page.wait_for_selector("#trip-profile [data-series]")
+    return page.evaluate(_STATE)
+
+
 def _click(page, series):
-    page.click(f'#trip-profile-legend [data-series="{series}"]')
+    page.click(f'#trip-profile [data-series="{series}"]')
     return page.evaluate(_STATE)
 
 
@@ -152,8 +160,8 @@ def test_the_legend_switches_a_line_folds_an_empty_band_and_remembers_it(mate):
         assert off["bands"] == 3
 
         folded = _click(page, "power")
-        assert folded["lines"] == ["SOC", "Range", "Altitude", "Battery temp"] and folded["bands"] == 2, \
-            "a band with every line switched off still takes its height"
+        assert folded["lines"] == ["SOC", "Range", "Altitude", "Battery temp"] and folded["bands"] == 2.2, \
+            "a band with every line switched off does not fold to the row of its names"
         assert "km/h" not in folded["units"] and "kW" not in folded["units"]
 
         other = _open(page, mate + "/trips/2")
@@ -168,6 +176,67 @@ def test_the_legend_switches_a_line_folds_an_empty_band_and_remembers_it(mate):
         assert again["legend"]["power"] == ["false", "□"], "Power, switched off, did not stay off"
         assert again["lines"] == ["Speed", "SOC", "Range", "Altitude", "Battery temp"]
         assert errors == []
+    finally:
+        browser.close()
+        pw.stop()
+
+
+# The boxes of the names, the ends of the axis, and where each band's lines are: from its unit down, four rows.
+_NAMES = """() => {
+  const chart = document.getElementById('trip-profile'), g = chart._c.w.globals, left = chart.getBoundingClientRect().left + g.translateX;
+  const units = [...chart.querySelectorAll('.apexcharts-yaxis-label tspan')].filter(t => /[^0-9.-]/.test(t.textContent))
+    .map(t => t.getBoundingClientRect()).filter(r => r.right <= left).map(r => (r.top + r.bottom) / 2);
+  return {plot: [left, left + g.gridWidth], lines: 4 * g.gridHeight / (chart._c.w.config.yaxis[0].max * 5), tops: units.sort((a, b) => a - b), names: Object.fromEntries(
+    [...chart.querySelectorAll('[data-series]')].map(b => [b.dataset.series, b.getBoundingClientRect().toJSON()]))};
+}"""
+_BANDS = [("speed", "power"), ("soc", "range"), ("elev", "batt")]     # what each has on its left and its right scale
+
+
+def _names_stand_over_their_bands(page):
+    """Every name between the lines of the band before it and those of its own, clear of the other name."""
+    at = page.evaluate(_NAMES)
+    assert len(at["tops"]) == 3, at
+    for n, (left, right) in enumerate(_BANDS):
+        a, b = at["names"][left], at["names"][right]
+        for box in (a, b):
+            assert box["bottom"] <= at["tops"][n] + 2, ("a name lies on its band's lines", n, at)
+            assert n == 0 or box["top"] >= at["tops"][n - 1] + at["lines"], ("a name lies on the band before it", n, at)
+            assert at["plot"][0] <= box["left"] and box["right"] <= at["plot"][1], ("a name runs out of the plot", n, at)
+        assert a["left"] - at["plot"][0] < 10 and at["plot"][1] - b["right"] < 10, ("a name is not on its scale's side", n, at)
+        assert a["right"] <= b["left"] or a["bottom"] <= b["top"], ("two names overlap", n, at)
+    return [at["names"][left]["top"] != at["names"][right]["top"] for left, right in _BANDS]
+
+
+def test_each_line_is_named_over_its_band_on_the_side_of_its_scale(mate):
+    """At any width: names that do not fit side by side wrap, and their band makes room for the second line."""
+    pw, browser = chromium(sync_api)
+    try:
+        page = browser.new_page(viewport={"width": 1280, "height": 1200})
+        _open(page, mate + "/trips/1")
+        assert _names_stand_over_their_bands(page) == [False, False, False]
+        for width, wrapped in ((320, [False, False, True]), (1280, [False, False, False])):
+            page.set_viewport_size({"width": width, "height": 1200})
+            page.wait_for_function("rows => document.getElementById('trip-profile')._c.w.config.yaxis[0].max * 5 === rows",
+                                   arg=15 + sum(wrapped))
+            assert _names_stand_over_their_bands(page) == wrapped
+    finally:
+        browser.close()
+        pw.stop()
+
+
+def test_with_every_line_off_the_names_stay_to_switch_them_on(mate):
+    pw, browser = chromium(sync_api)
+    try:
+        page = browser.new_page()
+        lines = list(_open(page, mate + "/trips/1")["legend"])
+        for line in lines:
+            off = _click(page, line)
+        assert off["charts"] == 0 and off["legend"] == {line: ["false", "□"] for line in lines}
+        assert _open_without_a_chart(page, mate + "/trips/1")["legend"] == off["legend"], "nothing to switch a line on with"
+        page.focus('#trip-profile [data-series="soc"]')
+        page.keyboard.press("Enter")
+        assert page.evaluate(_STATE)["lines"] == ["SOC"]
+        assert page.evaluate("document.activeElement.dataset.series") == "soc", "the keyboard lost its place"
     finally:
         browser.close()
         pw.stop()
@@ -233,6 +302,12 @@ def test_the_stop_inside_a_joined_trip_is_shaded_where_it_was(mate):
             return [...document.querySelectorAll('#trip-profile .apexcharts-annotation-rect')]
                 .map(r => [+r.getAttribute('x') / w, +r.getAttribute('width') / w]); }""")
         assert shade == [pytest.approx([14 / 40, 7 / 40], abs=0.005)]
+        # Its label is read whole: under the names of the first band drawn, also with the band above it folded.
+        for first in ("speed", "soc"):
+            label, name = page.evaluate("""first => ['.apexcharts-xaxis-annotation-label', `[data-series="${first}"]`]
+                .map(s => document.querySelector('#trip-profile ' + s).getBoundingClientRect().toJSON())""", first)
+            assert label["top"] >= name["bottom"] - 1, (first, label, name)
+            _click(page, "speed")
     finally:
         browser.close()
         pw.stop()

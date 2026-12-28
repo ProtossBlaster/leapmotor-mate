@@ -4,21 +4,7 @@
    the page's Leaflet `map`. -#}
     <!-- Trip data: one chart in bands — driving (speed, power), battery (SoC, temperature, range), altitude -->
     <div id="trip-profile-panel" style="padding:12px 16px 16px; background:#1e293b; border-top:1px solid #334155">
-      <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2 mb-1">
-        <span style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">{{ t('trip_profile') }}</span>
-        {# Each entry switches its line on and off; an empty square is a line switched off. The bars
-           separate the bands, top to bottom. #}
-        <span id="trip-profile-legend" class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-          <button type="button" class="whitespace-nowrap" data-series="speed" aria-pressed="true"><span data-swatch style="color:#38bdf8">■</span> {{ t('speed') }}</button>
-          <button type="button" class="whitespace-nowrap" data-series="power" aria-pressed="true" data-tip="{{ t('chart_power_help') }}" style="display:none"><span data-swatch style="color:#f87171">■</span> {{ t('power') }}</button>
-          <span class="text-slate-700" aria-hidden="true">|</span>
-          <button type="button" class="whitespace-nowrap" data-series="soc" aria-pressed="true"><span data-swatch style="color:#22c55e">■</span> {{ t('soc') }}</button>
-          <button type="button" class="whitespace-nowrap" data-series="range" aria-pressed="true" style="display:none"><span data-swatch style="color:#a78bfa">■</span> {{ t('range') }}</button>
-          <span id="trip-profile-third-bar" class="text-slate-700" aria-hidden="true" style="display:none">|</span>
-          <button type="button" id="trip-profile-elev-legend" class="whitespace-nowrap" data-series="elev" aria-pressed="true" style="display:none"><span data-swatch style="color:#c9975f">■</span> {{ t('altitude') }}</button>
-          <button type="button" class="whitespace-nowrap" data-series="batt" aria-pressed="true" data-tip="{{ t('chart_battery_temp_help') }}" style="display:none"><span data-swatch style="color:#facc15">■</span> {{ t('battery_temp') }}</button>
-        </span>
-      </div>
+      <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">{{ t('trip_profile') }}</div>
       <div id="trip-profile"></div>
     </div>
     <script>
@@ -94,7 +80,6 @@
       // Elevation is a lookup on a downsampled + interpolated track (see _interpolate_elevation) —
       // only enriched trips have it, so its band exists only when at least one real value made it through.
       var hasElev = elevArr.some(function (v) { return v != null; });
-      if (hasElev) document.getElementById('trip-profile-elev-legend').style.display = '';
 
       // Bridge gaps in the terrain line with a dashed segment. SoC/speed truly are unknowable during
       // a signal drop-out and stay blank (see above), but the ground under the car didn't disappear —
@@ -151,9 +136,9 @@
       // Every line on its own scale inside its band. Labels print on the side named, three to a band.
       var C = {
         speed: { name: nmSpd, color: '#38bdf8', data: spdArr, unit: spdUnit, dec: 0 },
-        power: { name: nmPow, color: '#f87171', data: powArr, unit: 'kW', dec: 0, zeroLine: true },
+        power: { name: nmPow, color: '#f87171', data: powArr, unit: 'kW', dec: 0, zeroLine: true, help: {{ t('chart_power_help')|tojson }} },
         soc:   { name: nmSoc, color: '#22c55e', data: socArr, unit: '%', dec: 1 },
-        batt:  { name: nmBat, color: '#facc15', data: batDisp, unit: tempUnit, dec: 0 },
+        batt:  { name: nmBat, color: '#facc15', data: batDisp, unit: tempUnit, dec: 0, help: {{ t('chart_battery_temp_help')|tojson }} },
         range: { name: nmRng, color: '#a78bfa', data: rngDisp, unit: distUnit, dec: 0 },
         elev:  { name: nmElev, color: '#c9975f', data: elevArr, unit: elevUnit, dec: 0, dashed: hasElevDash ? elevDashArr : null },
       };
@@ -174,7 +159,6 @@
       var BANDS = [{ ids: ['speed', 'power'], left: 'speed', right: 'power' },
                    { ids: ['soc', 'range'], left: 'soc', right: 'range' },
                    { ids: ['elev', 'batt'], left: 'elev', right: 'batt' }];
-      if (present(elevArr) || present(batDisp)) document.getElementById('trip-profile-third-bar').style.display = '';
 
       // The hover box heads each point with its time of day in Mate's zone, each moment at its own offset
       // (a drive can cross a clock change), then the minute of the drive.
@@ -189,7 +173,7 @@
       // Which lines show is remembered in this browser for every trip.
       mateBandChart(el, {
         labels: labels, lines: C, bands: BANDS,
-        legend: document.getElementById('trip-profile-legend'),
+        switches: true,
         storageKey: 'mate.tripChart.shown',
         hoverTitle: clockAt,
         annotations: pauseAnns,

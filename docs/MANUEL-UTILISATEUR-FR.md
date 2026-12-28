@@ -1770,7 +1770,7 @@ journal. Avant, elle comptait pour 0 °C : sur une voiture sans capteur d'habita
   au-dessus de zéro fournie, en dessous renvoyée), **batterie** (SoC et autonomie estimée par la
   voiture) et **altitude avec la température de la batterie** (celle de la cellule la plus froide).
   Une bande a au plus deux échelles, une de chaque côté, chacune avec l'unité en haut et les
-  chiffres dans la couleur de sa courbe. Chaque entrée de la légende affiche ou masque sa courbe —
+  chiffres dans la couleur de sa courbe. Le nom de chaque courbe au-dessus de sa bande l'affiche ou la masque —
   un carré vide signale une courbe masquée — et une bande dont toutes les courbes sont masquées se
   replie. Toutes les courbes sont affichées au départ ; le choix est mémorisé dans le navigateur
   pour tous les trajets. La bulle commence par l'heure, à la seconde près, et la minute du trajet.
@@ -1943,7 +1943,7 @@ Le type est classé par une étiquette :
   wallbox pour une recharge à domicile avec wallbox associée, et combien de minutes il restait selon la
   voiture), **batterie** (SoC) et **températures** (celle de la cellule la plus froide et, si la
   température extérieure est activée dans les Réglages, l'air extérieur à l'emplacement de la voiture).
-  Chaque entrée de la légende allume et éteint sa ligne, une bande dont toutes les lignes sont éteintes se
+  Le nom de chaque ligne au-dessus de sa bande l'allume et l'éteint, une bande dont toutes les lignes sont éteintes se
   replie, le navigateur retient le choix, et l'encadré au survol s'ouvre sur l'heure et le temps écoulé
   depuis le premier relevé. La comparaison AC-DC de la page Wallbox est ce même graphique. Pendant qu'une
   recharge est en cours, le même graphique s'affiche en direct parmi les cartes en haut de la page, avec

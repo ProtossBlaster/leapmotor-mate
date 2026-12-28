@@ -87,9 +87,9 @@ def test_without_readings_there_is_no_line(client):
     assert "charge-facts" not in html and "No power data" in html
 
 
-def test_the_line_comes_above_the_charts_legend(client):
+def test_the_line_comes_above_the_chart(client):
     html = client.get("/api/charge/1/power-chart").text
-    assert html.index('class="charge-facts') < html.index('id="pcl-1"') < html.index('id="pc-1"')
+    assert html.index('class="charge-facts') < html.index('id="pc-1"')
 
 
 def test_an_outside_air_that_changed_is_its_lowest_to_its_highest(client):

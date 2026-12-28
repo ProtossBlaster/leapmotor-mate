@@ -26,7 +26,7 @@
   if (!el || typeof ApexCharts === 'undefined' || typeof mateBandChart === 'undefined') return;
   // htmx swaps the chart for a new one only with the page, but a chart left behind would keep its listeners.
   var holder = document.getElementById('stats-chart');
-  if (holder && holder._chart) { try { holder._chart.destroy(); } catch (e) {} holder._chart = null; }
+  if (holder && holder._drawnIn && holder._drawnIn._c) { try { holder._drawnIn._c.destroy(); } catch (e) {} }
   var D = JSON.parse(document.getElementById('stats-chart-data').textContent);
   var niceScale = mateBandChart.niceScale, extent = mateBandChart.extent, present = mateBandChart.present;
 
@@ -75,7 +75,7 @@
       C['state_' + s.code] = { name: s.name, color: s.color, data: s.data, bar: 14 };
       ids.push('state_' + s.code);
     });
-    BANDS.push({ ids: ids, height: 25 });
+    BANDS.push({ ids: ids, rows: 1, unnamed: true });   // named under the chart, with their times
   }
   // A band per quantity, its lines on one scale so they compare by eye.
   D.bands.forEach(function (b) {
@@ -97,7 +97,7 @@
   // The events at the bottom, a strip each.
   D.strips.forEach(function (s) {
     C['strip_' + s.key] = { name: s.name, color: s.color, data: s.data, bar: 8 };
-    BANDS.push({ ids: ['strip_' + s.key], height: 25 });
+    BANDS.push({ ids: ['strip_' + s.key], rows: 1 });
   });
 
   // Driving and charging tint the whole height, so a line's change lines up with what the car did.
@@ -134,7 +134,7 @@
       return D.times[i] == null ? '' : hover.format(D.times[i]);
     },
   });
-  if (holder) holder._chart = el._c;
+  if (holder) holder._drawnIn = el;
 })();
 </script>
 {% endif %}

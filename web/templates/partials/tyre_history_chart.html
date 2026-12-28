@@ -16,21 +16,8 @@
     </div>
   </div>
 {% if chart %}
-  {% set has_temp = (chart.temp_min + chart.temp_max)|reject('none')|list %}
   <script type="application/json" id="tyre-history-data">{{ chart|tojson }}</script>
-  <div class="flex justify-between items-center mb-1 gap-2 flex-wrap">
-    <span class="text-[11px] text-slate-500">― {{ t('tyre_history_min') }} &nbsp; ┄ {{ t('tyre_history_max') }}</span>
-    <span id="tyre-history-legend" class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-[11px] text-slate-500">
-      <button type="button" class="whitespace-nowrap" data-series="fl" aria-pressed="true" style="display:none"><span data-swatch style="color:#fbbf24">■</span> {{ t('tyre_fl') }}</button>
-      <button type="button" class="whitespace-nowrap" data-series="fr" aria-pressed="true" style="display:none"><span data-swatch style="color:#34d399">■</span> {{ t('tyre_fr') }}</button>
-      <button type="button" class="whitespace-nowrap" data-series="rl" aria-pressed="true" style="display:none"><span data-swatch style="color:#f472b6">■</span> {{ t('tyre_rl') }}</button>
-      <button type="button" class="whitespace-nowrap" data-series="rr" aria-pressed="true" style="display:none"><span data-swatch style="color:#a78bfa">■</span> {{ t('tyre_rr') }}</button>
-      {% if has_temp %}
-      <span class="text-slate-700" aria-hidden="true">|</span>
-      <button type="button" class="whitespace-nowrap" data-series="temp" aria-pressed="true" style="display:none"><span data-swatch style="color:#38bdf8">■</span> {{ t('outside_temp_label') }}</button>
-      {% endif %}
-    </span>
-  </div>
+  <div class="text-[11px] text-slate-500 mb-1">― {{ t('tyre_history_min') }} &nbsp; ┄ {{ t('tyre_history_max') }}</div>
   <div id="tyre-history-chart" class="-mx-1"></div>
   <script>
   (function () {
@@ -38,8 +25,9 @@
     if (!el || typeof ApexCharts === 'undefined' || typeof mateBandChart === 'undefined') return;
     // htmx swaps the whole card on a change of period: the chart before it is held by the card's
     // container, which stays, and is destroyed here — its element is already gone, its listeners not.
+    // The element is what is held: a line switched on or off has replaced the chart in it.
     var holder = document.getElementById('tyre-history');
-    if (holder && holder._tyreChart) { try { holder._tyreChart.destroy(); } catch (e) {} holder._tyreChart = null; }
+    if (holder && holder._drawnIn && holder._drawnIn._c) { try { holder._drawnIn._c.destroy(); } catch (e) {} }
     var D = JSON.parse(document.getElementById('tyre-history-data').textContent);
     // The axis is the day; each is noon UTC of its date, so no zone moves it to the next or last one.
     function at(day) { return new Date(day + 'T12:00:00Z'); }
@@ -81,12 +69,12 @@
     }
     mateBandChart(el, {
       labels: labels, lines: C, bands: BANDS,
-      legend: document.getElementById('tyre-history-legend'),
+      switches: true,
       storageKey: 'mate.tyreHistory.shown',
       decimalComma: {{ (lang != 'en')|tojson }},   // the rule of units.decimal_point, as the tyre card above
       hoverTitle: function (i) { return hoverFmt.format(at(D.days[i])); },
     });
-    if (holder) holder._tyreChart = el._c;
+    if (holder) holder._drawnIn = el;
   })();
   </script>
 {% else %}

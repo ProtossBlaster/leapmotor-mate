@@ -3,6 +3,8 @@ import mate_api  # explicit independent runtime; no sitecustomize hook
 from runtime_paths import prepare_installation
 prepare_installation()
 import asyncio
+import functools
+import hashlib
 import json
 import logging
 import os
@@ -477,6 +479,16 @@ templates.env.globals.update(
     range_estimates=_range_estimates,
 )
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
+
+
+@functools.lru_cache(maxsize=None)
+def _script(name: str) -> str:
+    """The address of one of Mate's own scripts, new whenever the file is: a browser keeps a script it has for
+    as long as it sees fit, and an updated page would run with the script of the version before."""
+    return f"static/{name}?v={hashlib.sha256((Path(__file__).parent / 'static' / name).read_bytes()).hexdigest()[:8]}"
+
+
+templates.env.globals["script"] = _script
 
 
 def _via_ingress(request: Request) -> bool:

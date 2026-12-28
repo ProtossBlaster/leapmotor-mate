@@ -160,7 +160,7 @@
   <div class="card md:col-span-1 lg:col-span-1 min-h-64">
     <link rel="stylesheet" href="static/vendor/leaflet/leaflet.css"/>
     <script src="static/vendor/leaflet/leaflet.js"></script>
-    <script src="static/trip-track.js"></script>
+    <script src="{{ script('trip-track.js') }}"></script>
     <div id="map-box"{% if last_position.lat is none %} style="display:none"{% endif %}>
       {# The heading, not a popup on the map, says how old the position is: a popup covered the
          map above the car and was cut off near an edge. The car's name is at the top of the page. #}

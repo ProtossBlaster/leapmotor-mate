@@ -1696,7 +1696,7 @@ soddisfatta **a ogni aggiornamento, tutto l'anno**.
   sopra lo zero erogata, sotto lo zero rientrata), **batteria** (SoC e autonomia stimata dall'auto)
   e **altitudine con la temperatura della batteria** (quella della cella più fredda). Una fascia ha
   al massimo due scale, una per lato, ognuna con l'unità in alto e i numeri nel colore della sua
-  linea. Ogni voce della legenda accende e spegne la sua linea — un quadratino vuoto indica una
+  linea. Il nome di ogni linea sopra la sua fascia la accende e la spegne — un quadratino vuoto indica una
   linea spenta — e una fascia con tutte le linee spente si chiude. Tutte le linee partono accese; la
   scelta viene ricordata nel browser per tutti i viaggi. Il riquadro si apre con l'ora del giorno,
   al secondo, e il minuto del viaggio. Mentre l'auto viaggia, lo stesso grafico compare in diretta in
@@ -1878,7 +1878,7 @@ Il tipo è classificato con un'etichetta:
   viaggio: **ricarica** (la potenza DC dell'auto, accanto la potenza AC della wallbox in una ricarica a
   casa con wallbox associata, e quanti minuti mancavano secondo l'auto), **batteria** (SoC) e
   **temperature** (quella della cella più fredda e, se la temperatura esterna è attiva nelle Impostazioni,
-  l'aria esterna dove si trova l'auto). Ogni voce della legenda accende e spegne la sua linea, una fascia
+  l'aria esterna dove si trova l'auto). Il nome di ogni linea sopra la sua fascia la accende e la spegne, una fascia
   con tutte le linee spente si ripiega, il browser ricorda la scelta e il riquadro al passaggio del mouse
   si apre con l'ora e il tempo dalla prima lettura. Il confronto AC-DC della pagina Wallbox è questo
   stesso grafico. Mentre una ricarica è in corso, lo stesso grafico compare in diretta tra le schede in

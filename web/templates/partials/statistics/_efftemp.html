@@ -39,7 +39,7 @@
     var datasets = [{
       label: '{{ t('stats_efftemp_electric') }}',
       data: data.points.map(function (p) { return { x: p.t, y: p.e, id: p.id, km: p.km, d: p.ts }; }),
-      backgroundColor: 'rgba(56,189,248,0.65)', pointRadius: 4, pointHoverRadius: 6, unit: 'kWh/100km'
+      color: '#38bdf8', backgroundColor: 'rgba(56,189,248,0.65)', pointRadius: 4, pointHoverRadius: 6, unit: 'kWh/100km'
     }];
     // The cubic drawn only over the temperatures the trips were at (D#498): beyond them it is a guess.
     // Sampled every 0.1 °C (48 steps at least), the step the hover cursor moves along it by. `u` is
@@ -79,18 +79,18 @@
     if (data.trend) {
       datasets.push({ type: 'line', label: '', data: curve(data.trend), isCurve: true, unit: 'kWh/100km',
         bandColor: 'rgba(56,189,248,0.15)',
-        borderColor: '#38bdf8', borderWidth: 1.5, borderDash: [6, 4],
+        color: '#38bdf8', borderColor: '#38bdf8', borderWidth: 1.5, borderDash: [6, 4],
         pointRadius: 0, pointHoverRadius: 4, pointHoverBackgroundColor: '#38bdf8', fill: false, tension: 0 });
     }
     if (data.fuel_points && data.fuel_points.length) {
       datasets.push({ label: '{{ t('stats_efftemp_petrol') }}',
         data: data.fuel_points.map(function (p) { return { x: p.t, y: p.l, id: p.id, km: p.km, d: p.ts }; }),
-        backgroundColor: 'rgba(251,146,60,0.65)', pointRadius: 4, pointHoverRadius: 6,
+        color: '#fb923c', backgroundColor: 'rgba(251,146,60,0.65)', pointRadius: 4, pointHoverRadius: 6,
         yAxisID: 'y1', unit: 'L/100km' });
       if (data.fuel_trend) {
         datasets.push({ type: 'line', label: '', data: curve(data.fuel_trend), isCurve: true, unit: 'L/100km',
           bandColor: 'rgba(251,146,60,0.15)',
-          borderColor: '#fb923c', borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 4,
+          color: '#fb923c', borderColor: '#fb923c', borderWidth: 1.5, borderDash: [6, 4], pointRadius: 0, pointHoverRadius: 4,
           pointHoverBackgroundColor: '#fb923c', fill: false, tension: 0, yAxisID: 'y1' });
       }
     }
@@ -142,7 +142,14 @@
       plugins: [bandPlugin, cursorLine],
       options: { responsive: true, maintainAspectRatio: true,
         interaction: { mode: 'efftempCursor', intersect: false },
-        plugins: { legend: { labels: { color: '#94a3b8', boxWidth: 12 } },
+        // As the band charts name their lines: each in its colour, an empty square for one switched off. The
+        // curve, dashed on the chart, has a dash for a name.
+        plugins: { legend: { align: 'start', labels: { boxWidth: 9, boxHeight: 9, generateLabels: function (chart) {
+            return Chart.defaults.plugins.legend.labels.generateLabels(chart).map(function (item) {
+              var ds = chart.data.datasets[item.datasetIndex], color = ds.color;
+              return Object.assign(item, { text: ds.isCurve ? '┄' : item.text, strokeStyle: color, lineWidth: 1, lineDash: [], hidden: false,
+                fillStyle: item.hidden ? 'transparent' : color, fontColor: item.hidden ? '#94a3b8' : color });
+            }); } } },
           tooltip: { usePointStyle: true, bodySpacing: 6, callbacks: {
             title: function (items) { return one(items[0].raw.x) + ' °C'; },
             label: function (c) {
