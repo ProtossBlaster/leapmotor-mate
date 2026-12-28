@@ -98,7 +98,10 @@
                Stays in the DOM (not disabled) so the prices form still posts its stored value
                unchanged — the number itself IS still used as the offline/in-progress fallback,
                it's just not something to look at or touch while the sensor is doing the job. #}
-            <div id="price-block-{{ key }}" class="flex items-center gap-2 self-end sm:self-auto {% if cost_modes[key] == 'dynamic' %}hidden{% endif %}">
+            {# …and shown while there is none (#559): hidden, nobody knew it was missing, and a charge the
+               sensor could not price stayed without a cost. An empty field has no value to change by accident. #}
+            {% set has_price = (settings.get(setting_key) or 0)|float(0) > 0 %}
+            <div id="price-block-{{ key }}" class="flex items-center gap-2 self-end sm:self-auto {% if cost_modes[key] == 'dynamic' and has_price %}hidden{% endif %}">
               <span class="text-slate-500 text-sm">{{ currency.symbol }}</span>
               <input type="number" name="{{ setting_key }}" id="price-input-{{ key }}"
                      value="{{ settings.get(setting_key, '') }}"
@@ -119,6 +122,9 @@
              editable here while dynamic is active, and what governs cost when the sensor misses. #}
           <div id="fallback-note-{{ key }}" class="text-[11px] text-slate-500 mt-1.5 {% if cost_modes[key] != 'dynamic' %}hidden{% endif %}">
             {{ t('cost_dynamic_fallback_note') }}
+          </div>
+          <div id="no-fallback-note-{{ key }}" class="text-[11px] text-amber-300 mt-1 {% if cost_modes[key] != 'dynamic' or has_price %}hidden{% endif %}">
+            {{ t('cost_dynamic_no_fallback') }}
           </div>
           {# Per-type dynamic sensor picker, lazy-loaded the first time this type turns dynamic.
              hx-target="this" is LOAD-BEARING: without it the div INHERITS the enclosing prices
@@ -307,8 +313,12 @@
       // an editable spinner there invited exactly the kind of accident that raised this, a
       // stray mouse-wheel scroll silently bumping the value). Stays in the DOM un-disabled so
       // its stored value still posts with the form (still the offline/in-progress fallback).
+      // Without one it is shown, with the note that says so (#559).
       const priceBlock = document.getElementById('price-block-' + ctype);
-      if (priceBlock) priceBlock.classList.toggle('hidden', mode === 'dynamic');
+      const priced = parseFloat((document.getElementById('price-input-' + ctype) || {}).value) > 0;
+      if (priceBlock) priceBlock.classList.toggle('hidden', mode === 'dynamic' && priced);
+      const noFallback = document.getElementById('no-fallback-note-' + ctype);
+      if (noFallback) noFallback.classList.toggle('hidden', mode !== 'dynamic' || priced);
     });
     refreshBandAvailability();
   }

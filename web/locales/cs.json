@@ -1439,6 +1439,7 @@
     "cost_mode_dynamic_desc": "Cena ze senzoru Home Assistant, která se v čase mění (např. Nordpool, Tibber).",
     "cost_dynamic_base_note": "Používá se také vždy, když je senzor nedostupný nebo pro dané nabíjení nemá data.",
     "cost_dynamic_fallback_note": "Záložní cena — používá se jen tehdy, když je senzor nedostupný nebo nemá data, případně dokud nabíjení ještě probíhá.",
+    "cost_dynamic_no_fallback": "Chybí záložní cena: nabíjení, které senzor nedokáže ocenit, zůstane bez nákladů. Zadejte ji zde a uložte.",
     "cost_custom_kwh_note": "Náklady = cena výše × kWh, které váš senzor Home Assistant hlásí na konci nabíjení. Použijte, pokud kupujete jen část nabité energie — zbytek pochází z vaší vlastní fotovoltaiky. Energie zobrazená v Mate zůstává naměřená; vaše hodnota se použije jen pro náklady.",
     "ckwh_picker_help": "Vyberte entitu, která obsahuje kWh, jež se mají za toto nabíjení účtovat. Mate přečte její hodnotu na konci nabíjení a vynásobí ji vaší pevnou cenou. Pokud není dostupná, nabíjení se ocení podle naměřené energie.",
     "ckwh_no_entities": "V Home Assistant nebyla nalezena žádná entita energie (kWh).",

@@ -1439,6 +1439,7 @@
     "cost_mode_dynamic_desc": "Price from a Home Assistant sensor that changes over time (e.g. Nordpool, Tibber).",
     "cost_dynamic_base_note": "Also used whenever the sensor is unreachable or has no data for a session.",
     "cost_dynamic_fallback_note": "Fallback price — used only if the sensor is unreachable or has no data, or while a charge is still in progress.",
+    "cost_dynamic_no_fallback": "There is no fallback price: a charge the sensor cannot price stays without a cost. Enter one here and save.",
     "cost_custom_kwh_note": "Cost = the price above × the kWh your Home Assistant sensor reports at the end of the charge. Use it when only part of a charge is bought — the rest coming from your own solar. The energy Mate shows stays the measured one; only the cost uses your figure.",
     "ckwh_picker_help": "Pick the entity that holds the kWh this charge should be billed for. Mate reads its value when the charge ends and multiplies it by your fixed price. If it is unavailable, the charge is priced on its measured energy instead.",
     "ckwh_no_entities": "No energy entity found in Home Assistant (kWh).",

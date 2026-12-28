@@ -2257,13 +2257,22 @@ def _charge_group_span(db, charge_id: int, started_at, ended_at):
     return min(starts), (max(ends) if all(ends) else None), (charge_id, *kids)
 
 
+# The charges Home Assistant did not answer for, with no fixed price to use instead: asked for again some
+# minutes later (price_charges_the_sensor_missed). The setting keeps them through a restart.
+_SENSOR_WAITING = "sensor_price_waiting"
+_SENSOR_RETRY_S = 600
+_unanswered: set = set()
+_sensor_ask_at = 0.0             # time.monotonic() before which a Home Assistant that was silent is left alone
+
+
 def _dynamic_sensor_cost(charge, energy: float, base: float, ctype: str = None) -> Optional[float]:
     """Cost from a live HA price-sensor history (Nordpool/Tibber/ENTSO-E-style dynamic
     tariffs): integrate the charge's real power curve same as TOU 'split', but price each
     interval by the sensor's value AT that instant (step-hold — these sensors update once
     an hour) instead of a static band. Falls back to the flat base price whenever the sensor
-    isn't configured, HA is unreachable, or it has no history for the window (never leaves
-    a charge silently uncosted just because one live lookup failed).
+    isn't configured, HA is unreachable, or it has no history for the window. With no base price
+    either (the Costs page hides it beside a sensor), a charge HA did not answer for is noted in
+    `_unanswered`, to be asked for again (#559).
     `ctype` (#106): the charge type, to resolve its own per-type sensor; None = legacy single."""
     entity_id = get_dynamic_price_entity_for(ctype) if ctype else get_dynamic_price_entity()
     if not entity_id or not charge["ended_at"]:
@@ -2288,8 +2297,10 @@ def _dynamic_sensor_cost(charge, energy: float, base: float, ctype: str = None) 
     if len(samples) < 2:
         return round(energy * base, 2) if base else None
 
-    price_hist = ha_client.get_history(entity_id, lo, hi)
+    price_hist = ha_client.read_history(entity_id, lo, hi)
     if not price_hist:
+        if price_hist is None and not base and "id" in charge.keys():
+            _unanswered.add(charge["id"])
         return round(energy * base, 2) if base else None
 
     idx, total_e, weighted = 0, 0.0, 0.0
@@ -2550,9 +2561,61 @@ def update_charge_type(charge_id: int, location_type: str,
     manually-priced charge's TYPE can never silently touch its PRICE. It still feeds the WAC like
     any priced charge (rate = cost ÷ billed DC energy)."""
     with _conn_rw() as db:
-        return _update_charge_type(db, charge_id, location_type, manual_cost, solar_kwh=solar_kwh,
-                                   cost_manual=cost_manual, _segment=_segment, _free=_free,
-                                   _no_cost=_no_cost, gross_kwh=gross_kwh)
+        out = _update_charge_type(db, charge_id, location_type, manual_cost, solar_kwh=solar_kwh,
+                                  cost_manual=cost_manual, _segment=_segment, _free=_free,
+                                  _no_cost=_no_cost, gross_kwh=gross_kwh)
+    waiting = _sensor_waiting()
+    if not _unanswered <= waiting:
+        set_setting(_SENSOR_WAITING, json.dumps(sorted(waiting | _unanswered)))
+    return out
+
+
+def _sensor_waiting() -> set:
+    try:
+        return {int(i) for i in json.loads(get_setting(_SENSOR_WAITING, "[]"))}
+    except (ValueError, TypeError):
+        return set()
+
+
+def price_charges_the_sensor_missed() -> int:
+    """Ask Home Assistant again for the charges it did not answer for (#559); returns how many got their
+    price. At most every ten minutes, and it stops at the first silence: each question can take the eight
+    seconds of the timeout. An empty history is an answer, and ends the wait.
+
+    One row at a time: the other pieces of a merged charge may have been priced from a history Home
+    Assistant no longer has. What the owner said meanwhile stands: another type, a typed cost, free."""
+    global _sensor_ask_at
+    try:
+        waiting = _sensor_waiting()
+    except sqlite3.Error:            # fresh install: no settings yet
+        return 0
+    if not waiting or time.monotonic() < _sensor_ask_at:
+        return 0
+    _sensor_ask_at = time.monotonic() + _SENSOR_RETRY_S
+    priced, vehicle = 0, _current_vehicle_id()
+    for charge_id in sorted(waiting):
+        row = get_charge(charge_id)
+        if row and vehicle is not None and row["vehicle_id"] != vehicle:
+            continue                 # its readings are looked up for the car on screen: it waits for its own
+        _unanswered.discard(charge_id)
+        if row and row["location_type"] == "HOME" and row["cost"] is None and not _paid_by_its_group(row):
+            if update_charge_type(charge_id, "HOME", _segment=True).get("cost") is not None:
+                priced += 1
+            elif charge_id in _unanswered:
+                break
+        waiting.discard(charge_id)
+    else:
+        _sensor_ask_at = 0.0         # it answers
+    set_setting(_SENSOR_WAITING, json.dumps(sorted(waiting)))
+    return priced
+
+
+def _paid_by_its_group(row: dict) -> bool:
+    """Whether this charge has no cost of its own because a total typed for the whole group pays for it."""
+    if row.get("cost_manual"):
+        return True
+    parent = get_charge(row["merged_into_id"]) if row.get("merged_into_id") else {}
+    return bool(parent.get("cost_manual") or (parent.get("gross_kwh") or 0) > 0)
 
 
 def _update_charge_type(db, charge_id: int, location_type: str,
@@ -2888,6 +2951,10 @@ def auto_confirm_home_charges() -> int:
     return len(rows)
 
 
+# The charges the prices in effect could not cost, so that they are not asked for on every page.
+_unpriceable: dict = {"prices": None, "charges": set()}
+
+
 def price_default_charges() -> int:
     """Price the charges that «I always charge at home» (v3.14.15, disc #255) created ALREADY typed.
 
@@ -2910,17 +2977,30 @@ def price_default_charges() -> int:
     cost, or one typed in without it, was left so by its owner.
 
     ⚠️ Bails out unless a tariff for the type is actually configured: with nothing to price with, the rows
-    would stay in the set and be re-selected on every single page render.
+    would stay in the set and be re-selected on every single page render. A sensor or a band is a tariff as
+    much as a fixed price is (#559, @mrskizzex: with the sensor alone, no home charge was ever priced). A
+    charge that still gets no cost is remembered until the prices change or Mate restarts.
 
-    Runs on page renders, like its siblings (a settings probe + one SELECT, normally 0 rows).
+    Runs on page renders and on charge_pricing's timer (a settings probe + one SELECT, normally 0 rows).
     Returns how many were priced."""
+    global _sensor_ask_at
     try:
         default = get_setting("home_charges_default", "0")
         types = {"1": ("HOME",), "2": ("AC", "FAST")}.get(default, ())
         if not types:
             return 0
-        prices = get_charge_prices()
-        types = [k for k in types if float(prices.get(PRICE_KEYS[k]) or 0)]
+        prices, config = get_charge_prices(), get_cost_config()
+        sensor = get_dynamic_price_entity_for("HOME")
+        in_effect = json.dumps([prices, config, sensor], sort_keys=True, default=str)
+        if _unpriceable["prices"] != in_effect:
+            _unpriceable.update(prices=in_effect, charges=set())
+
+        def can_price(kind):
+            mode = config["modes"].get(kind)
+            return (float(prices.get(PRICE_KEYS[kind]) or 0) > 0
+                    or (mode == "dynamic" and bool(sensor) and time.monotonic() >= _sensor_ask_at)
+                    or (mode == "tou" and _band_priced(config["bands"], kind)))
+        types = [k for k in types if can_price(k)]
         if not types:
             return 0
         query = (f"SELECT id, location_type FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
@@ -2931,11 +3011,21 @@ def price_default_charges() -> int:
             query += " AND id > ? AND COALESCE(manual_entry, 0) = 0"
             params.append(int(get_setting(PUBLIC_DEFAULT_FROM_KEY, "0") or 0))
         rows = _get().execute(query, params).fetchall()
+        skip = _unpriceable["charges"] | _sensor_waiting()
     except (sqlite3.Error, TypeError, ValueError):   # fresh install, or no usable price
         return 0
+    priced = 0
     for r in rows:
-        update_charge_type(r["id"], r["location_type"])
-    return len(rows)
+        if r["id"] in skip:
+            continue
+        if update_charge_type(r["id"], r["location_type"]).get("cost") is not None:
+            priced += 1
+        elif r["id"] in _unanswered:                 # silent: the others would each wait for the timeout
+            _sensor_ask_at = time.monotonic() + _SENSOR_RETRY_S
+            break
+        else:
+            _unpriceable["charges"].add(r["id"])
+    return priced
 
 
 PUBLIC_DEFAULT_FROM_KEY = "public_charges_default_from"   # the last charge closed before it was turned on

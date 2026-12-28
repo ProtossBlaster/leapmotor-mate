@@ -1439,6 +1439,7 @@
     "cost_mode_dynamic_desc": "Prix depuis un capteur Home Assistant qui change dans le temps (ex. Nordpool, Tibber).",
     "cost_dynamic_base_note": "Utilisé aussi quand le capteur est injoignable ou n'a pas de données pour une session.",
     "cost_dynamic_fallback_note": "Prix de secours — utilisé seulement si le capteur est injoignable ou sans données, ou pendant qu'une recharge est en cours.",
+    "cost_dynamic_no_fallback": "Il n'y a pas de prix de secours : une recharge que le capteur ne peut pas tarifer reste sans coût. Saisissez-en un ici et enregistrez.",
     "cost_custom_kwh_note": "Coût = le prix ci-dessus × les kWh que votre capteur Home Assistant indique à la fin de la charge. Utile quand une partie seulement de la charge est achetée, le reste venant de votre solaire. L'énergie affichée par Mate reste celle mesurée ; seul le coût utilise votre valeur.",
     "ckwh_picker_help": "Choisissez l'entité contenant les kWh à facturer pour cette charge. Mate lit sa valeur à la fin de la charge et la multiplie par votre prix fixe. Si elle est indisponible, la charge est tarifée sur l'énergie mesurée.",
     "ckwh_no_entities": "Aucune entité d'énergie trouvée dans Home Assistant (kWh).",

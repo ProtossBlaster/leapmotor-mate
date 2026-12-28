@@ -1439,6 +1439,7 @@
     "cost_mode_dynamic_desc": "Cijena iz Home Assistant senzora koja se mijenja kroz vrijeme (npr. Nordpool, Tibber).",
     "cost_dynamic_base_note": "Također se koristi kad god je senzor nedostupan ili nema podataka za sesiju.",
     "cost_dynamic_fallback_note": "Zamjenska cijena — koristi se samo ako je senzor nedostupan ili nema podataka, ili dok je punjenje još u tijeku.",
+    "cost_dynamic_no_fallback": "Nema rezervne cijene: punjenje kojem senzor ne može odrediti cijenu ostaje bez troška. Unesite je ovdje i spremite.",
     "cost_custom_kwh_note": "Trošak = gornja cijena × kWh koje vaš Home Assistant senzor prijavi na kraju punjenja. Koristite kada se plaća samo dio punjenja — a ostatak dolazi iz vlastite solarne elektrane. Energija koju Mate prikazuje ostaje izmjerena; samo trošak koristi vašu brojku.",
     "ckwh_picker_help": "Odaberite entitet koji sadrži kWh po kojima se ovo punjenje treba naplatiti. Mate čita njegovu vrijednost na kraju punjenja i množi je vašom fiksnom cijenom. Ako nije dostupan, punjenje se obračunava prema izmjerenoj energiji.",
     "ckwh_no_entities": "U Home Assistantu nije pronađen nijedan entitet energije (kWh).",

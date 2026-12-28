@@ -485,7 +485,11 @@ def _cost_wallbox_section() -> str:
         for t in ("HOME", "AC", "FAST", "HPC"):
             if modes.get(t, cfg.get("mode", "flat")) == "dynamic":
                 lines.append(f"Dynamic sensor ({t}): "
-                             f"{db_reader.get_dynamic_price_entity_for(t) or '(none)'}")
+                             f"{db_reader.get_dynamic_price_entity_for(t) or '(none)'}"
+                             + ("" if float(prices.get(db_reader.PRICE_KEYS[t]) or 0) else f" · {t} has no fallback price")
+                             + f" · {len(db_reader._sensor_waiting())} waiting for the price sensor")
+        lines.append(f"New charges  : {db_reader.get_setting('home_charges_default', '0')}"
+                     " (0 = no type, 1 = always at home, 2 = always public)")
     except Exception as e:  # noqa: BLE001
         lines.append(f"(cost config unavailable: {e})")
     try:

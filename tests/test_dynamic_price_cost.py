@@ -6,7 +6,7 @@ flat sensor reading, a price that changes mid-session, a brief spike, and every 
 
 Fixture: a 2h charge, constant 5.0 kW (250V × 20A), sampled every 15 min → 8 equal 1.25 kWh
 intervals, 10.0 kWh total — matches `energy_added_kwh` exactly so expected costs are hand-checkable.
-Pure db_reader with ha_client.get_history monkeypatched → no network, CI-safe.
+Pure db_reader with ha_client.read_history monkeypatched → no network, CI-safe.
 """
 import sqlite3
 from datetime import datetime, timedelta, timezone
@@ -59,7 +59,7 @@ def _ts(minutes):
 def test_flat_sensor_reading_matches_simple_multiplication(monkeypatch):
     con = _db()
     _setup(monkeypatch, con)
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: [(_ts(0), 0.30)])
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: [(_ts(0), 0.30)])
     assert db_reader.compute_cost(_charge()) == 3.00   # 10 kWh × 0.30, no matter the base price
 
 
@@ -67,7 +67,7 @@ def test_price_change_mid_session_weights_by_energy_in_each_period(monkeypatch):
     con = _db()
     _setup(monkeypatch, con)
     # 0.20 for the first 30 min (2 intervals → 2.5 kWh), 0.40 for the remaining 90 min (6 → 7.5 kWh)
-    monkeypatch.setattr(ha_client, "get_history",
+    monkeypatch.setattr(ha_client, "read_history",
                          lambda eid, lo, hi: [(_ts(0), 0.20), (_ts(30), 0.40)])
     # weighted avg = (2.5*0.20 + 7.5*0.40) / 10 = 0.35 → cost = 10 * 0.35
     assert db_reader.compute_cost(_charge()) == 3.50
@@ -76,7 +76,7 @@ def test_price_change_mid_session_weights_by_energy_in_each_period(monkeypatch):
 def test_falling_price_is_the_mirror_case(monkeypatch):
     con = _db()
     _setup(monkeypatch, con)
-    monkeypatch.setattr(ha_client, "get_history",
+    monkeypatch.setattr(ha_client, "read_history",
                          lambda eid, lo, hi: [(_ts(0), 0.40), (_ts(30), 0.20)])
     # weighted avg = (2.5*0.40 + 7.5*0.20) / 10 = 0.25 → cost = 10 * 0.25
     assert db_reader.compute_cost(_charge()) == 2.50
@@ -86,7 +86,7 @@ def test_brief_spike_only_weighs_its_own_slice(monkeypatch):
     con = _db()
     _setup(monkeypatch, con)
     # spike to 1.00 for one 15-min interval (45→60 min = 1.25 kWh), 0.20 everywhere else (8.75 kWh)
-    monkeypatch.setattr(ha_client, "get_history",
+    monkeypatch.setattr(ha_client, "read_history",
                          lambda eid, lo, hi: [(_ts(0), 0.20), (_ts(45), 1.00), (_ts(60), 0.20)])
     # weighted = 8.75*0.20 + 1.25*1.00 = 1.75 + 1.25 = 3.00 → avg 0.30 → cost = 10 * 0.30
     assert db_reader.compute_cost(_charge()) == 3.00
@@ -97,7 +97,7 @@ def test_price_series_starting_after_window_uses_earliest_known_price(monkeypatc
     _setup(monkeypatch, con)
     # HA's history has no "value at window start" reference — first change is at 60 min.
     # Everything before it must fall back to that first known price (0.50), not crash.
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: [(_ts(60), 0.50)])
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: [(_ts(60), 0.50)])
     assert db_reader.compute_cost(_charge()) == 5.00   # 10 kWh × 0.50 throughout
 
 
@@ -105,7 +105,7 @@ def test_no_entity_configured_falls_back_to_flat_base_price(monkeypatch):
     con = _db()
     _setup(monkeypatch, con, entity_id="")
     called = []
-    monkeypatch.setattr(ha_client, "get_history", lambda *a: called.append(1) or [(_ts(0), 0.99)])
+    monkeypatch.setattr(ha_client, "read_history", lambda *a: called.append(1) or [(_ts(0), 0.99)])
     assert db_reader.compute_cost(_charge()) == 2.50   # 10 kWh × base 0.25
     assert not called                                  # never even queries HA without an entity
 
@@ -113,7 +113,7 @@ def test_no_entity_configured_falls_back_to_flat_base_price(monkeypatch):
 def test_sensor_unreachable_falls_back_to_flat_base_price(monkeypatch):
     con = _db()
     _setup(monkeypatch, con)
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: [])   # HA down / no history
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: [])   # HA down / no history
     assert db_reader.compute_cost(_charge()) == 2.50   # 10 kWh × base 0.25
 
 
@@ -121,7 +121,7 @@ def test_in_progress_charge_falls_back_to_flat_base_price(monkeypatch):
     con = _db()
     _setup(monkeypatch, con)
     called = []
-    monkeypatch.setattr(ha_client, "get_history", lambda *a: called.append(1) or [(_ts(0), 0.99)])
+    monkeypatch.setattr(ha_client, "read_history", lambda *a: called.append(1) or [(_ts(0), 0.99)])
     assert db_reader.compute_cost(_charge(ended=False)) == 2.50   # no window to integrate yet
     assert not called
 
@@ -129,5 +129,5 @@ def test_in_progress_charge_falls_back_to_flat_base_price(monkeypatch):
 def test_no_base_price_and_no_dynamic_data_returns_none(monkeypatch):
     con = _db()
     _setup(monkeypatch, con, base_price=None)
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: [])
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: [])
     assert db_reader.compute_cost(_charge()) is None   # nothing knowable, not a guessed 0

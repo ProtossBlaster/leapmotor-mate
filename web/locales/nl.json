@@ -1439,6 +1439,7 @@
     "cost_mode_dynamic_desc": "Prijs uit een Home Assistant-sensor die in de loop van de tijd verandert (bijv. Nordpool, Tibber).",
     "cost_dynamic_base_note": "Wordt ook gebruikt wanneer de sensor onbereikbaar is of geen gegevens voor een sessie heeft.",
     "cost_dynamic_fallback_note": "Terugvalprijs — alleen gebruikt als de sensor onbereikbaar is of geen gegevens heeft, of zolang een laadbeurt nog loopt.",
+    "cost_dynamic_no_fallback": "Er is geen reserveprijs: een laadsessie waarvoor de sensor geen prijs geeft, blijft zonder kosten. Vul er hier een in en sla op.",
     "cost_custom_kwh_note": "Kosten = de prijs hierboven × de kWh die je Home Assistant-sensor aan het einde van de laadbeurt meldt. Voor als je maar een deel van een laadbeurt koopt en de rest van je eigen zonnepanelen komt. De energie die Mate toont blijft de gemeten waarde; alleen de kosten gebruiken jouw getal.",
     "ckwh_picker_help": "Kies de entiteit met de kWh die voor deze laadbeurt in rekening moeten worden gebracht. Mate leest de waarde aan het einde van de laadbeurt en vermenigvuldigt die met je vaste prijs. Is die niet beschikbaar, dan wordt de gemeten energie gebruikt.",
     "ckwh_no_entities": "Geen energie-entiteit gevonden in Home Assistant (kWh).",

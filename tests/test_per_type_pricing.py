@@ -71,7 +71,7 @@ def test_requesters_scenario_home_dynamic_public_fixed(monkeypatch):
     con = _db()
     modes = {"HOME": "dynamic", "AC": "flat", "FAST": "flat", "HPC": "flat"}
     _setup(monkeypatch, con, modes, entities={"HOME": "sensor.home_price"})
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: [(_ts(0), 0.30)])
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: [(_ts(0), 0.30)])
     assert db_reader.compute_cost(_charge("HOME")) == 3.00   # 10 kWh × sensor 0.30
     assert db_reader.compute_cost(_charge("AC")) == 5.00     # 10 × flat 0.50 — sensor NOT used
     assert db_reader.compute_cost(_charge("FAST")) == 6.00
@@ -88,7 +88,7 @@ def test_compute_cost_defense_in_depth_rejects_away_dynamic(monkeypatch):
     _setup(monkeypatch, con, modes,
            entities={"HOME": "sensor.home_price", "FAST": "sensor.dc_price"})
     hist = {"sensor.home_price": [(_ts(0), 0.30)], "sensor.dc_price": [(_ts(0), 0.05)]}
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: hist.get(eid, []))
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: hist.get(eid, []))
     assert db_reader.compute_cost(_charge("HOME")) == 3.00   # HOME dynamic is legitimate
     assert db_reader.compute_cost(_charge("FAST")) == 6.00   # FAST forced to its base, sensor ignored
 
@@ -106,7 +106,7 @@ def test_home_dynamic_falls_back_to_legacy_single_entity(monkeypatch):
     con = _db()
     modes = {"HOME": "dynamic", "AC": "flat", "FAST": "flat", "HPC": "flat"}
     _setup(monkeypatch, con, modes, entities={}, legacy_entity="sensor.legacy")
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi:
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi:
                         [(_ts(0), 0.40)] if eid == "sensor.legacy" else [])
     assert db_reader.compute_cost(_charge("HOME")) == 4.00
 
@@ -118,7 +118,7 @@ def test_away_dynamic_never_borrows_the_home_sensor(monkeypatch):
     con = _db()
     modes = {"HOME": "flat", "AC": "flat", "FAST": "dynamic", "HPC": "flat"}
     _setup(monkeypatch, con, modes, entities={}, legacy_entity="sensor.legacy")
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: [(_ts(0), 0.05)])
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: [(_ts(0), 0.05)])
     assert db_reader.compute_cost(_charge("FAST")) == 6.00   # base 0.60 — NOT 0.05×10 from home
 
 
@@ -136,7 +136,7 @@ def test_tri_mode_mix_in_one_config(monkeypatch):
     monkeypatch.setattr(db_reader, "get_dynamic_price_entity", lambda: "")
     monkeypatch.setattr(db_reader, "get_dynamic_price_entity_for",
                         lambda ct: "sensor.home_price" if ct == "HOME" else "")
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: [(_ts(0), 0.30)])
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: [(_ts(0), 0.30)])
     assert db_reader.compute_cost(_charge("HOME")) == 3.00   # dynamic sensor
     assert db_reader.compute_cost(_charge("AC")) == 2.00     # its band price
     assert db_reader.compute_cost(_charge("FAST")) == 6.00   # flat base
@@ -180,7 +180,7 @@ def test_e2e_migration_corrects_legacy_dynamic_through_real_config(monkeypatch):
         con.execute("INSERT INTO settings VALUES (?,?)", (k, v))
     con.commit()
     monkeypatch.setattr(db_reader, "_get", lambda: con)
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi:
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi:
                         [(_ts(0), 0.30)] if eid == "sensor.home_tariff" else [])
     assert db_reader.compute_cost(_charge("HOME")) == 3.00   # sensor keeps pricing home
     assert db_reader.compute_cost(_charge("FAST")) == 6.00   # NOT 3.00 — the bug is corrected
@@ -198,7 +198,7 @@ def test_config_without_modes_map_uses_global_mode(monkeypatch):
     monkeypatch.setattr(db_reader, "get_dynamic_price_entity", lambda: "sensor.legacy")
     monkeypatch.setattr(db_reader, "get_dynamic_price_entity_for",
                         lambda ct: "sensor.legacy" if ct == "HOME" else "")
-    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: [(_ts(0), 0.30)])
+    monkeypatch.setattr(ha_client, "read_history", lambda eid, lo, hi: [(_ts(0), 0.30)])
     assert db_reader.compute_cost(_charge("HOME")) == 3.00
 
 

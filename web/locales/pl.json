@@ -1439,6 +1439,7 @@
     "cost_mode_dynamic_desc": "Cena z czujnika Home Assistant, która zmienia się w czasie (np. Nordpool, Tibber).",
     "cost_dynamic_base_note": "Używana też, gdy czujnik jest niedostępny lub nie ma danych dla sesji.",
     "cost_dynamic_fallback_note": "Cena zapasowa — używana tylko gdy czujnik jest niedostępny lub bez danych, albo gdy ładowanie wciąż trwa.",
+    "cost_dynamic_no_fallback": "Brak ceny zapasowej: ładowanie, którego czujnik nie może wycenić, pozostaje bez kosztu. Wpisz ją tutaj i zapisz.",
     "cost_custom_kwh_note": "Koszt = powyższa cena × kWh, które Twój czujnik Home Assistant podaje na koniec ładowania. Przydaje się, gdy kupujesz tylko część ładowania, a reszta pochodzi z własnej fotowoltaiki. Energia pokazywana przez Mate pozostaje zmierzona; Twoja liczba wpływa tylko na koszt.",
     "ckwh_picker_help": "Wybierz encję z liczbą kWh do rozliczenia tego ładowania. Mate odczyta jej wartość po zakończeniu ładowania i pomnoży przez Twoją stałą cenę. Jeśli będzie niedostępna, ładowanie zostanie wycenione według zmierzonej energii.",
     "ckwh_no_entities": "Nie znaleziono encji energii w Home Assistant (kWh).",

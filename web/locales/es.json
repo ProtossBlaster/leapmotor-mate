@@ -1439,6 +1439,7 @@
     "cost_mode_dynamic_desc": "Precio tomado de un sensor de Home Assistant que cambia con el tiempo (p. ej. Nordpool, Tibber).",
     "cost_dynamic_base_note": "Se usa también siempre que el sensor no esté disponible o no tenga datos de una sesión.",
     "cost_dynamic_fallback_note": "Precio de reserva — se usa solo si el sensor no está disponible o no tiene datos, o mientras una carga sigue en marcha.",
+    "cost_dynamic_no_fallback": "No hay precio de reserva: una carga a la que el sensor no pueda poner precio se queda sin coste. Introduce uno aquí y guarda.",
     "cost_custom_kwh_note": "Coste = el precio de arriba × los kWh que tu sensor de Home Assistant indica al terminar la carga. Para cuando solo compras una parte de la carga y el resto viene de tu solar. La energía que muestra Mate sigue siendo la medida; solo el coste usa tu cifra.",
     "ckwh_picker_help": "Elige la entidad con los kWh que deben facturarse en esta carga. Mate lee su valor al terminar la carga y lo multiplica por tu precio fijo. Si no está disponible, la carga se tarifica con la energía medida.",
     "ckwh_no_entities": "No se ha encontrado ninguna entidad de energía en Home Assistant (kWh).",

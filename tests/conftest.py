@@ -27,18 +27,19 @@ def pytest_sessionstart(session):
     # nothing itself, and a file chosen there would reach every worker. Every other process chooses.
     if not session.config.pluginmanager.hasplugin("dsession"):
         os.environ.setdefault("DB_PATH", str(pathlib.Path(tempfile.mkdtemp(prefix="mate-suite-")) / "leapmotor_mate.db"))
-        # web/main.py starts five background sweepers at import. In the suite they outlive the test
+        # web/main.py starts six background sweepers at import. In the suite they outlive the test
         # that imported main and read whatever file a LATER test has pointed db_reader.DB_PATH at: a
         # tick inside a restore test held a second connection on its backup, so the WAL was never
         # folded into it ("missing tables", CI on 1b6d931). Marked as started, they never start.
         # After the DB_PATH line above: these import db_reader, which reads it once.
         # → tests/test_the_suite_runs_no_background_sweeper.py
+        import charge_pricing
         import ec_enrich
         import efftemp_trend
         import elevation_enrich
         import place_lookup
         import trip_weather
-        for sweeper in (ec_enrich, efftemp_trend, elevation_enrich, place_lookup, trip_weather):
+        for sweeper in (charge_pricing, ec_enrich, efftemp_trend, elevation_enrich, place_lookup, trip_weather):
             sweeper._bg_started = True
 
 # Whatever databases were sitting in the repository when the suite started, and when they were last

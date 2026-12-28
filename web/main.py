@@ -44,6 +44,7 @@ import demo
 import maintenance
 import research
 import ec_enrich
+import charge_pricing
 import efftemp_trend
 import elevation_enrich
 import trip_weather
@@ -261,6 +262,8 @@ trip_weather.start_background()
 place_lookup.start_background()
 # …and the consumption-vs-temperature trend each car's MQTT bridge publishes (D#498).
 efftemp_trend.start_background()
+# …and the type and the cost of the charges that ended, which the pages also see to (#559).
+charge_pricing.start_background()
 
 
 def _nice(x) -> str:
@@ -693,6 +696,8 @@ def _ctx(**kwargs):
     # counting none of them. Same lazy sweep, same update_charge_type path, and it catches the
     # backlog of whoever turned that switch on weeks ago.
     db_reader.price_default_charges()
+    # And the charges whose price sensor Home Assistant did not answer for, every ten minutes at most (#559).
+    db_reader.price_charges_the_sensor_missed()
     # Same piggyback for the rows one plug-in was cut into by a wallbox pause (#374): a cursor read
     # and one indexed SELECT per render, and each charge is examined exactly once.
     db_reader.join_charges_split_by_a_pause()
