@@ -36,9 +36,10 @@
   <div class="card">
     <div class="stat-label">{{ t('v2l_total') }}</div>
     <div class="flex items-baseline gap-1">
-      <span class="stat-value text-emerald-400">{{ (totals.v2l_total_kwh or 0) | nice }}</span>
+      <span class="stat-value text-emerald-400">{{ totals.v2l_kwh.battery | nice }}</span>
       <span class="text-slate-400 text-sm">kWh</span>
     </div>
+    <div class="text-[11px] text-slate-500 mt-0.5" title="{{ t('v2l_note') }}">{{ t('v2l_from_battery') }}{% if totals.v2l_kwh.battery %}<br>{{ t('v2l_to_load') }}: <span class="whitespace-nowrap">~{{ totals.v2l_kwh.load | nice }} kWh</span>{% endif %}</div>
   </div>
   <div class="card">
     <div class="stat-label">{{ t('energy_charged') }}</div>

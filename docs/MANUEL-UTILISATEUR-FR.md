@@ -1615,12 +1615,19 @@ Plus bas, vous trouvez des mini-statistiques et un **indicateur de « réactivit
 envoyées.
 
 Quand la voiture alimente un appareil externe via l'adaptateur **V2L** (vehicle-to-load), l'Aperçu affiche un
-**bloc V2L** avec l'**état** (Actif / Inactif), la **puissance instantanée** en watts — indiquée **nette de la
-consommation propre de la voiture (~300 W)** pour correspondre à ce que votre appareil consomme réellement,
-avec une barre 0–3500 W — et l'**énergie soutirée durant la session** ; il se rafraîchit environ toutes les
-**10 s** pendant une session. Le bloc est en **lecture seule** : le V2L se déclenche depuis la voiture (levier
-sur P + un appareil branché), pas depuis Mate. Il est précis à partir d'environ **42 W** (la résolution du
-capteur de courant de la voiture — une petite charge de ~10 W reste invisible).
+**bloc V2L** avec l'**état** (Actif / Inactif) et deux lignes, chacune avec sa puissance et l'énergie de la
+session :
+**De la batterie** est ce que la voiture mesure : tout ce qui sort de la batterie, pour votre appareil et pour
+la voiture elle-même. **Vers l'appareil, estimation** est ce chiffre moins la consommation de la voiture, et
+porte un **~** devant. La voiture ne dit pas combien arrive à la prise : Mate retire donc ce qu'elle consommait
+juste avant, et jamais moins de 300 W. Cette consommation monte et descend, si bien qu'avec de petites charges
+l'estimation peut être très éloignée : sur une B10 qui alimentait une maison à travers un compteur, Mate a
+estimé 60 Wh là où le compteur en a mesuré 45, alors que 118 sont sortis de la batterie. Pour un chiffre exact,
+mettez un compteur sur la charge.
+La puissance est la moyenne de la dernière minute, et la barre va jusqu'à 3500 W. Le bloc se rafraîchit environ
+toutes les **10 s** pendant une session. Si la voiture perd le réseau, rien n'est compté jusqu'à son retour. Il
+est en **lecture seule** : le V2L se déclenche depuis la voiture (levier sur P + un appareil branché), pas
+depuis Mate.
 
 La carte **Dernière position connue** affiche aussi le tracé GPS du dernier trajet du jour — pendant la
 conduite, celui du trajet en cours — comme le détail du trajet.
@@ -2022,7 +2029,8 @@ terminés — pas le compteur de la voiture) et nombre de trajets,
 **meilleure**, **énergie consommée et rechargée** (l'énergie rechargée est ce que les bornes ont
 **délivré**, avec le chiffre **dans la batterie** en dessous — la même paire que la page Recharges 🆕), **récupération** totale et moyenne, nombre de **sessions de
 recharge**, avec les **tendances** correspondantes (efficacité et récupération dans le temps). Les totaux
-incluent désormais une carte **Total V2L** avec l'énergie cumulée soutirée via V2L sur tout l'historique.
+incluent une carte **Total V2L** : l'énergie sortie de la batterie en V2L sur tout l'historique, avec en dessous
+l'estimation de ce qui est arrivé aux appareils.
 
 **Consommation en fonction de la température extérieure 🆕** — un point par trajet d'au moins 3 km des deux dernières années (un trajet fusionné est un seul
 point) : sa consommation, celle qu'affiche *Trajets*, face à la température de l'air dans laquelle il a
@@ -2509,7 +2517,7 @@ Envoie la télémétrie de la voiture à ABRP pour la planification d'itinérair
 
 ### MQTT → Home Assistant
 Publie l'état de la voiture (charge, autonomie, position, portes, état de charge…) sous forme d'**entités dans
-Home Assistant**, avec **auto-discovery**. Vous pouvez aussi **commander** la voiture depuis les entités de HA — y compris une **limite de charge** (`number` modifiable) pour régler le SoC cible et une entité **Programmation de charge** (`text` modifiable) qui accepte un plan JSON pensé pour les automatisations (`{"start":"23:00","soc":90}` — chaque champ est optionnel, et ce que vous omettez reste inchangé). Les réglages de climatisation sont également exposés : **Vitesse de ventilation** (`number` modifiable, 1–7, ou plus si la voiture en a plus, p. ex. 1–9), **Recyclage** (`switch` modifiable) et **Mode climatisation** (capteur : AUTO / Refroidissement / Chauffage / Ventilation). Trois entités V2L en lecture seule sont aussi publiées : **`V2L Active`** (binary sensor), **`V2L Power`** (W) et **`V2L Session Energy`** (Wh), ainsi qu'un binary sensor **`Ready`** qui s'allume dès que la voiture est sous tension — avant qu'elle ne roule, c'est-à-dire tant qu'une automatisation a encore le temps d'agir. Un capteur **`Sunshade Position`** indique de combien le pare-soleil est ouvert, en % (0 = fermé) ; le binary sensor **`Sunshade`** reste tel quel, allumé dès la moindre ouverture. Sur une voiture à prolongateur d'autonomie, trois capteurs de carburant : **`Fuel Level`** (%), **`Fuel Volume`** (L, les litres comptés par la voiture) et **`Fuel Range`** (km sur le seul carburant) ; un réservoir vide vaut 0, et une voiture 100 % électrique ne les reçoit pas. Les quatre nombres de la tendance de la consommation avec la température (voir *Statistiques*) sont les capteurs **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, avec T en °C), et sur une voiture à prolongateur d'autonomie **`Fuel Trend a`**…**`d`** (L/100 km) ; ils ne sont pas arrondis, et leurs attributs donnent `t_min` et `t_max`, les températures sur lesquelles la courbe est calculée (en dehors, c'est une supposition), `n` trajets et `r2`. Ils sont recalculés toutes les 5 minutes, et valent inconnu, jamais 0, tant qu'il n'y a pas de courbe.
+Home Assistant**, avec **auto-discovery**. Vous pouvez aussi **commander** la voiture depuis les entités de HA — y compris une **limite de charge** (`number` modifiable) pour régler le SoC cible et une entité **Programmation de charge** (`text` modifiable) qui accepte un plan JSON pensé pour les automatisations (`{"start":"23:00","soc":90}` — chaque champ est optionnel, et ce que vous omettez reste inchangé). Les réglages de climatisation sont également exposés : **Vitesse de ventilation** (`number` modifiable, 1–7, ou plus si la voiture en a plus, p. ex. 1–9), **Recyclage** (`switch` modifiable) et **Mode climatisation** (capteur : AUTO / Refroidissement / Chauffage / Ventilation). Quatre entités V2L en lecture seule sont aussi publiées : **`V2L Active`** (binary sensor), **`V2L Power`** (W) et **`V2L Session Energy`** (Wh), qui sont l'estimation de ce qui arrive à l'appareil, et **`V2L Battery Energy`** (Wh), ce qui est sorti de la batterie pendant la session, ainsi qu'un binary sensor **`Ready`** qui s'allume dès que la voiture est sous tension — avant qu'elle ne roule, c'est-à-dire tant qu'une automatisation a encore le temps d'agir. Un capteur **`Sunshade Position`** indique de combien le pare-soleil est ouvert, en % (0 = fermé) ; le binary sensor **`Sunshade`** reste tel quel, allumé dès la moindre ouverture. Sur une voiture à prolongateur d'autonomie, trois capteurs de carburant : **`Fuel Level`** (%), **`Fuel Volume`** (L, les litres comptés par la voiture) et **`Fuel Range`** (km sur le seul carburant) ; un réservoir vide vaut 0, et une voiture 100 % électrique ne les reçoit pas. Les quatre nombres de la tendance de la consommation avec la température (voir *Statistiques*) sont les capteurs **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, avec T en °C), et sur une voiture à prolongateur d'autonomie **`Fuel Trend a`**…**`d`** (L/100 km) ; ils ne sont pas arrondis, et leurs attributs donnent `t_min` et `t_max`, les températures sur lesquelles la courbe est calculée (en dehors, c'est une supposition), `n` trajets et `r2`. Ils sont recalculés toutes les 5 minutes, et valent inconnu, jamais 0, tant qu'il n'y a pas de courbe.
 
 Les entités que **votre** voiture ne prend pas en charge ne vous restent pas sur les bras : celles que le
 modèle n'a pas (sièges chauffants, volant…) ne sont jamais créées, et une **entité de température** dont le

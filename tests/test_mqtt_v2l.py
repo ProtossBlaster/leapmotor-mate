@@ -1,8 +1,8 @@
 """V2L (vehicle-to-load) monitoring over MQTT — read-only entities (V2L has no remote command).
 
 Covers the discovery configs (v2l_active binary_sensor + v2l_power/v2l_energy_session sensors) and
-the live net-power logic in the service: power is gross discharge MINUS the idle baseline frozen at
-session start, energy integrates that net power, and a latched 47==2 with no load reads 0 W."""
+the live logic in the service: power to the load is the discharge MINUS the car's own use, taken before the
+session, energy integrates both, and a latched 47==2 with no load reads 0 W."""
 import json
 import types
 
@@ -32,7 +32,7 @@ def D(acmode, i, v=400.0, vin="VINTEST"):
     cars sharing a running total — a parked car's idle current subtracted from the load of the car
     actually powering something, and one session's energy credited to whichever was polled last."""
     return types.SimpleNamespace(ac_port_mode=acmode, charge_current_a=i, charge_voltage_v=v,
-                                 vin=vin)
+                                 vin=vin, timestamp_ms=0)
 
 
 # ── discovery ──────────────────────────────────────────────────────────────────
@@ -53,6 +53,8 @@ def test_discovery_publishes_v2l_entities():
 
     ent = "homeassistant/sensor/leapmotor_mate_vintest/v2l_energy_session/config"
     assert json.loads(pub[ent])["unit_of_measurement"] == "Wh"
+    ent = "homeassistant/sensor/leapmotor_mate_vintest/v2l_battery_energy/config"
+    assert json.loads(pub[ent])["unit_of_measurement"] == "Wh"
 
 
 def test_discovery_respects_prefix():
@@ -65,23 +67,22 @@ def test_discovery_respects_prefix():
 
 def test_net_power_subtracts_idle_baseline():
     svc = _service()
-    svc._v2l_live(D(0, 0.5, 400))                 # idle → baseline I0 = 0.5 A
-    active, watt, _ = svc._v2l_live(D(2, 3.0, 400))   # V2L: gross 1200 W, net (3.0-0.5)*400
+    svc._v2l_live(D(0, 1.0, 400))                 # idle → the car's own 400 W
+    active, watt, *_ = svc._v2l_live(D(2, 3.0, 400))   # V2L: 1200 W out, (3.0-1.0)*400 to the load
     assert active is True
-    assert watt == 1000                            # NET, not the 1200 gross
+    assert watt == 800                             # to the load, not the 1200 out of the battery
 
 
 def test_inactive_reads_off_and_zero():
     svc = _service()
-    active, watt, wh = svc._v2l_live(D(0, 0.7, 400))
-    assert active is False and watt == 0 and wh == 0.0
+    assert svc._v2l_live(D(0, 0.7, 400)) == (False, 0, 0.0, 0.0)
 
 
 def test_latched_mode_with_no_load_reads_zero():
     # 47==2 but current at/below baseline (mode armed, load off) → net clamped to 0.
     svc = _service()
     svc._v2l_live(D(0, 0.7, 400))
-    active, watt, _ = svc._v2l_live(D(2, 0.7, 400))
+    active, watt, *_ = svc._v2l_live(D(2, 0.7, 400))
     assert active is True and watt == 0
 
 
@@ -89,13 +90,23 @@ def test_energy_accumulates_then_resets(monkeypatch):
     svc = _service()
     clock = {"t": 1000.0}
     monkeypatch.setattr(M.time, "monotonic", lambda: clock["t"])
-    svc._v2l_live(D(0, 0.5, 400))                 # baseline 0.5 A
+    svc._v2l_live(D(0, 1.0, 400))                 # the car's own 400 W
     svc._v2l_live(D(2, 3.0, 400))                 # session start (no dt yet → 0 Wh)
-    clock["t"] += 60                               # +60 s at 1000 W net
-    _, watt, wh = svc._v2l_live(D(2, 3.0, 400))
-    assert watt == 1000 and abs(wh - 1000 * 60 / 3600) < 0.1    # ≈16.7 Wh
-    active, watt2, wh2 = svc._v2l_live(D(0, 0.5, 400))          # V2L ends → reset
-    assert active is False and watt2 == 0 and wh2 == 0.0
+    clock["t"] += 60                               # +60 s at 1200 W out, 800 W to the load
+    _, watt, wh, battery_wh = svc._v2l_live(D(2, 3.0, 400))
+    assert watt == 800 and (wh, battery_wh) == (13.3, 20.0)
+    assert svc._v2l_live(D(0, 1.0, 400)) == (False, 0, 0.0, 0.0)          # V2L ends → reset
+
+
+def test_a_car_gone_silent_adds_nothing(monkeypatch):
+    """The cloud repeats the last reading of a car with no network, with the car's own time on it."""
+    svc, clock, frame = _service(), {"t": 0.0}, D(2, 3.0, 400)
+    monkeypatch.setattr(M.time, "monotonic", lambda: clock["t"])
+    for clock["t"], frame.timestamp_ms in ((0, 1), (60, 2)):
+        seen = svc._v2l_live(frame)
+    for clock["t"] in range(90, 3690, 30):
+        assert svc._v2l_live(frame) == seen
+    assert seen[3] == 20.0
 
 
 # ── publish integration (real VehicleData via _parse_signal) ─────────────────────
@@ -107,7 +118,8 @@ def test_publish_sensors_emits_v2l_net_power():
     svc._publish_sensors(_parse_signal("VIN", {"47": "2", "1178": "4.1", "1177": "422.7", "100003": "79"}))
     pub = svc.client.published
     assert pub["leapmotor/VIN/v2l_active"] == "ON"
-    assert float(pub["leapmotor/VIN/v2l_power"]) == round((4.1 - 0.7) * 422.7)   # 1437 W net (gross 1733)
+    assert float(pub["leapmotor/VIN/v2l_power"]) == round(4.1 * 422.7 - 300)   # the hairdryer of 19 June: ~1400 W
+    assert "leapmotor/VIN/v2l_battery_energy" in pub
 
 
 # ── two cars ──────────────────────────────────────────────────────────────────
@@ -117,14 +129,13 @@ def test_two_cars_do_not_share_one_v2l_session():
     car B sits parked would have had B's idle current frozen as A's baseline, and A's session
     energy handed to whichever car was polled last."""
     svc = _service()
-    svc._v2l_live(D(0, 0.5, 400, vin="CAR_A"))          # A idles at 0.5 A
+    svc._v2l_live(D(0, 1.0, 400, vin="CAR_A"))          # A idles at 1.0 A
     svc._v2l_live(D(0, 9.0, 400, vin="CAR_B"))          # B idles far higher
-    active_a, watt_a, _ = svc._v2l_live(D(2, 3.0, 400, vin="CAR_A"))
+    active_a, watt_a, *_ = svc._v2l_live(D(2, 3.0, 400, vin="CAR_A"))
     assert active_a is True
-    assert watt_a == round((3.0 - 0.5) * 400), "A's baseline is A's own, not B's 9.0 A"
+    assert watt_a == round((3.0 - 1.0) * 400), "A's baseline is A's own, not B's 9.0 A"
     # …and B is still not in V2L at all
-    active_b, watt_b, wh_b = svc._v2l_live(D(0, 9.0, 400, vin="CAR_B"))
-    assert (active_b, watt_b, wh_b) == (False, 0, 0.0)
+    assert svc._v2l_live(D(0, 9.0, 400, vin="CAR_B")) == (False, 0, 0.0, 0.0)
 
 
 def test_one_cars_energy_is_not_credited_to_the_other():
@@ -132,8 +143,8 @@ def test_one_cars_energy_is_not_credited_to_the_other():
     svc._v2l_live(D(0, 0.0, 400, vin="CAR_A"))
     svc._v2l_live(D(2, 5.0, 400, vin="CAR_A"))          # A's session opens
     svc._v2l_live(D(0, 0.0, 400, vin="CAR_B"))
-    _, _, wh_b = svc._v2l_live(D(2, 5.0, 400, vin="CAR_B"))
-    assert wh_b == 0.0, "B's session starts at zero, whatever A has accrued"
+    _, _, *wh_b = svc._v2l_live(D(2, 5.0, 400, vin="CAR_B"))
+    assert wh_b == [0.0, 0.0], "B's session starts at zero, whatever A has accrued"
 
 
 def test_discovery_is_published_for_each_car():

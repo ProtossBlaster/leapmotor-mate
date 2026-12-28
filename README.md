@@ -74,7 +74,7 @@ LeapMotor Mate is free and open-source, developed in my spare time. If it's usef
 **Control**
 - **Remote control** — locks, windows, trunk, the roof's sunshade (its tile says how far it is open), **climate** (cool / heat / ventilation / defrost, target temperature), **heated and ventilated seats** per seat, heated steering wheel and mirrors, find car, battery preheat, **unlock the charge cable**.
 - **Navigation** — search an address and send the destination **straight to the car's own navigator**. Keyless by default (OpenStreetMap), with an optional API key for better house-number coverage.
-- **V2L (vehicle-to-load)** — while the car powers an external device through the V2L adapter, Mate shows live **net power** and the **energy drawn this session**, tracks the all-time total, and publishes three Home Assistant entities. Read-only. *A first for any Leapmotor tool — found by on-car testing.*
+- **V2L (vehicle-to-load)** — while the car powers an external device through the V2L adapter, Mate shows live power and the energy of the session twice, **from the battery** (measured) and **to the load** (an estimate), tracks the all-time total, and publishes four Home Assistant entities. Read-only. *A first for any Leapmotor tool — found by on-car testing.*
 
 **At home**
 - **Home Assistant via MQTT** — MQTT Discovery publishes the car as **native entities** — sensors, binary sensors, GPS tracker — plus command buttons. Two installs on one broker are noticed: sharing a topic prefix makes them **one device** to Home Assistant and runs **every command twice**, so the BetaTester build steps aside onto a prefix of its own and says so. *(Optional.)*
@@ -342,7 +342,7 @@ Publish the car to Home Assistant as **native entities** (in parallel to the Mat
 
   Any other key is silently ignored. Sending fewer than five keys **merges** into the car's current plan: everything you omit keeps its value, with one exception — an omitted `soc` is taken from the charge limit the car last reported rather than from the stored plan (in practice the same number, since setting the charge limit also writes the plan's `soc`), and if the car has never reported one the command is refused. An invalid value is refused too — a `soc` outside 50–100, a malformed time, invalid JSON, or JSON that isn't an object — and **nothing is written**: the existing plan is left exactly as it was. `days` is the exception to that check: it is handed to the car as written, so a mask that isn't seven flags is not caught here. On a successful write the entity echoes the applied plan back as its state, always with all five keys. Two plan fields the car's cloud stores are not exposed through this JSON at all — the repeat mode, and the flag behind the app's "keep charging past the window" checkbox (identified on a real car by [@juan-conca](https://github.com/juan-conca)); Mate reads both and writes them back unchanged.
 
-- **V2L** — a read-only group (`V2L Active` / `V2L Power` / `V2L Session Energy`).
+- **V2L** — a read-only group (`V2L Active` / `V2L Power` / `V2L Session Energy` / `V2L Battery Energy`).
 
 - **`Ready`** — a binary sensor that turns on as soon as the car is powered up, before it moves, while an automation still has time to act.
 
@@ -441,7 +441,7 @@ LeapMotor Mate è gratuito e open-source, sviluppato nel tempo libero. Se ti è 
 **Controllo**
 - **Comandi a distanza** — chiusure, finestrini, bagagliaio, il parasole del tetto (il riquadro dice quanto è aperto), **clima** (raffresca / riscalda / ventila / sbrina, temperatura obiettivo), **sedili riscaldati e ventilati** uno per uno, volante e specchietti riscaldati, trova l'auto, preriscaldo batteria, **sblocco del cavo**.
 - **Navigazione** — cerchi un indirizzo e mandi la destinazione **direttamente al navigatore dell'auto**. Senza chiave di default (OpenStreetMap), con una chiave API opzionale per i numeri civici.
-- **V2L (vehicle-to-load)** — mentre l'auto alimenta un dispositivo esterno con l'adattatore V2L, Mate mostra la **potenza netta** dal vivo e l'**energia della sessione**, tiene il totale di sempre e pubblica tre entità in Home Assistant. Sola lettura. *Primo strumento Leapmotor a farlo — scoperto provando sull'auto.*
+- **V2L (vehicle-to-load)** — mentre l'auto alimenta un dispositivo esterno con l'adattatore V2L, Mate mostra dal vivo potenza ed energia della sessione due volte, **dalla batteria** (misurate) e **al carico** (una stima), tiene il totale di sempre e pubblica quattro entità in Home Assistant. Sola lettura. *Primo strumento Leapmotor a farlo — scoperto provando sull'auto.*
 
 **A casa**
 - **Home Assistant via MQTT** — MQTT Discovery pubblica l'auto come **entità native** — sensori, sensori binari, tracciatore GPS — più i pulsanti di comando. Due installazioni sullo stesso broker vengono riconosciute: con lo stesso prefisso topic Home Assistant le vede come **un solo dispositivo** e **ogni comando parte due volte**, quindi la versione BetaTester si sposta su un prefisso suo e lo dice. *(Facoltativo.)*
@@ -695,7 +695,7 @@ Pubblica l'auto a Home Assistant come **entità native** (in parallelo all'inter
 
   Qualsiasi altra chiave viene ignorata in silenzio. Mandandone meno di cinque il piano si **fonde** con quello attuale dell'auto: tutto ciò che ometti resta com'è, con un'eccezione — un `soc` omesso viene preso dal limite di carica che l'auto ha riportato per ultimo e non dal piano salvato (in pratica lo stesso numero, perché impostare il limite di carica scrive anche il `soc` del piano), e se l'auto non ne ha mai riportato uno il comando viene rifiutato. Anche un valore non valido viene rifiutato — un `soc` fuori da 50–100, un orario malformato, un JSON non valido o un JSON che non è un oggetto — e **non viene scritto niente**: il piano esistente resta esattamente com'era. L'eccezione a questo controllo è `days`: viene passato all'auto così com'è, quindi una maschera che non sia di sette valori non viene intercettata qui. A scrittura riuscita l'entità riporta come proprio stato il piano applicato, sempre con tutte e cinque le chiavi. Due campi del piano che il cloud dell'auto conserva non passano affatto da questo JSON — la modalità di ripetizione e il flag dietro la casella «continua a caricare oltre la finestra» dell'app (individuato su un'auto vera da [@juan-conca](https://github.com/juan-conca)); Mate li legge entrambi e li riscrive invariati.
 
-- **V2L** — un gruppo in sola lettura (`V2L Active` / `V2L Power` / `V2L Session Energy`).
+- **V2L** — un gruppo in sola lettura (`V2L Active` / `V2L Power` / `V2L Session Energy` / `V2L Battery Energy`).
 
 - **`Ready`** — un binary sensor che si accende appena l'auto viene accesa, prima che si muova, cioè finché un'automazione fa ancora in tempo ad agire.
 

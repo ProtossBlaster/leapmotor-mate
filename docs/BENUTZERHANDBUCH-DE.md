@@ -1592,12 +1592,17 @@ Live-Status:
   steckt, warum wird nicht geladen?".
 
 Wenn das Auto über den **V2L-Adapter** (Vehicle-to-Load) ein externes Gerät versorgt, erscheint ein **V2L-Block**
-mit dem **Status** (Aktiv / Inaktiv), der **Momentanleistung** in Watt — angegeben **abzüglich des Eigenverbrauchs
-des Autos (~300 W)**, sodass sie dem entspricht, was Ihr Gerät tatsächlich zieht — mit einem **0–3500-W-Balken**
-und der **in der Sitzung entnommenen Energie**. Er aktualisiert sich etwa alle **10 s**, solange eine Sitzung
-läuft. Der Block ist **schreibgeschützt**: V2L wird am Auto gestartet (Gang auf **P** + ein angeschlossenes Gerät),
-nicht aus Mate. Erkannt wird ab etwa **42 W** (der Auflösung des Stromsensors des Autos — eine winzige ~10-W-Last
-bleibt unsichtbar).
+mit dem **Status** (Aktiv / Inaktiv) und zwei Zeilen, jede mit ihrer Leistung und der Energie der Sitzung:
+**Aus der Batterie** ist, was das Auto misst: alles, was die Batterie verlässt, für Ihr Gerät und für das Auto
+selbst. **Am Verbraucher, geschätzt** ist dieser Wert abzüglich des Eigenverbrauchs des Autos und trägt ein **~**
+davor. Das Auto sagt nicht, wie viel an der Steckdose ankommt; Mate zieht deshalb ab, was es unmittelbar vorher
+verbraucht hat, und nie weniger als 300 W. Der Eigenverbrauch schwankt, bei kleinen Lasten kann die Schätzung daher
+weit danebenliegen: Bei einem B10, der ein Haus über einen Zähler versorgte, schätzte Mate 60 Wh, wo der Zähler 45
+maß, während 118 die Batterie verließen. Für einen genauen Wert setzen Sie einen Zähler an die Last.
+Die Leistung ist der Durchschnitt der letzten Minute, und der Balken reicht bis 3500 W. Der Block aktualisiert sich
+etwa alle **10 s**, solange eine Sitzung läuft. Verliert das Auto das Netz, wird nichts gezählt, bis es wieder da
+ist. Er ist **schreibgeschützt**: V2L wird am Auto gestartet (Gang auf **P** + ein angeschlossenes Gerät), nicht aus
+Mate.
 
 Weiter unten finden Sie Ministatistiken und einen **Indikator für die „Fahrzeug-Reaktion"** (ein Punkt
 🟢/🟡/🔴, ⚪ wenn keine Daten vorliegen): Er fasst zusammen, wie zuverlässig das Auto auf die zuletzt gesendeten
@@ -2000,8 +2005,8 @@ Strecke) und **bester**, **verbrauchte und geladene Energie** (die geladene Ener
 **geliefert** haben, mit der Zahl **in der Batterie** darunter — dasselbe Paar wie auf der
 Ladeseite 🆕), **Rekuperation** insgesamt und im Durchschnitt,
 Anzahl der **Ladesitzungen**, mit den entsprechenden **Trends** (Effizienz und Rekuperation über die Zeit). Die
-Summen enthalten jetzt auch eine Karte **V2L gesamt** mit der über die gesamte Historie via V2L entnommenen
-kumulierten Energie.
+Summen enthalten auch eine Karte **V2L gesamt**: die Energie, die über die gesamte Historie bei V2L die Batterie
+verlassen hat, darunter die Schätzung dessen, was bei den Geräten ankam.
 
 **Verbrauch über der Außentemperatur 🆕** — ein Punkt je Fahrt ab 3 km aus den letzten zwei Jahren (eine zusammengeführte Fahrt ist ein
 Punkt): ihr Verbrauch, wie ihn *Fahrten* zeigt, über der Lufttemperatur, in der sie gefahren wurde, mit einer gestrichelten Trendkurve hindurch,
@@ -2486,7 +2491,7 @@ Sendet die Telemetrie des Autos an ABRP für die Routenplanung in Echtzeit.
 
 ### MQTT → Home Assistant
 Veröffentlicht den Zustand des Autos (Ladung, Reichweite, Position, Türen, Ladezustand…) als **Entitäten in Home
-Assistant**, mit **Auto-Discovery**. Sie können das Auto auch über die Entitäten von HA **steuern** — einschließlich eines beschreibbaren **Ladelimits** (`number`) zum Einstellen des Ziel-SoC und einer beschreibbaren **Ladeplan**-`text`-Entität, die einen JSON-Plan für Automationen entgegennimmt (`{"start":"23:00","soc":90}` — jedes Feld ist optional, und was Sie weglassen, bleibt unverändert). Zum Klima kommen die **beschreibbare Lüfterstufe** (`number`, 1–7, bei Autos mit mehr Stufen mehr, z. B. 1–9), der **beschreibbare Umluft-Schalter** (Frischluft ↔ Umluft) und ein **Klimamodus**-Sensor (AUTO / Kühlen / Heizen / Lüften) hinzu. Außerdem gibt es drei **schreibgeschützte** V2L-Entitäten: **`V2L Active`** (Binärsensor), **`V2L Power`** (W) und **`V2L Session Energy`** (Wh) sowie einen Binärsensor **`Ready`**, der angeht, sobald das Auto eingeschaltet ist — noch bevor es losfährt, also solange eine Automatisierung überhaupt noch handeln kann. Ein Sensor **`Sunshade Position`** zeigt, wie weit die Sonnenblende offen ist, in % (0 = geschlossen); der Binärsensor **`Sunshade`** bleibt, wie er war, und ist bei jeder Öffnung an. Bei einem Auto mit Range Extender gibt es drei Kraftstoff-Sensoren: **`Fuel Level`** (%), **`Fuel Volume`** (L, die Liter, die das Auto zählt) und **`Fuel Range`** (km allein mit Kraftstoff); ein leerer Tank zeigt 0, und ein reines Elektroauto bekommt sie nicht. Die vier Zahlen des Trends des Verbrauchs über der Temperatur (siehe *Statistiken*) sind die Sensoren **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, mit T in °C), bei einem Range Extender zusätzlich **`Fuel Trend a`**…**`d`** (L/100 km); sie sind nicht gerundet, und ihre Attribute nennen `t_min` und `t_max`, die Temperaturen, auf denen die Kurve berechnet ist (außerhalb davon ist sie eine Vermutung), `n` Fahrten und `r2`. Sie werden alle 5 Minuten neu berechnet und sind unbekannt, nie 0, solange es keine Kurve gibt.
+Assistant**, mit **Auto-Discovery**. Sie können das Auto auch über die Entitäten von HA **steuern** — einschließlich eines beschreibbaren **Ladelimits** (`number`) zum Einstellen des Ziel-SoC und einer beschreibbaren **Ladeplan**-`text`-Entität, die einen JSON-Plan für Automationen entgegennimmt (`{"start":"23:00","soc":90}` — jedes Feld ist optional, und was Sie weglassen, bleibt unverändert). Zum Klima kommen die **beschreibbare Lüfterstufe** (`number`, 1–7, bei Autos mit mehr Stufen mehr, z. B. 1–9), der **beschreibbare Umluft-Schalter** (Frischluft ↔ Umluft) und ein **Klimamodus**-Sensor (AUTO / Kühlen / Heizen / Lüften) hinzu. Außerdem gibt es vier **schreibgeschützte** V2L-Entitäten: **`V2L Active`** (Binärsensor), **`V2L Power`** (W) und **`V2L Session Energy`** (Wh), die Schätzung dessen, was beim Verbraucher ankommt, und **`V2L Battery Energy`** (Wh), was in der Sitzung die Batterie verlassen hat, sowie einen Binärsensor **`Ready`**, der angeht, sobald das Auto eingeschaltet ist — noch bevor es losfährt, also solange eine Automatisierung überhaupt noch handeln kann. Ein Sensor **`Sunshade Position`** zeigt, wie weit die Sonnenblende offen ist, in % (0 = geschlossen); der Binärsensor **`Sunshade`** bleibt, wie er war, und ist bei jeder Öffnung an. Bei einem Auto mit Range Extender gibt es drei Kraftstoff-Sensoren: **`Fuel Level`** (%), **`Fuel Volume`** (L, die Liter, die das Auto zählt) und **`Fuel Range`** (km allein mit Kraftstoff); ein leerer Tank zeigt 0, und ein reines Elektroauto bekommt sie nicht. Die vier Zahlen des Trends des Verbrauchs über der Temperatur (siehe *Statistiken*) sind die Sensoren **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, mit T in °C), bei einem Range Extender zusätzlich **`Fuel Trend a`**…**`d`** (L/100 km); sie sind nicht gerundet, und ihre Attribute nennen `t_min` und `t_max`, die Temperaturen, auf denen die Kurve berechnet ist (außerhalb davon ist sie eine Vermutung), `n` Fahrten und `r2`. Sie werden alle 5 Minuten neu berechnet und sind unbekannt, nie 0, solange es keine Kurve gibt.
 
 Entitäten, die **Ihr** Auto nicht unterstützt, bleiben Ihnen nicht: Was das Modell nicht hat (Sitzheizung,
 Lenkrad…), wird gar nicht erst erzeugt, und eine **Temperatur-Entität**, deren Sensor das Auto nie gemeldet

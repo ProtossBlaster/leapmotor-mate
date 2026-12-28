@@ -1493,12 +1493,17 @@ status:
   example **"Charge 01:50 – 12:00"**) — the answer to "the cable is in, so why isn't it charging?".
 
 When the car is **powering an external device through the V2L (vehicle-to-load) adapter**, the
-Overview shows a **V2L block** with the **status** (Active / Inactive), the **instantaneous power** in
-watts — reported **net of the car's own ~300 W overhead**, so it matches what your device actually
-draws — with a 0–3500 W bar, and the **energy drawn this session**. It refreshes about every **10 s**
-while a session is running. It is **read-only**: V2L is started **on the car** (gear in Park + a device
-connected), not from Mate. It is accurate from about **42 W** upward (the car's own current-sensor
-resolution — a tiny ~10 W load stays invisible).
+Overview shows a **V2L block** with the **status** (Active / Inactive) and two rows, each with its power
+and the energy of the session:
+**From the battery** is what the car measures: everything that leaves the battery, for your device and for
+the car itself. **To the load, estimate** is that less what the car uses itself, and has a **~** in front.
+The car does not say how much reaches the socket, so Mate takes off what it was using just before, and never
+less than 300 W. The car's own use goes up and down, so with small loads the estimate can be far off: on a
+B10 feeding a house through a meter, Mate estimated 60 Wh where the meter counted 45, while 118 left the
+battery. For an exact figure put a meter on the load.
+The power is the average of the last minute, and the bar goes up to 3500 W. The block refreshes about every
+**10 s** while a session is running. If the car loses its network, nothing is counted until it is back. It is
+**read-only**: V2L is started **on the car** (gear in Park + a device connected), not from Mate.
 
 Further down you'll find mini-statistics and a **"Car responsiveness" indicator** (a 🟢/🟡/🔴 dot, ⚪
 if there's no data): it summarizes how well the car has responded to the latest commands sent.
@@ -1871,7 +1876,8 @@ odometer) and number of trips,
 **average distance per trip**, **drive time**, **average consumption** (weighted by distance) and
 **best**, **energy used and charged** (the energy charged is what the chargers **delivered**, with the **in battery** figure under it — the same pair the Charges page shows 🆕), total and average **regen**, number of **charge sessions**,
 with the related **trends** (efficiency and regen over time). The totals also include a **Total V2L**
-card showing the cumulative energy drawn via V2L over all time.
+card: the energy that left the battery during V2L over all time, with the estimate of what reached the
+devices under it.
 
 **Consumption against outside temperature 🆕** — one dot per trip of at least 3 km from the last two years (a merged trip is one dot): its
 consumption, the one *Trips* shows, against the air temperature it was driven in, with a dashed trend curve through them,
@@ -2326,7 +2332,7 @@ Sends the car's telemetry to ABRP for real-time trip planning.
 
 ### MQTT → Home Assistant
 Publishes the car's status (charge, range, position, doors, charge status…) as **entities in Home
-Assistant**, with **auto-discovery**. You can also **command** the car from the HA entities — including a writable **Charge Limit** number to set the target SoC, a writable **Charge Schedule** text entity that takes a JSON plan for automations (`{"start":"23:00","soc":90}` — every key optional, and anything you omit keeps its current value), a writable **Fan Level** number (1–7, or more on a car that has more, such as 1–9), a writable **AC Target Temperature** number (18–32 °C: only the target changes, the climate keeps its mode, fan and recirculation) and a writable **Recirculation** switch, plus a **Climate Mode** sensor (AUTO / Cool / Heat / Vent). The published entities also include three read-only V2L ones: **`V2L Active`** (binary sensor), **`V2L Power`** (W) and **`V2L Session Energy`** (Wh), and a **`Ready`** binary sensor that turns on the moment the car is powered up — before it moves, which is when an automation still has time to act. A **`Sunshade Position`** sensor says how far the sunshade is open, in % (0 = closed); the binary **`Sunshade`** stays as it was, on for any opening. On a range-extender, three fuel sensors: **`Fuel Level`** (%), **`Fuel Volume`** (L, the litres the car counts) and **`Fuel Range`** (km on fuel alone); an empty tank reads 0, and a plain electric car does not get them. The four numbers of the consumption-vs-temperature trend (see *Statistics*) are the sensors **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, with T in °C), and on a range extender **`Fuel Trend a`**…**`d`** (L/100 km); they are not rounded, and their attributes give `t_min` and `t_max`, the temperatures the curve was fitted on (outside them it is a guess), `n` trips and `r2`. They are recomputed every 5 minutes, and read unknown, never 0, while there is no curve.
+Assistant**, with **auto-discovery**. You can also **command** the car from the HA entities — including a writable **Charge Limit** number to set the target SoC, a writable **Charge Schedule** text entity that takes a JSON plan for automations (`{"start":"23:00","soc":90}` — every key optional, and anything you omit keeps its current value), a writable **Fan Level** number (1–7, or more on a car that has more, such as 1–9), a writable **AC Target Temperature** number (18–32 °C: only the target changes, the climate keeps its mode, fan and recirculation) and a writable **Recirculation** switch, plus a **Climate Mode** sensor (AUTO / Cool / Heat / Vent). The published entities also include four read-only V2L ones: **`V2L Active`** (binary sensor), **`V2L Power`** (W) and **`V2L Session Energy`** (Wh), which are the estimate of what reaches the load, and **`V2L Battery Energy`** (Wh), what left the battery this session, and a **`Ready`** binary sensor that turns on the moment the car is powered up — before it moves, which is when an automation still has time to act. A **`Sunshade Position`** sensor says how far the sunshade is open, in % (0 = closed); the binary **`Sunshade`** stays as it was, on for any opening. On a range-extender, three fuel sensors: **`Fuel Level`** (%), **`Fuel Volume`** (L, the litres the car counts) and **`Fuel Range`** (km on fuel alone); an empty tank reads 0, and a plain electric car does not get them. The four numbers of the consumption-vs-temperature trend (see *Statistics*) are the sensors **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, with T in °C), and on a range extender **`Fuel Trend a`**…**`d`** (L/100 km); they are not rounded, and their attributes give `t_min` and `t_max`, the temperatures the curve was fitted on (outside them it is a guess), `n` trips and `r2`. They are recomputed every 5 minutes, and read unknown, never 0, while there is no curve.
 
 Entities **your** car doesn't support aren't left on your hands: the ones the model lacks (heated seats,
 steering wheel…) are never created, and a **temperature entity** whose sensor the car has never reported

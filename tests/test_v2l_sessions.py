@@ -1,6 +1,6 @@
 """get_v2l_sessions: V2L (vehicle-to-load) discharge sessions reconstructed ON-READ from the
-per-poll positions log (ac_port_mode==2 + signed battery current/voltage). Power is NET of the
-idle baseline captured just before each session. Pure db_reader (no fastapi) → runs in CI."""
+per-poll positions log (ac_port_mode==2 + signed battery current/voltage). What reaches the load is what left the
+battery less the car's own use, taken just before each session. Pure db_reader (no fastapi) → runs in CI."""
 import sqlite3
 from datetime import timezone
 
@@ -17,6 +17,7 @@ def _setup(monkeypatch, rows):
                 "charge_voltage_v REAL, ac_port_mode INT)")
     con.executemany("INSERT INTO positions VALUES (?,?,?,?,?)", rows)
     con.execute("ALTER TABLE positions ADD COLUMN vehicle_id INTEGER DEFAULT 1")
+    con.execute("ALTER TABLE positions ADD COLUMN frame_ts INTEGER")
     con.commit()
     monkeypatch.setattr(db_reader, "_get", lambda: con)
 
@@ -27,9 +28,9 @@ def P(mm, soc, i, v=400.0, acmode=0):
 
 
 def test_session_reconstructed_with_net_power(monkeypatch):
-    # idle baseline 0.5 A; then V2L at 3.0 A / 400 V → gross 1200 W, NET (3.0-0.5)*400 = 1000 W.
+    # the car uses 1.0 A; then V2L at 3.0 A / 400 V → 1200 W from the battery, (3.0-1.0)*400 = 800 W to the load.
     _setup(monkeypatch, [
-        P(0, 80, 0.5, 400, 0),                       # idle → baseline I0 = 0.5 A
+        P(0, 80, 1.0, 400, 0),                       # idle → the car's own 400 W
         P(1, 80, 3.0, 400, 2),                        # V2L samples (01,02,03 min)
         P(2, 79, 3.0, 400, 2),
         P(3, 79, 3.0, 400, 2),
@@ -38,9 +39,10 @@ def test_session_reconstructed_with_net_power(monkeypatch):
     out = db_reader.get_v2l_sessions(lookback_days=BIG)
     assert out["count"] == 1
     s = out["sessions"][0]
-    assert s["peak_w"] == 1000                        # NET, not the 1200 gross
-    assert s["baseline_w"] == 200                     # 0.5 A * 400 V (the car's own overhead)
-    assert s["energy_wh"] == 33.3                     # 1000 W over two 1-min gaps = 2000/60 Wh
+    assert s["peak_w"] == 800                         # to the load, not the 1200 that left the battery
+    assert s["own_w"] == 400                          # 1.0 A * 400 V (the car's own use)
+    assert s["battery_wh"] == 40.0                    # 1200 W over two 1-min gaps
+    assert s["load_wh"] == 26.7                       # 800 W over the same
     assert s["ongoing"] is False
 
 
@@ -50,7 +52,7 @@ def test_charging_and_idle_make_no_session(monkeypatch):
         P(0, 80, 0.5, 400, 0), P(1, 80, -8.0, 400, 1), P(2, 82, -8.0, 400, 1), P(3, 84, 0.5, 400, 0),
     ])
     out = db_reader.get_v2l_sessions(lookback_days=BIG)
-    assert out["count"] == 0 and out["total_energy_wh"] == 0.0
+    assert out["count"] == 0 and out["battery_wh"] == out["load_wh"] == 0.0
 
 
 def test_net_power_clamped_at_zero(monkeypatch):
@@ -62,7 +64,8 @@ def test_net_power_clamped_at_zero(monkeypatch):
     ])
     out = db_reader.get_v2l_sessions(lookback_days=BIG)
     s = out["sessions"][0]
-    assert s["peak_w"] == 0 and s["energy_wh"] == 0.0
+    assert s["peak_w"] == 0 and s["load_wh"] == 0.0
+    assert s["battery_wh"] > 0                        # the car's own use left the battery all the same
     assert s["ongoing"] is True                       # trailing session still open
 
 
@@ -71,23 +74,23 @@ def test_null_ac_port_mode_rows_dont_fragment_or_corrupt(monkeypatch):
     # (mode 2) samples they must NOT split the session into fragments, and must NOT corrupt the idle
     # baseline — a NULL row carrying a high current would otherwise raise I0 and zero the net power.
     _setup(monkeypatch, [
-        P(0, 80, 0.5, 400, 0),                          # idle baseline 0.5 A
-        P(1, 80, 3.0, 400, 2),                          # V2L, net (3.0-0.5)*400 = 1000 W
+        P(0, 80, 1.0, 400, 0),                          # idle: the car's own 400 W
+        P(1, 80, 3.0, 400, 2),                          # V2L, (3.0-1.0)*400 = 800 W to the load
         P(2, 80, 2.6, 400, None),                       # NULL row w/ high current — must be ignored
         P(3, 79, 3.0, 400, 2),
         P(4, 79, 0.5, 400, 0),                          # V2L ends
     ])
     out = db_reader.get_v2l_sessions(lookback_days=BIG)
     assert out["count"] == 1                            # ONE session, NOT fragmented by the NULL row
-    assert out["sessions"][0]["peak_w"] == 1000         # baseline stayed 0.5 A (NULL's 2.6 A ignored)
+    assert out["sessions"][0]["peak_w"] == 800          # its own use stayed 1.0 A (NULL's 2.6 A ignored)
 
 
 def test_two_separate_sessions(monkeypatch):
     _setup(monkeypatch, [
-        P(0, 80, 0.5, 400, 0),
-        P(1, 80, 2.0, 400, 2), P(2, 79, 2.0, 400, 2),       # session 1: net (2.0-0.5)*400 = 600 W
-        P(3, 79, 0.5, 400, 0),                              # gap
-        P(5, 79, 5.5, 400, 2), P(6, 78, 5.5, 400, 2),       # session 2: net (5.5-0.5)*400 = 2000 W
+        P(0, 80, 1.0, 400, 0),
+        P(1, 80, 2.5, 400, 2), P(2, 79, 2.5, 400, 2),       # session 1: (2.5-1.0)*400 = 600 W
+        P(3, 79, 1.0, 400, 0),                              # gap
+        P(5, 79, 6.0, 400, 2), P(6, 78, 6.0, 400, 2),       # session 2: (6.0-1.0)*400 = 2000 W
         P(7, 78, 0.5, 400, 0),
     ])
     out = db_reader.get_v2l_sessions(lookback_days=BIG)
@@ -99,12 +102,12 @@ def test_two_separate_sessions(monkeypatch):
 
 def test_status_active_reports_instant_power(monkeypatch):
     _setup(monkeypatch, [
-        P(0, 80, 0.5, 400, 0),                              # baseline 0.5 A
-        P(1, 80, 3.0, 400, 2), P(2, 79, 3.0, 400, 2),       # ongoing V2L, net 1000 W
+        P(0, 80, 1.0, 400, 0),                              # the car's own 400 W
+        P(1, 80, 3.0, 400, 2), P(2, 79, 3.0, 400, 2),       # ongoing V2L, 1200 W out, 800 W to the load
     ])
     st = db_reader.get_v2l_status(lookback_days=BIG)
     assert st["has_data"] and st["active"] is True
-    assert st["power_w"] == 1000 and st["power_max_w"] == 3500
+    assert (st["battery_w"], st["load_w"], st["power_max_w"]) == (1200, 800, 3500)
 
 
 def test_status_idle_keeps_last_session(monkeypatch):
@@ -115,7 +118,7 @@ def test_status_idle_keeps_last_session(monkeypatch):
     ])
     st = db_reader.get_v2l_status(lookback_days=BIG)
     assert st["has_data"] and st["active"] is False
-    assert st["power_w"] == 0 and st["energy_wh"] > 0
+    assert st["battery_w"] == st["load_w"] == 0 and st["battery_wh"] > st["load_wh"] > 0
 
 
 def test_status_always_shown_even_when_never_used(monkeypatch):

@@ -1548,12 +1548,17 @@ lo stato dal vivo:
   perché non carica?».
 
 Quando l'auto alimenta un dispositivo esterno tramite l'adattatore **V2L** (vehicle-to-load), la
-Panoramica mostra un **blocco V2L** con lo **stato** (Attivo / Non attivo), la **potenza istantanea**
-in watt — riportata **al netto dell'overhead dell'auto (~300 W)**, così da corrispondere a ciò che il
-dispositivo consuma davvero — con una barra 0–3500 W, e l'**energia prelevata nella sessione**; si
-aggiorna circa ogni **10 s** mentre una sessione è in corso. È **di sola lettura**: il V2L si attiva
-dall'auto (cambio in P + un dispositivo collegato), non da Mate. È accurato da circa **42 W** in su
-(la risoluzione del sensore di corrente dell'auto — un carico minuscolo da ~10 W resta invisibile).
+Panoramica mostra un **blocco V2L** con lo **stato** (Attivo / Non attivo) e due righe, ognuna con la
+potenza e l'energia della sessione:
+**Dalla batteria** è quello che l'auto misura: tutto ciò che esce dalla batteria, per il tuo dispositivo e
+per l'auto stessa. **Al carico, stima** è quella cifra meno il consumo dell'auto, e ha davanti una **~**.
+L'auto non dice quanto arriva alla presa, quindi Mate toglie quello che consumava subito prima, e mai meno
+di 300 W. Il consumo dell'auto sale e scende, perciò con carichi piccoli la stima può sbagliare molto: su una
+B10 che alimentava una casa attraverso un contatore, Mate ha stimato 60 Wh dove il contatore ne ha misurati
+45, mentre dalla batteria ne sono usciti 118. Per una cifra esatta metti un contatore sul carico.
+La potenza è la media dell'ultimo minuto, e la barra arriva a 3500 W. Il blocco si aggiorna circa ogni
+**10 s** mentre una sessione è in corso. Se l'auto resta senza rete, non si conta niente finché non torna.
+È **di sola lettura**: il V2L si attiva dall'auto (cambio in P + un dispositivo collegato), non da Mate.
 
 Più in basso trovi mini-statistiche e un **indicatore di "reattività auto"** (un pallino
 🟢/🟡/🔴, ⚪ se non ci sono dati): riassume quanto l'auto ha risposto agli ultimi comandi inviati.
@@ -1956,7 +1961,8 @@ contachilometri dell'auto) e numero di viaggi,
 **migliore**, **energia usata e ricaricata** (l'energia caricata è quella che le colonnine hanno
 **erogato**, con sotto la cifra **in batteria** — la stessa coppia della pagina Ricariche 🆕), **recupero** totale e medio, numero di **sessioni di
 ricarica**, con le relative **tendenze** (efficienza e recupero nel tempo). Tra i totali c'è anche una
-scheda **Totale V2L** con l'energia cumulativa prelevata via V2L in tutto lo storico. C'è anche la
+scheda **Totale V2L**: l'energia uscita dalla batteria con il V2L in tutto lo storico, con sotto la stima di
+quella arrivata ai dispositivi. C'è anche la
 **ricerca consumo per intervallo** (date libere + preset) e la scheda **"Cumulativo Totale del
 Veicolo"** 🆕 — energia totale, chilometraggio e media kWh/100 km **da consegna** (dal contatore
 dell'auto, quindi non intaccata dai rari viaggi che il cloud non registra), con una barra
@@ -2439,8 +2445,8 @@ Invia la telemetria dell'auto ad ABRP per la pianificazione viaggi in tempo real
 
 ### MQTT → Home Assistant
 Pubblica lo stato dell'auto (carica, autonomia, posizione, porte, stato ricarica…) come **entità in
-Home Assistant**, con **auto-discovery**. Tra queste, tre nuove entità V2L **di sola lettura**:
-**`V2L Active`** (binary sensor), **`V2L Power`** (W) e **`V2L Session Energy`** (Wh), un binary sensor **`Ready`** che si accende appena l'auto viene accesa — prima che si muova, cioè finché un'automazione fa ancora in tempo ad agire, più i dati del
+Home Assistant**, con **auto-discovery**. Tra queste, quattro entità V2L **di sola lettura**:
+**`V2L Active`** (binary sensor), **`V2L Power`** (W) e **`V2L Session Energy`** (Wh), che sono la stima di quello che arriva al carico, e **`V2L Battery Energy`** (Wh), quello che è uscito dalla batteria nella sessione; un binary sensor **`Ready`** che si accende appena l'auto viene accesa — prima che si muova, cioè finché un'automazione fa ancora in tempo ad agire, più i dati del
 clima letti dall'auto: il **Livello ventola** (`number` scrivibile, 1–7, o di più se l'auto ne ha di più, ad es. 1–9), il **Ricircolo**
 (interruttore scrivibile) e la **Modalità clima** (sensore: AUTO / Raffreddamento / Riscaldamento /
 Ventilazione). Puoi anche **comandare** l'auto dalle entità di HA — incluso un **limite di carica**

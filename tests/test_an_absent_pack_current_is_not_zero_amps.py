@@ -56,11 +56,10 @@ def test_the_mqtt_v2l_accumulator_takes_an_unknown_current_as_no_load():
     import mqtt as M
     svc = M.MqttService("broker", 1883, topic_prefix="t", get_setting=lambda k, d="": d)
     frame = types.SimpleNamespace(ac_port_mode=2, charge_current_a=None, charge_voltage_v=None,
-                                  vin="VINTEST")
-    active, power_w, energy_wh = svc._v2l_live(frame)
-    assert active is True and power_w == 0 and energy_wh == 0.0
+                                  vin="VINTEST", timestamp_ms=0)
+    assert svc._v2l_live(frame) == (True, 0, 0.0, 0.0)
     frame.ac_port_mode = 0
-    assert svc._v2l_live(frame) == (False, 0, 0.0)
+    assert svc._v2l_live(frame) == (False, 0, 0.0, 0.0)
 
 
 class _SpyDB:

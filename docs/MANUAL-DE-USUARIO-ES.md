@@ -1564,13 +1564,17 @@ estado en directo:
   carga?».
 
 Cuando el coche está **alimentando un aparato externo con el adaptador V2L (vehicle-to-load)**, el
-Resumen muestra un **bloque V2L** con el **estado** (Activo / Inactivo), la **potencia instantánea** en
-vatios — indicada **descontando los ~300 W de consumo propio del coche**, para que coincida con lo que
-de verdad consume tu aparato — con una barra de 0 a 3500 W, y la **energía consumida en esta sesión**.
-Se actualiza cada **10 s** mientras hay una sesión en marcha. Es de **solo lectura**: el V2L se
-arranca **en el coche** (marcha en Park + un aparato conectado), no desde Mate. Es fiable a partir de
-unos **42 W** (la resolución del propio sensor de corriente del coche — una carga minúscula de ~10 W
-queda invisible).
+Resumen muestra un **bloque V2L** con el **estado** (Activo / Inactivo) y dos filas, cada una con su
+potencia y la energía de la sesión:
+**De la batería** es lo que mide el coche: todo lo que sale de la batería, para tu aparato y para el propio
+coche. **Al aparato, estimación** es esa cifra menos lo que consume el coche, y lleva una **~** delante.
+El coche no dice cuánto llega al enchufe, así que Mate resta lo que consumía justo antes, y nunca menos de
+300 W. Ese consumo sube y baja, por lo que con cargas pequeñas la estimación puede fallar mucho: en un B10
+que alimentaba una casa a través de un contador, Mate estimó 60 Wh donde el contador midió 45, mientras de la
+batería salieron 118. Para una cifra exacta, pon un contador en la carga.
+La potencia es la media del último minuto, y la barra llega a 3500 W. El bloque se actualiza cada **10 s**
+mientras hay una sesión en marcha. Si el coche se queda sin red, no se cuenta nada hasta que vuelve. Es de
+**solo lectura**: el V2L se arranca **en el coche** (marcha en Park + un aparato conectado), no desde Mate.
 
 Más abajo encontrarás miniestadísticas y un indicador de **«Respuesta del coche»** (un punto 🟢/🟡/🔴,
 ⚪ si no hay datos): resume con qué fiabilidad ha respondido el coche a los últimos comandos enviados.
@@ -1974,8 +1978,8 @@ trayecto**, **tiempo al volante**, **consumo medio** (ponderado por distancia) y
 **energía consumida y cargada** (la energía cargada es la que los cargadores **entregaron**, con la
 cifra **en la batería** debajo — el mismo par que muestra la página de Cargas 🆕), **regeneración** total y media, número de **sesiones de carga**, con
 sus **evoluciones** correspondientes (consumo y regeneración a lo largo del tiempo). Los totales
-incluyen además una tarjeta **Total V2L** con la energía acumulada consumida por V2L en todo el
-histórico.
+incluyen además una tarjeta **Total V2L**: la energía que salió de la batería con V2L en todo el histórico, y
+debajo la estimación de la que llegó a los aparatos.
 
 **Consumo frente a temperatura exterior 🆕** — un punto por cada trayecto de al menos 3 km de los dos últimos años (un trayecto unido es un solo
 punto): su consumo, el que muestra *Trayectos*, frente a la temperatura del aire en la que se condujo, con una curva de tendencia discontinua que los
@@ -2459,8 +2463,9 @@ objetivo, una entidad de texto **Programación de carga** escribible que acepta 
 automatizaciones (`{"start":"23:00","soc":90}` — cada clave es opcional, y lo que omitas conserva su
 valor actual), un número **Nivel del ventilador** escribible (1–7, o más si el coche tiene más, p. ej. 1–9) y un interruptor **Recirculación**
 escribible, más un sensor **Modo de climatización** (AUTO / Frío / Calor / Ventilación). Las entidades
-publicadas incluyen además tres de V2L de solo lectura: **`V2L Active`** (sensor binario), **`V2L
-Power`** (W) y **`V2L Session Energy`** (Wh), y un sensor binario **`Ready`** que se enciende en cuanto
+publicadas incluyen además cuatro de V2L de solo lectura: **`V2L Active`** (sensor binario), **`V2L
+Power`** (W) y **`V2L Session Energy`** (Wh), que son la estimación de lo que llega al aparato, y
+**`V2L Battery Energy`** (Wh), lo que salió de la batería en la sesión, y un sensor binario **`Ready`** que se enciende en cuanto
 el coche se pone en marcha — antes de que se mueva, que es cuando a una automatización todavía le da
 tiempo a actuar. Un sensor **`Sunshade Position`** indica cuánto está abierto el parasol, en % (0 = cerrado); el sensor binario **`Sunshade`** sigue como estaba, encendido con cualquier apertura. En un coche con extensor de autonomía hay tres sensores de combustible: **`Fuel Level`** (%), **`Fuel Volume`** (L, los litros que cuenta el coche) y **`Fuel Range`** (km solo con combustible); un depósito vacío vale 0, y un coche solo eléctrico no los recibe. Los cuatro números de la tendencia del consumo con la temperatura (ver *Estadísticas*) son los sensores **`Consumption Trend a`**, **`b`**, **`c`**, **`d`** (kWh/100 km, con T en °C), y en un coche con extensor de autonomía **`Fuel Trend a`**…**`d`** (L/100 km); no se redondean, y sus atributos dan `t_min` y `t_max`, las temperaturas sobre las que se calculó la curva (fuera de ellas es una suposición), `n` trayectos y `r2`. Se recalculan cada 5 minutos, y mientras no hay curva valen desconocido, nunca 0.
 

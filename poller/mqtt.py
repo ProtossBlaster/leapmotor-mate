@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 import paho.mqtt.client as mqtt
 
 import capability_profile
+import v2l_meter
 from db import _coord_valid
 
 log = logging.getLogger(__name__)
@@ -112,14 +113,13 @@ class MqttService:
         # string), and the series whose entities have been announced on this connection.
         self._trend_sent: dict = {}     # vin → raw JSON last published
         self._trend_announced: set = set()   # (vin, series key)
-        # V2L live state PER CAR: the idle baseline current (I0) frozen at session start, the running
-        # session energy, and the previous-poll idle current that seeds I0. Mirrors the net-power
-        # math that db_reader.get_v2l_sessions rebuilds from the positions log for history.
+        # V2L live state PER CAR: the running session, and what the pack gave at the last reading out of
+        # one. v2l_meter does the sums here and in db_reader.get_v2l_sessions.
         #
         # 🔴 One set of accumulators for the bridge meant two cars sharing one running total: car A
         # powering a fridge and car B parked would have had B's idle current subtracted from A's
         # load, and the energy of one session credited to whichever car was polled last.
-        self._v2l: dict = {}            # vin → {active, i0_a, prev_current, energy_wh, last_mono}
+        self._v2l: dict = {}            # vin → {session, idle_w}
 
     def _facts(self, vin):
         """(abilities, car_type) for one car — its own if `publish_status` has seen it, else the
@@ -389,33 +389,20 @@ class MqttService:
         self._trend_sent[vin] = raw
 
     def _v2l_live(self, data):
-        """Live V2L numbers for MQTT: NET discharge power (gross minus the idle baseline I0 frozen at
-        session start, so the car's own overhead isn't billed to the external load) and the energy
-        accumulated this session. Returns (active, power_w, energy_wh). The net-power gate also means
-        a latched 47==2 with the load off reads 0 W and stops accruing energy."""
-        now = time.monotonic()
+        """Live V2L numbers for MQTT: (active, load W, load Wh, battery Wh). What left the battery is measured, what
+        reached the load is an estimate, averaged by the minute: see v2l_meter."""
         # This car's own accumulators. Sharing one set between cars would subtract a parked car's
         # idle current from the load of the car actually powering something, and credit one
         # session's energy to whichever car happened to be polled last.
-        st = self._v2l.setdefault(data.vin, {"active": False, "i0_a": 0.0, "prev_current": 0.0,
-                                             "energy_wh": 0.0, "last_mono": None})
-        if data.ac_port_mode == 2:
-            if not st["active"]:                           # session just started → freeze the baseline
-                st["i0_a"] = max(0.0, st["prev_current"])
-                st["energy_wh"] = 0.0
-                st["last_mono"] = now
-                st["active"] = True
-            net_w = max(0.0, (data.charge_current_a or 0.0) - st["i0_a"]) * (data.charge_voltage_v or 0.0)
-            if st["last_mono"] is not None:
-                dt_h = (now - st["last_mono"]) / 3600.0
-                if 0 < dt_h <= 5 / 60:                     # ignore sleep/offline gaps > 5 min
-                    st["energy_wh"] += net_w * dt_h
-            st["last_mono"] = now
-            return True, round(net_w), round(st["energy_wh"], 1)
-        # not in V2L → remember this idle current to seed the next session's baseline; reset live values
-        st["active"] = False
-        st["prev_current"] = data.charge_current_a or 0.0
-        return False, 0, 0.0
+        st = self._v2l.setdefault(data.vin, {"session": None, "idle_w": 0.0})
+        if data.ac_port_mode != 2:
+            st.update(session=None, idle_w=max(0.0, (data.charge_current_a or 0.0) * (data.charge_voltage_v or 0.0)))
+            return False, 0, 0.0, 0.0
+        if st["session"] is None:
+            st["session"] = v2l_meter.Session(st["idle_w"])
+        s = st["session"]
+        s.add(time.monotonic(), data.charge_current_a, data.charge_voltage_v, data.timestamp_ms or None)
+        return True, round(s.load_w), round(s.load_wh, 1), round(s.battery_wh, 1)
 
     def _handle_beacon(self, vin, payload):
         """Another Mate just announced itself on our prefix — or we heard our own echo.
@@ -494,10 +481,11 @@ class MqttService:
         pub("charge_time_remaining", data.remaining_charge_min)
         if data.charge_limit_percent is not None:   # absent on some models (T03) → keep last retained value
             pub("charge_limit", data.charge_limit_percent)
-        v2l_on, v2l_w, v2l_wh = self._v2l_live(data)
+        v2l_on, v2l_w, v2l_wh, v2l_battery_wh = self._v2l_live(data)
         pub("v2l_active", v2l_on)
         pub("v2l_power", v2l_w)
         pub("v2l_energy_session", v2l_wh)
+        pub("v2l_battery_energy", v2l_battery_wh)
         pub("battery_temp", data.battery_min_temp)
         pub("inside_temp", data.inside_temp)
         pub("outside_temp", data.outside_temp)              # Open-Meteo (opt-in); None → entity dropped
@@ -640,6 +628,7 @@ class MqttService:
             ("charge_time_remaining", "Charge Time Remaining", {"dc": "duration", "unit": "min"}),
             ("v2l_power", "V2L Power", {"dc": "power", "unit": "W", "icon": "mdi:home-lightning-bolt"}),
             ("v2l_energy_session", "V2L Session Energy", {"unit": "Wh", "icon": "mdi:lightning-bolt"}),
+            ("v2l_battery_energy", "V2L Battery Energy", {"unit": "Wh", "icon": "mdi:car-battery"}),
             # Empty-to-none like the current and voltage above: a pressure the car did not send is ""
             ("tire_fl", "Tyre FL", {"dc": "pressure", "unit": "bar", "icon": "mdi:tire", "tpl": _EMPTY_NONE}),
             ("tire_fr", "Tyre FR", {"dc": "pressure", "unit": "bar", "icon": "mdi:tire", "tpl": _EMPTY_NONE}),

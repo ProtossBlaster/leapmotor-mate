@@ -125,7 +125,7 @@ def test_a_session_is_still_found_and_still_adds_up(tmp_path, monkeypatch):
     assert out["sessions"], "the session vanished"
     session = out["sessions"][-1]
     assert round(session["duration_min"]) == 19, session
-    assert session["peak_w"] > 0 and session["energy_wh"] > 0, session
+    assert session["peak_w"] > 0 and session["battery_wh"] > session["load_wh"] > 0, session
 
     status = db_reader.get_v2l_status()
     assert status["ever_used"] is True, status

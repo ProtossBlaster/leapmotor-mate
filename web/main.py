@@ -1900,7 +1900,7 @@ def _stats_totals() -> dict:
     """What Mate recorded, added up: the tiles, the cost per 100 km, the range-extender's spend and
     break-even, and the kilometres covered out of contact."""
     totals = db_reader.get_stats_summary()
-    totals["v2l_total_kwh"] = db_reader.get_v2l_total_kwh()
+    totals["v2l_kwh"] = db_reader.get_v2l_totals_kwh()
     _reev = db_reader.is_reev_car()
     # What was actually bought on a range-extender, which Mate measures rather than derives.
     totals["reev_spend"] = db_reader.reev_actual_spend() if _reev else None
