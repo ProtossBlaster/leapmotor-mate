@@ -151,6 +151,17 @@ def _repair_merged_charge_pieces() -> None:
         pass
 
 
+def _repair_charge_pieces_left_behind() -> None:
+    """#558 (@mrskizzex): the pieces of a merged charge deleted up to 5.15.0 come back as charges of their
+    own. Safe to run twice."""
+    try:
+        n = db_reader.repair_charge_pieces_left_behind()
+        if n:
+            log.info("Merged-charge repair: %d piece(s) left by a deleted charge are charges of their own again (#558)", n)
+    except Exception:  # noqa: BLE001 — never block startup over a repair
+        pass
+
+
 def _pin_auto_timezone() -> None:
     """Runs BEFORE the repair below, and the order is the point: the repair refuses to convert while
     the zone is Auto (it will not bake in a guess), so an install left on Auto could never have its
@@ -182,6 +193,7 @@ _check_secret_key()
 _pin_auto_timezone()
 _repair_manual_charge_timezones()
 _repair_merged_charge_pieces()
+_repair_charge_pieces_left_behind()
 
 
 def _keep_earlier_wallbox_lines() -> None:

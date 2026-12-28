@@ -5185,12 +5185,27 @@ def revert_trip_ec(trip_id: int) -> bool:
 
 
 def delete_charge(charge_id: int) -> bool:
-    """Permanently remove a charge session. Returns True if one was deleted. Day/month/lifetime
-    charge totals recompute from the DB automatically. The shared per-poll positions log is untouched."""
+    """Permanently remove a charge session, with every piece merged into it, as delete_trip does. Returns
+    True if one was deleted. Day/month/lifetime charge totals recompute from the DB automatically. The
+    shared per-poll positions log is untouched."""
     db = _conn_rw()
-    cur = db.execute("DELETE FROM charges WHERE id=?", (charge_id,))
+    pieces = " OR merged_into_id=:id" if _charges_have_merge(db) else ""
+    cur = db.execute(f"DELETE FROM charges WHERE id=:id{pieces}", {"id": charge_id})
     db.commit()
     return cur.rowcount > 0
+
+
+def repair_charge_pieces_left_behind() -> int:
+    """Make a charge of its own of every piece whose first row is gone; returns how many. Up to 5.15.0
+    deleting a merged charge deleted that row alone (#558, @mrskizzex): the others were on no page, so
+    nothing could delete them, while the cost per 100 km and the energy in the battery counted them."""
+    db = _conn_rw()
+    if not _charges_have_merge(db):
+        return 0
+    cur = db.execute("UPDATE charges SET merged_into_id=NULL WHERE merged_into_id IS NOT NULL "
+                     "AND merged_into_id NOT IN (SELECT id FROM charges)")
+    db.commit()
+    return cur.rowcount
 
 
 # ── Command responsiveness log (car↔cloud reachability proxy) ────────────────
