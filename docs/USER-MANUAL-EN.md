@@ -1,8 +1,14 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.14.0 · **Language:** English
+> **Mate version:** v5.15.0 · **Language:** English
 
-## New in 5.14.0
+## New in 5.15.0
+
+- **Prepare car → Scheduled preparations** (#556): a schedule written by the official app on Android no longer stops Mate from saving or deleting the others. Before, the page answered *unsupported payload fields* or *preparation items must be explicitly enabled*. An item switched off in the app is no longer listed as on, and *Edit* no longer ticks it. When the list cannot be read from the Leapmotor cloud the page says so and sends nothing: before, a save left only the new schedule on the car, and a delete removed them all.
+- **Charts** (#557, @arekm): each line is named above its band, in its colour and on the side of its scale: Trips, Charges, Wallbox, *Vehicle → Tyre pressure by day* and *Statistics → Charts*, where the event strips have a name too. The name switches its line on and off, as the legend did, and the choices already made in the browser stay. *Statistics → Consumption* names its series the same way. After an update the browser loads the new scripts by itself; a page left open during the update shows the names once it is reloaded.
+- **Settings → Automatic backup**: in the Home Assistant add-on the folder can be inside `/share`, so the copies can go to a NAS added to Home Assistant as network storage with usage *Share*. In the add-on and in Docker, a folder that is not on a mounted volume is refused: the backup was reported as done and was lost when the container was recreated. If you had saved one, the next backup fails and the card says why; see [Settings](#7-settings).
+
+### New in 5.14.0
 
 - **Trips: wind and weather** (#554, @moknik): a trip's page shows the weather of the drive, the wind with its gusts, and how much of it was headwind or tailwind along the route. It comes from Open-Meteo, and the trips already recorded get it too: Mate fills them in by itself, up to twelve every five minutes. It uses the same GPS track as the elevation, so it runs only while that switch is on; *Settings → Trip defaults → Wind and weather of a trip* turns off the weather alone.
 - **Settings → Automatic backup** (#555, @moknik): a folder that is not a full path (`\\nas\share` on Linux, `smb://…`, a name on its own) gets a message that says what to enter, instead of being refused as inside Mate's installation. `//nas/share` is now refused outside Windows: it was taken for a local folder, so in Docker and in the add-on the backup was reported as done and stayed inside the container. If you had saved it, the next backup fails with that reason: enter a mounted folder or, in the add-on, one inside `/data`.

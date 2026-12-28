@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.14.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.15.0 · **Lingua:** Italiano
 
-## Novità della 5.14.0
+## Novità della 5.15.0
+
+- **Preparazione veicolo → Preparazioni programmate** (#556): una programmazione scritta dall'app ufficiale su Android non impedisce più a Mate di salvare o cancellare le altre. Prima la pagina rispondeva *unsupported payload fields* o *preparation items must be explicitly enabled*. Una voce spenta nell'app non compare più come accesa, e *Modifica* non la seleziona più. Quando la lista non si riesce a leggere dal cloud Leapmotor la pagina lo dice e non manda niente: prima un salvataggio lasciava sull'auto solo la programmazione nuova, e una cancellazione le toglieva tutte.
+- **Grafici** (#557, @arekm): ogni linea ha il nome sopra la sua fascia, nel suo colore e dal lato della sua scala: Viaggi, Ricariche, Wallbox, *Veicolo → Pressione gomme per giorno* e *Statistiche → Grafici*, dove hanno un nome anche le strisce degli eventi. Il nome accende e spegne la linea, come faceva la legenda, e le scelte già fatte nel browser restano. *Statistiche → Consumi* chiama le sue serie allo stesso modo. Dopo un aggiornamento il browser carica da solo gli script nuovi; una pagina rimasta aperta durante l'aggiornamento mostra i nomi quando la ricarichi.
+- **Impostazioni → Backup automatico**: nell'add-on di Home Assistant la cartella può stare dentro `/share`, quindi le copie possono andare su un NAS aggiunto a Home Assistant come archiviazione di rete con utilizzo *Share*. Nell'add-on e in Docker una cartella che non sta su un volume montato viene rifiutata: il backup risultava riuscito e si perdeva quando il container veniva ricreato. Se ne avevi salvata una, il prossimo backup non riesce e la carta dice perché; vedi [Impostazioni](#7-impostazioni).
+
+### Novità della 5.14.0
 
 - **Viaggi: vento e meteo** (#554, @moknik): la pagina di un viaggio mostra il meteo del viaggio, il vento con le raffiche, e quanto era contrario o a favore lungo il percorso. I dati vengono da Open-Meteo e arrivano anche per i viaggi già registrati: Mate li riempie da solo, fino a dodici ogni cinque minuti. Usa la stessa traccia GPS dell'altimetria, quindi funziona solo con quell'interruttore acceso; *Impostazioni → Valori predefiniti viaggio → Vento e meteo del viaggio* spegne solo il meteo.
 - **Impostazioni → Backup automatico** (#555, @moknik): una cartella che non è un percorso completo (`\\nas\condivisione` su Linux, `smb://…`, un nome da solo) riceve un messaggio che dice cosa inserire, invece di essere rifiutata come interna all'installazione di Mate. `//nas/condivisione` ora viene rifiutata fuori da Windows: era presa per una cartella locale, quindi in Docker e nell'add-on il backup risultava riuscito e restava dentro il container. Se l'avevi salvata, il prossimo backup non riesce e ne dice il motivo: inserisci una cartella montata o, nell'add-on, una dentro `/data`.

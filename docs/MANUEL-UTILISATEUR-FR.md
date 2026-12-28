@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.14.0 · **Langue :** Français
+> **Version de Mate :** v5.15.0 · **Langue :** Français
 
-## Nouveautés de la version 5.14.0
+## Nouveautés de la version 5.15.0
+
+- **Préparer le véhicule → Préparations programmées** (#556) : une programmation écrite par l'application officielle sous Android n'empêche plus Mate d'enregistrer ou de supprimer les autres. Avant, la page répondait *unsupported payload fields* ou *preparation items must be explicitly enabled*. Un élément désactivé dans l'application n'apparaît plus comme activé, et *Modifier* ne le coche plus. Quand la liste ne peut pas être lue sur le cloud Leapmotor, la page le dit et n'envoie rien : avant, un enregistrement ne laissait sur la voiture que la nouvelle programmation, et une suppression les retirait toutes.
+- **Graphiques** (#557, @arekm) : chaque courbe a son nom au-dessus de sa bande, dans sa couleur et du côté de son échelle : Trajets, Recharges, Wallbox, *Véhicule → Pression des pneus par jour* et *Statistiques → Graphiques*, où les bandes d'événements ont aussi un nom. Le nom affiche et masque la courbe, comme le faisait la légende, et les choix déjà faits dans le navigateur restent. *Statistiques → Consommation* nomme ses séries de la même façon. Après une mise à jour, le navigateur charge de lui-même les nouveaux scripts ; une page restée ouverte pendant la mise à jour montre les noms une fois rechargée.
+- **Paramètres → Sauvegarde automatique** : dans l'add-on Home Assistant, le dossier peut se trouver dans `/share`, donc les copies peuvent aller sur un NAS ajouté à Home Assistant comme stockage réseau avec l'usage *Share*. Dans l'add-on et sous Docker, un dossier qui n'est pas sur un volume monté est refusé : la sauvegarde était annoncée réussie et se perdait quand le conteneur était recréé. Si vous en aviez enregistré un, la prochaine sauvegarde échoue et la carte dit pourquoi.
+
+### Nouveautés de la version 5.14.0
 
 - **Trajets : vent et météo** (#554, @moknik) : la page d'un trajet montre la météo du trajet, le vent avec ses rafales, et la part qui soufflait de face ou de l'arrière le long du parcours. Les données viennent d'Open-Meteo, aussi pour les trajets déjà enregistrés : Mate les complète de lui-même, jusqu'à douze toutes les cinq minutes. Il utilise la même trace GPS que le dénivelé, donc il ne fonctionne que si cet interrupteur est activé ; *Paramètres → Valeurs par défaut des trajets → Vent et météo du trajet* désactive la météo seule.
 - **Paramètres → Sauvegarde automatique** (#555, @moknik) : un dossier qui n'est pas un chemin complet (`\\nas\partage` sous Linux, `smb://…`, un simple nom) reçoit un message qui dit quoi saisir, au lieu d'être refusé comme étant dans l'installation de Mate. `//nas/partage` est désormais refusé hors de Windows : il était pris pour un dossier local, si bien que dans Docker et dans l'add-on la sauvegarde était annoncée réussie et restait dans le conteneur. Si vous l'aviez enregistré, la prochaine sauvegarde échoue avec cette raison : saisissez un dossier monté ou, dans l'add-on, un dossier dans `/data`.

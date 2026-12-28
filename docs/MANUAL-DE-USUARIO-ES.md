@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.14.0 · **Idioma:** Español
+> **Versión de Mate:** v5.15.0 · **Idioma:** Español
 
-## Novedades de la versión 5.14.0
+## Novedades de la versión 5.15.0
+
+- **Preparar el coche → Preparaciones programadas** (#556): una programación escrita por la aplicación oficial en Android ya no impide a Mate guardar o borrar las demás. Antes la página respondía *unsupported payload fields* o *preparation items must be explicitly enabled*. Un elemento desactivado en la aplicación ya no aparece como activado, y *Editar* ya no lo marca. Cuando la lista no se puede leer de la nube de Leapmotor, la página lo dice y no envía nada: antes, guardar dejaba en el coche solo la programación nueva, y borrar las quitaba todas.
+- **Gráficos** (#557, @arekm): cada línea tiene su nombre sobre su franja, en su color y en el lado de su escala: Trayectos, Cargas, Wallbox, *Vehículo → Presión de neumáticos por día* y *Estadísticas → Gráficos*, donde también tienen nombre las franjas de eventos. El nombre muestra y oculta la línea, como hacía la leyenda, y se conservan las elecciones ya hechas en el navegador. *Estadísticas → Consumo* nombra sus series igual. Tras una actualización, el navegador carga por sí solo los scripts nuevos; una página que quedó abierta durante la actualización muestra los nombres al recargarla.
+- **Ajustes → Copia de seguridad automática**: en el complemento de Home Assistant la carpeta puede estar dentro de `/share`, así que las copias pueden ir a un NAS añadido a Home Assistant como almacenamiento de red con el uso *Share*. En el complemento y en Docker se rechaza una carpeta que no está en un volumen montado: la copia constaba como hecha y se perdía al recrear el contenedor. Si tenías guardada una, la próxima copia falla y la tarjeta dice por qué.
+
+### Novedades de la versión 5.14.0
 
 - **Trayectos: viento y tiempo** (#554, @moknik): la página de un trayecto muestra el tiempo que hacía, el viento con sus rachas y cuánto soplaba en contra o a favor a lo largo del recorrido. Los datos vienen de Open-Meteo, también para los trayectos ya registrados: Mate los completa por su cuenta, hasta doce cada cinco minutos. Usa la misma traza GPS que la altimetría, así que solo funciona con ese interruptor activado; *Ajustes → Valores por defecto de los trayectos → Viento y tiempo del viaje* desactiva solo el tiempo.
 - **Ajustes → Copia de seguridad automática** (#555, @moknik): una carpeta que no es una ruta completa (`\\nas\carpeta` en Linux, `smb://…`, un nombre solo) recibe un mensaje que dice qué introducir, en lugar de rechazarse como interna a la instalación de Mate. `//nas/carpeta` ahora se rechaza fuera de Windows: se tomaba por una carpeta local, así que en Docker y en el complemento la copia constaba como hecha y se quedaba dentro del contenedor. Si la tenías guardada, la próxima copia falla con ese motivo: introduce una carpeta montada o, en el complemento, una dentro de `/data`.

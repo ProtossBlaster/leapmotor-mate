@@ -1,8 +1,14 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.14.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.15.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.14.0
+## Neu in Version 5.15.0
+
+- **Fahrzeug vorbereiten → Geplante Vorbereitungen** (#556): Ein Plan, den die offizielle App unter Android geschrieben hat, hindert Mate nicht mehr daran, die anderen zu speichern oder zu löschen. Vorher antwortete die Seite *unsupported payload fields* oder *preparation items must be explicitly enabled*. Ein in der App ausgeschalteter Punkt erscheint nicht mehr als eingeschaltet, und *Bearbeiten* wählt ihn nicht mehr aus. Lässt sich die Liste nicht aus der Leapmotor-Cloud lesen, sagt die Seite es und sendet nichts: Vorher ließ ein Speichern nur den neuen Plan im Auto, und ein Löschen entfernte alle.
+- **Diagramme** (#557, @arekm): Jede Linie hat ihren Namen über ihrem Streifen, in ihrer Farbe und auf der Seite ihrer Skala: Fahrten, Ladevorgänge, Wallbox, *Fahrzeug → Reifendruck pro Tag* und *Statistik → Diagramme*, wo auch die Ereignisstreifen einen Namen haben. Der Name schaltet die Linie ein und aus, wie vorher die Legende, und die im Browser gemerkte Auswahl bleibt. *Statistik → Verbrauch* benennt seine Reihen ebenso. Nach einem Update lädt der Browser die neuen Skripte von selbst; eine während des Updates offene Seite zeigt die Namen nach dem Neuladen.
+- **Einstellungen → Automatische Sicherung**: Im Home-Assistant-Add-on kann der Ordner in `/share` liegen, die Kopien können also auf ein NAS gehen, das in Home Assistant als Netzwerkspeicher mit der Verwendung *Share* hinzugefügt ist. Im Add-on und in Docker wird ein Ordner abgelehnt, der nicht auf einem eingebundenen Volume liegt: Die Sicherung galt als erledigt und ging verloren, wenn der Container neu erstellt wurde. War ein solcher gespeichert, schlägt die nächste Sicherung fehl und die Karte nennt den Grund.
+
+### Neu in Version 5.14.0
 
 - **Fahrten: Wind und Wetter** (#554, @moknik): Die Seite einer Fahrt zeigt das Wetter der Fahrt, den Wind mit seinen Böen und wie viel davon entlang der Strecke Gegen- oder Rückenwind war. Die Daten kommen von Open-Meteo, auch für die bereits aufgezeichneten Fahrten: Mate ergänzt sie von selbst, bis zu zwölf alle fünf Minuten. Es nutzt dieselbe GPS-Spur wie das Höhenprofil und läuft daher nur, solange dieser Schalter an ist; *Einstellungen → Fahrt-Standardwerte → Wind und Wetter der Fahrt* schaltet nur das Wetter ab.
 - **Einstellungen → Automatische Sicherung** (#555, @moknik): Ein Ordner, der kein vollständiger Pfad ist (`\\nas\freigabe` unter Linux, `smb://…`, ein bloßer Name), bekommt eine Meldung, die sagt, was einzugeben ist, statt als innerhalb der Mate-Installation abgelehnt zu werden. `//nas/freigabe` wird außerhalb von Windows jetzt abgelehnt: Es galt als lokaler Ordner, sodass die Sicherung in Docker und im Add-on als erledigt gemeldet wurde und im Container blieb. War es gespeichert, schlägt die nächste Sicherung mit diesem Grund fehl: Geben Sie einen eingebundenen Ordner an oder, im Add-on, einen innerhalb von `/data`.

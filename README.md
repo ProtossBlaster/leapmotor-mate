@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.14.0:** a trip's page shows its wind and weather, for past trips too ([#554](https://github.com/ProtossBlaster/leapmotor-mate/pull/554), @moknik); a backup folder that is not a full path says what is wrong ([#555](https://github.com/ProtossBlaster/leapmotor-mate/pull/555), @moknik).
-See [release notes and upgrade impact](docs/releases/v5.14.0.md).
+**v5.15.0:** schedules written by the official app on Android no longer block *Prepare car* ([#556](https://github.com/ProtossBlaster/leapmotor-mate/issues/556)); each line of a chart is named above its band ([#557](https://github.com/ProtossBlaster/leapmotor-mate/pull/557), @arekm); the Home Assistant add-on can back up to `/share`, so to a NAS.
+See [release notes and upgrade impact](docs/releases/v5.15.0.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -92,7 +92,7 @@ LeapMotor Mate is free and open-source, developed in my spare time. If it's usef
 - **The money and the kilometres are from the same period** — a charge that ended before the first recorded trip has no kilometres of its own to be divided by, so it no longer enters the figure. Typing in a year of old charges used to divide months of spending by one afternoon's kilometres.
 - **Charges can carry the odometer** — written automatically on everything Mate sees, and **typable by hand** on the manual form or as the CSV's last column. That is the only way a session from before Mate existed can carry kilometres at all — and with it the cost per 100 km is measured against the car's own counter, brim to brim, **even with no recorded trips**. The Charges page then also shows **how far the car went between one charge and the next**.
 - **Re-importing a CSV completes instead of duplicating** — a line matching a session already recorded fills in its odometer rather than adding a second copy, so an archive built by hand can be topped up without deleting anything.
-- **Export** — **CSV** for trips and charges, **GPX** per trip, and a full **database backup** you can restore.
+- **Export and automatic backup** 🆕 — **CSV** for trips and charges, **GPX** per trip, and a full **database backup** you can restore, by hand or **once a day** in a folder of your choice, a NAS included.
 
 **Setup and the rest**
 - **Demo mode** — the whole app on a realistic month of sample data — commutes, home and DC charging, costs, battery health — with **no car and no account**. One click on the welcome screen. *Nothing in it is real.*
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.14.0:** la pagina di un viaggio mostra vento e meteo, anche per i viaggi passati ([#554](https://github.com/ProtossBlaster/leapmotor-mate/pull/554), @moknik); una cartella del backup che non è un percorso completo dice cosa non va ([#555](https://github.com/ProtossBlaster/leapmotor-mate/pull/555), @moknik).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.14.0.md#italiano).
+**v5.15.0:** le programmazioni scritte dall'app ufficiale su Android non bloccano più *Preparazione veicolo* ([#556](https://github.com/ProtossBlaster/leapmotor-mate/issues/556)); ogni linea di un grafico ha il nome sopra la sua fascia ([#557](https://github.com/ProtossBlaster/leapmotor-mate/pull/557), @arekm); l'add-on di Home Assistant può fare il backup in `/share`, quindi su un NAS.
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.15.0.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 
@@ -456,7 +456,7 @@ LeapMotor Mate è gratuito e open-source, sviluppato nel tempo libero. Se ti è 
 - **Report** — distanza, efficienza e costo in una pagina sola, con la divisione **casa/pubblico**, le differenze rispetto al mese prima, i grafici giornalieri e la **mappa di tutti i viaggi del mese**. Si apre sempre sul **mese in cui sei** — se è vuoto te lo dice, invece di mostrarti in silenzio quello prima — e quando al totale ufficiale dell'auto mancano viaggi che non è riuscita a caricare, mostra **il numero di Mate** dicendo qual è quale.
 - **Range extender (REEV)** — supportato sulla build normale dalla **4.7.0**. Una pagina REEV tutta sua, la benzina di ogni guidata e di ogni periodo, e i pacchi batteria REEV nella procedura guidata. I litri sono **la cifra dell'auto**, presa dallo storico per viaggio di Leapmotor — lo stesso numero che mostra l'app ufficiale — col livello del serbatoio come riserva dove il cloud non ha il record di una guidata, e un'etichetta su ogni cifra che dice quale delle due è a schermo. Un viaggio che non ha bruciato niente legge `0 L · tutto elettrico`, che non è la stessa cosa di un viaggio di cui non si è potuto leggere il serbatoio. Il recupero in frenata non viene mostrato: un generatore che ricarica il pacco mentre guidi non si distingue da una frenata. Spostarsi dalla build BetaTester è un backup e un ripristino — [come si fa](docs/BETA-TO-OFFICIAL.md#italiano).
 - **Statistiche** — la ripartizione dell'energia fra guida, clima e altro, e l'andamento dei consumi, dal cloud Leapmotor, più il **costo per 100 km**: tutti gli euro spesi su tutti i chilometri percorsi, l'elettrico e — su una versione con range extender — la benzina **bruciata** accanto (non l'intero rifornimento: un pieno pagato è quasi tutto ancora nel serbatoio), e vicino ai soldi **quanti kWh sono serviti per quei 100 km** (un bilancio, quindi ci sono dentro le soste e le perdite del caricatore). La pagina dice subito che i suoi numeri sono quelli registrati da Mate dall'installazione, non il totale del contachilometri.
-- **Esportazione** — **CSV** di viaggi e ricariche, **GPX** per viaggio, e un **backup completo del database** che puoi ripristinare.
+- **Esportazione e backup automatico** 🆕 — **CSV** di viaggi e ricariche, **GPX** per viaggio, e un **backup completo del database** che puoi ripristinare, a mano o **una volta al giorno** in una cartella a tua scelta, anche su un NAS.
 
 **Configurazione e tutto il resto**
 - **Modalità demo** — l'app intera su un mese realistico di dati di esempio — pendolarismo, ricariche di casa e in DC, costi, salute della batteria — **senza auto e senza account**. Un clic sulla schermata di benvenuto. *Niente di quello che vedi è reale.*

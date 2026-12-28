@@ -3,6 +3,18 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.15.0] — 2026-12-28
+
+See [the notes](docs/releases/v5.15.0.md).
+
+- **Prepare car: a schedule written by the official app on Android no longer blocks saving and deleting** ([#556](https://github.com/ProtossBlaster/leapmotor-mate/issues/556)).
+  An item switched off in the app is no longer listed as on. A list that cannot be read is no longer taken for an
+  empty one, which cleared the schedules on the car.
+- **Charts: each line is named above its band** ([#557](https://github.com/ProtossBlaster/leapmotor-mate/pull/557), @arekm), in its colour and on the side of its scale. The name
+  switches the line on and off, as the legend did. An updated page loads its updated scripts.
+- **Automatic backup: the Home Assistant add-on can write to `/share`**, so to a NAS. In the add-on and in Docker a
+  folder that is not on a mounted volume is refused: the backup was reported as done and lost at the next update.
+
 ## [5.14.0] — 2026-12-26
 
 See [the notes](docs/releases/v5.14.0.md).
