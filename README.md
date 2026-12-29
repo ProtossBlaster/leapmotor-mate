@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.15.1:** deleting a merged charge deletes all of it ([#558](https://github.com/ProtossBlaster/leapmotor-mate/issues/558)); a home charge priced by a Home Assistant sensor or by time bands is not left without a cost ([#559](https://github.com/ProtossBlaster/leapmotor-mate/issues/559)).
-See [release notes and upgrade impact](docs/releases/v5.15.1.md).
+**v5.15.2:** a backup to a NAS over SMB finishes, and a NAS that does not answer no longer holds up reading the car ([#555](https://github.com/ProtossBlaster/leapmotor-mate/pull/555#issuecomment-8154680621)); V2L shows what left the battery, measured, and what reached the load, an estimate.
+See [release notes and upgrade impact](docs/releases/v5.15.2.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.15.1:** cancellare una ricarica unita la cancella tutta ([#558](https://github.com/ProtossBlaster/leapmotor-mate/issues/558)); una ricarica di casa col prezzo da un sensore di Home Assistant o dalle fasce orarie non resta senza costo ([#559](https://github.com/ProtossBlaster/leapmotor-mate/issues/559)).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.15.1.md#italiano).
+**v5.15.2:** il backup su un NAS via SMB arriva in fondo, e un NAS che non risponde non ferma più la lettura dell'auto ([#555](https://github.com/ProtossBlaster/leapmotor-mate/pull/555#issuecomment-8154680621)); il V2L mostra quello che è uscito dalla batteria, misurato, e quello che è arrivato al carico, una stima.
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.15.2.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

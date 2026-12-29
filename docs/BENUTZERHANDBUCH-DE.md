@@ -1,8 +1,13 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.15.1 · **Sprache:** Deutsch
+> **Mate-Version:** v5.15.2 · **Sprache:** Deutsch
 
-## Neu in Version 5.15.1
+## Neu in Version 5.15.2
+
+- **Einstellungen → Automatische Sicherung** (#555, @ikorpershoek): Eine Sicherung auf ein NAS über SMB wird jetzt fertig. Vorher konnte sie im Ordner eine leere `.tmp.db`-Datei hinterlassen und nie enden, ohne jede Meldung. Mate erstellt die Kopie neben seiner Datenbank und legt nur die fertige Datei in den Ordner. Die tägliche Sicherung hält das Auslesen des Autos nicht mehr auf, wenn der Ordner langsam ist oder nicht antwortet; nach einer Stunde ohne Antwort sagt es die Karte. Bereits vorhandene leere `.tmp.db`-Dateien können gelöscht werden.
+- **V2L**: Der Block in der Übersicht zeigt zwei Werte, **Aus der Batterie**, das ist gemessen, und **Am Verbraucher, geschätzt**. Der frühere einzelne Wert konnte viel zu hoch sein, wenn das Auto vor der Sitzung geschlafen hatte: Bei einem Zähler, der 45 Wh maß, zeigte er 101. *Statistik → V2L gesamt* ist jetzt, was die Batterie verlassen hat, mit der Schätzung darunter, und frühere Sitzungen werden neu berechnet. In Home Assistant gibt es einen neuen Sensor, **`V2L Battery Energy`**; `V2L Power` und `V2L Session Energy` sind die Schätzung und können daher niedriger sein als vorher.
+
+### Neu in Version 5.15.1
 
 - **Ladevorgänge** (#558): Das Löschen eines zusammengeführten Ladevorgangs löscht alle seine Teile, wie bei den Fahrten. Vorher verschwand nur der erste: Die übrigen standen auf keiner Seite, wurden in der Statistik aber gezählt. Mate führt einen durch eine Pause geteilten Ladevorgang von selbst zusammen, es konnte also auch ohne eigenes Zutun passieren. Bereits zurückgebliebene Teile erscheinen wieder als eigene Ladevorgänge auf der Seite, wo Sie sie ansehen und löschen können.
 - **Ladepreise** (#559): Ein Ladevorgang zu Hause, dessen Preis von einem Home-Assistant-Sensor kommt, bleibt nicht mehr ohne Kosten. Mit *Immer zu Hause* suchte Mate nur einen Festpreis und überging den Sensor, ebenso die Zeitfenster: Jetzt zählt beides, und Ladevorgänge ohne Kosten werden berechnet, soweit der Verlauf des Sensors zurückreicht. Die Kosten entstehen wenige Minuten nach dem Ende des Ladevorgangs, ohne dass Mate geöffnet wird, und antwortet Home Assistant nicht, fragt Mate erneut. Fehlt der Ersatzpreis, sagt die Seite es und zeigt das Feld.

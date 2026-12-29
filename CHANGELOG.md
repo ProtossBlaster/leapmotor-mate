@@ -3,6 +3,16 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.15.2] — 2026-12-29
+
+See [the notes](docs/releases/v5.15.2.md).
+
+- **Automatic backup: a backup to a NAS over SMB finishes** ([#555](https://github.com/ProtossBlaster/leapmotor-mate/pull/555#issuecomment-8154680621)). It left an
+  empty file and never ended. The copy is prepared beside the database, and only the finished file goes to the folder. A
+  NAS that does not answer no longer holds up reading the car.
+- **V2L: two numbers, what left the battery and what reached the load.** The first is measured, the second is an estimate.
+  The single number there was could be more than twice what the load took. New Home Assistant sensor `V2L Battery Energy`.
+
 ## [5.15.1] — 2026-12-28
 
 See [the notes](docs/releases/v5.15.1.md).

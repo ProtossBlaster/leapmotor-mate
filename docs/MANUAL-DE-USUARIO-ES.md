@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.15.1 · **Idioma:** Español
+> **Versión de Mate:** v5.15.2 · **Idioma:** Español
 
-## Novedades de la versión 5.15.1
+## Novedades de la versión 5.15.2
+
+- **Ajustes → Copia de seguridad automática** (#555, @ikorpershoek): una copia a un NAS por SMB ahora termina. Antes podía dejar en la carpeta un archivo `.tmp.db` vacío y no acabar nunca, sin ningún mensaje. Mate prepara la copia junto a su base de datos y lleva a la carpeta solo el archivo terminado. La copia diaria ya no detiene la lectura del coche cuando la carpeta va lenta o no responde; tras una hora sin respuesta, la tarjeta lo dice. Los archivos `.tmp.db` vacíos que ya estén allí se pueden borrar.
+- **V2L**: el bloque del Resumen muestra dos cifras, **De la batería**, que está medida, y **Al aparato, estimación**. La cifra única de antes podía ser demasiado alta si el coche dormía antes de la sesión: con un contador que midió 45 Wh, decía 101. *Estadísticas → Total V2L* es ahora lo que salió de la batería, con la estimación debajo, y las sesiones pasadas se recalculan. En Home Assistant hay un sensor nuevo, **`V2L Battery Energy`**; `V2L Power` y `V2L Session Energy` son la estimación, así que pueden dar valores más bajos que antes.
+
+### Novedades de la versión 5.15.1
 
 - **Cargas** (#558): borrar una carga unida borra todas sus partes, como en los trayectos. Antes solo desaparecía la primera: las demás no estaban en ninguna página, pero Estadísticas las contaba. Mate une por su cuenta una carga que una pausa partió en dos, así que podía pasar sin unir nada. Las partes que ya habían quedado vuelven a la página Cargas como cargas propias, donde puedes verlas y borrarlas.
 - **Precios de la carga** (#559): una carga en casa cuyo precio viene de un sensor de Home Assistant ya no se queda sin coste. Con *Siempre en casa* activado, Mate buscaba solo un precio fijo y se saltaba el sensor, y también las franjas horarias: ahora cuentan los dos, y las cargas que quedaron sin coste se calculan hasta donde llega el historial del sensor. El coste se calcula a los pocos minutos de terminar la carga, sin esperar a que abras Mate, y si Home Assistant no responde, Mate vuelve a preguntar. Si falta el precio de reserva, la página lo dice y muestra el campo.

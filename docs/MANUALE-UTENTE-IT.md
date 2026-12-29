@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.15.1 · **Lingua:** Italiano
+> **Versione di Mate:** v5.15.2 · **Lingua:** Italiano
 
-## Novità della 5.15.1
+## Novità della 5.15.2
+
+- **Impostazioni → Backup automatico** (#555, @ikorpershoek): il backup su un NAS via SMB ora arriva in fondo. Prima poteva lasciare nella cartella un file `.tmp.db` vuoto e non finire mai, senza nessun messaggio. Mate prepara la copia accanto al suo database e porta nella cartella solo il file finito. Il backup giornaliero non ferma più la lettura dell'auto quando la cartella è lenta o non risponde; dopo un'ora senza risposta la carta lo dice. I file `.tmp.db` vuoti già presenti si possono cancellare.
+- **V2L**: il blocco in Panoramica mostra due numeri, **Dalla batteria**, che è misurato, e **Al carico, stima**. Il numero unico di prima poteva essere molto più alto del vero se l'auto dormiva prima della sessione: con un contatore che ha misurato 45 Wh, diceva 101. *Statistiche → Totale V2L* ora è quello che è uscito dalla batteria, con sotto la stima, e le sessioni passate vengono ricalcolate. In Home Assistant c'è un sensore nuovo, **`V2L Battery Energy`**; `V2L Power` e `V2L Session Energy` sono la stima, quindi possono dare valori più bassi di prima.
+
+### Novità della 5.15.1
 
 - **Ricariche** (#558): cancellare una ricarica unita ne cancella tutti i pezzi, come per i viaggi. Prima spariva solo il primo: gli altri non erano su nessuna pagina, ma Statistiche li contava. Mate unisce da solo una ricarica che una pausa ha diviso in due, quindi poteva succedere anche senza unire niente. I pezzi già rimasti tornano nella pagina Ricariche come ricariche a sé, dove li puoi guardare e cancellare.
 - **Prezzi di ricarica** (#559): una ricarica di casa col prezzo da un sensore di Home Assistant non resta più senza costo. Con *Sempre a casa* attivo Mate cercava solo un prezzo fisso e saltava il sensore, e anche le fasce orarie: ora contano tutti e due, e le ricariche rimaste senza costo vengono prezzate fin dove arriva lo storico del sensore. Il costo si calcola entro pochi minuti dalla fine della ricarica, senza aspettare che apri Mate, e se Home Assistant non risponde Mate glielo richiede. Se manca il prezzo di riserva, la pagina lo dice e mostra il campo.

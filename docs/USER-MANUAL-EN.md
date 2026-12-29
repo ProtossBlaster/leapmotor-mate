@@ -1,8 +1,13 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.15.1 · **Language:** English
+> **Mate version:** v5.15.2 · **Language:** English
 
-## New in 5.15.1
+## New in 5.15.2
+
+- **Settings → Automatic backup** (#555, @ikorpershoek): a backup to a NAS over SMB now finishes. Before, it could leave an empty `.tmp.db` file in the folder and never end, with no message. Mate prepares the copy next to its own database and moves only the finished file to the folder. The daily backup no longer holds up reading the car when the folder is slow or does not answer; after an hour without an answer the card says so. The empty `.tmp.db` files already there can be deleted.
+- **V2L**: the Overview block shows two numbers, **From the battery**, which is measured, and **To the load, estimate**. The single number there was could be far too high when the car had been asleep before the session: with a meter that counted 45 Wh, it said 101. *Statistics → Total V2L* is now what left the battery, with the estimate under it, and past sessions are worked out again. In Home Assistant there is a new sensor, **`V2L Battery Energy`**; `V2L Power` and `V2L Session Energy` are the estimate, so they can read lower than before.
+
+### New in 5.15.1
 
 - **Charges** (#558): deleting a merged charge deletes every piece of it, as for trips. Before, only the first one went: the others were on no page, while Statistics counted them. Mate joins by itself a charge that a pause split in two, so it could happen without merging anything. The pieces already left behind come back on the Charges page as charges of their own, where you can look at them and delete them.
 - **Charge Prices** (#559): a home charge priced by a Home Assistant sensor is no longer left without a cost. With *Always at home* turned on, Mate looked only for a fixed price and skipped the sensor, and the time-of-use bands too: now both count, and the charges left without a cost are priced as far as the sensor's history goes. The cost is worked out within minutes of the end of the charge, without waiting for Mate to be opened, and when Home Assistant does not answer Mate asks again. If there is no fallback price, the page says so and shows the field.

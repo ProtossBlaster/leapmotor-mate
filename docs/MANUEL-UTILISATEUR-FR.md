@@ -1,8 +1,13 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.15.1 · **Langue :** Français
+> **Version de Mate :** v5.15.2 · **Langue :** Français
 
-## Nouveautés de la version 5.15.1
+## Nouveautés de la version 5.15.2
+
+- **Paramètres → Sauvegarde automatique** (#555, @ikorpershoek) : une sauvegarde vers un NAS en SMB va maintenant jusqu'au bout. Avant, elle pouvait laisser dans le dossier un fichier `.tmp.db` vide et ne jamais finir, sans aucun message. Mate prépare la copie à côté de sa base et ne place dans le dossier que le fichier terminé. La sauvegarde quotidienne ne bloque plus la lecture de la voiture quand le dossier est lent ou ne répond pas ; après une heure sans réponse, la carte le dit. Les fichiers `.tmp.db` vides déjà présents peuvent être supprimés.
+- **V2L** : le bloc de l'Aperçu montre deux chiffres, **De la batterie**, qui est mesuré, et **Vers l'appareil, estimation**. Le chiffre unique d'avant pouvait être bien trop élevé si la voiture dormait avant la session : avec un compteur qui a mesuré 45 Wh, il disait 101. *Statistiques → Total V2L* est maintenant ce qui est sorti de la batterie, avec l'estimation en dessous, et les sessions passées sont recalculées. Dans Home Assistant, il y a un nouveau capteur, **`V2L Battery Energy`** ; `V2L Power` et `V2L Session Energy` sont l'estimation, ils peuvent donc être plus bas qu'avant.
+
+### Nouveautés de la version 5.15.1
 
 - **Recharges** (#558) : supprimer une recharge fusionnée en supprime tous les morceaux, comme pour les trajets. Avant, seul le premier partait : les autres n'étaient sur aucune page, mais les Statistiques les comptaient. Mate fusionne de lui-même une recharge qu'une pause a coupée en deux, cela pouvait donc arriver sans rien fusionner. Les morceaux déjà restés reviennent dans la page des recharges comme des recharges à part, où vous pouvez les regarder et les supprimer.
 - **Prix de recharge** (#559) : une recharge à la maison dont le prix vient d'un capteur Home Assistant ne reste plus sans coût. Avec *Toujours à la maison*, Mate ne cherchait qu'un prix fixe et ignorait le capteur, ainsi que les plages horaires : les deux comptent maintenant, et les recharges restées sans coût sont tarifées aussi loin que va l'historique du capteur. Le coût est calculé quelques minutes après la fin de la recharge, sans attendre que Mate soit ouvert, et si Home Assistant ne répond pas, Mate redemande. S'il n'y a pas de prix de secours, la page le dit et montre le champ.
