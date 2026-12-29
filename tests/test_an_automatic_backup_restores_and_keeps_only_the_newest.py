@@ -6,12 +6,17 @@ What has to hold for a backup to be worth having:
   * only the newest N are kept, and files the feature did not write are never touched;
   * it runs once per local day, from the chosen hour, and never when switched off;
   * a destination that cannot be written is reported, not raised into the poller;
+  * a destination that does not answer never keeps the poller from reading the car;
   * a damaged database never takes the place of a good backup.
 """
 import gzip
 import os
 import sqlite3
+import threading
+import time
 from datetime import datetime
+
+import pytest
 
 import auto_backup
 
@@ -116,24 +121,116 @@ def test_an_unwritable_destination_is_reported_not_raised(tmp_path):
     assert not res["ok"] and res["error"]
 
 
-def test_the_poller_hook_backs_up_once_and_records_it(tmp_path, monkeypatch):
+def test_no_database_is_opened_in_the_chosen_folder(tmp_path, monkeypatch):
+    """#555, @ikorpershoek: SQLite locks the file it writes, and a NAS over SMB did not grant the lock.
+    The copy waited for it for ever: an empty `.tmp.db` in the folder, no backup and no message."""
+    db = tmp_path / "data" / "leapmotor_mate.db"
+    db.parent.mkdir()
+    _db(db).close()
+    nas = tmp_path / "nas"
+    opened, connect = [], sqlite3.connect
+    monkeypatch.setattr(auto_backup.sqlite3, "connect",
+                        lambda path, **kw: opened.append(str(path)) or connect(path, **kw))
+    res = auto_backup.run_backup(str(db), _cfg(nas), datetime(2026, 12, 20, 3, 5))
+    assert res["ok"] and res["check"] == "ok", res
+    assert opened and not [path for path in opened if path.startswith(str(nas))]
+    assert os.listdir(nas) == [res["file"]]
+    assert os.listdir(db.parent) == ["leapmotor_mate.db"]
+
+
+def test_a_transfer_that_breaks_off_leaves_nothing_behind(tmp_path, monkeypatch):
+    db = tmp_path / "data" / "leapmotor_mate.db"
+    db.parent.mkdir()
+    _db(db).close()
+    nas = tmp_path / "nas"
+
+    def host_down(src, dst, **kw):
+        with open(dst, "wb") as f:
+            f.write(b"half")
+        raise OSError(112, "Host is down")
+
+    monkeypatch.setattr(auto_backup.shutil, "copyfile", host_down)
+    res = auto_backup.run_backup(str(db), _cfg(nas), datetime(2026, 12, 20, 3, 5))
+    assert not res["ok"] and "Host is down" in res["error"], res
+    assert os.listdir(nas) == []
+    assert os.listdir(db.parent) == ["leapmotor_mate.db"]
+
+
+def test_what_a_killed_backup_left_beside_the_database_is_cleared(tmp_path):
+    """The working copy is as big as the database: one left at every restart would fill the disk. One
+    that is being written now, by the web or by the poller, is not touched."""
     db = tmp_path / "leapmotor_mate.db"
     _db(db).close()
-    store = {"auto_backup_enabled": "1", "auto_backup_dir": str(tmp_path / "b"), "auto_backup_hour": "3"}
+    killed, running = (tmp_path / (auto_backup.WORK_PREFIX + n) for n in ("killed", "running"))
+    for folder in (killed, running):
+        folder.mkdir()
+        (folder / "copy.db").write_text("x")
+    long_ago = time.time() - 2 * 86400
+    os.utime(killed, (long_ago, long_ago))
+    assert auto_backup.run_backup(str(db), _cfg(tmp_path / "b"), datetime(2026, 12, 20, 3, 5))["ok"]
+    assert not killed.exists() and (running / "copy.db").exists()
 
-    class FakeDb:
-        def get_setting(self, k, d=""):
-            return store.get(k, d)
 
-        def set_setting(self, k, v):
-            store[k] = v
+class FakeDb:
+    def __init__(self, folder):
+        self.store = {"auto_backup_enabled": "1", "auto_backup_dir": str(folder), "auto_backup_hour": "3"}
 
+    def get_setting(self, k, d=""):
+        return self.store.get(k, d)
+
+    def set_setting(self, k, v):
+        self.store[k] = v
+
+
+@pytest.fixture
+def poller(monkeypatch):
     monkeypatch.setattr(auto_backup, "_last_attempt", 0.0)
-    res = auto_backup.maybe_backup(FakeDb(), str(db), datetime(2026, 12, 20, 4, 0))
+    monkeypatch.setattr(auto_backup, "_running", None)
+    monkeypatch.setattr(auto_backup, "_finished", [])
+
+
+def test_the_poller_hook_backs_up_once_and_records_it(tmp_path, poller):
+    db = tmp_path / "leapmotor_mate.db"
+    _db(db).close()
+    mate = FakeDb(tmp_path / "b")
+    assert auto_backup.maybe_backup(mate, str(db), datetime(2026, 12, 20, 4, 0)) is None
+    auto_backup._running.join(30)
+    res = auto_backup.maybe_backup(mate, str(db), datetime(2026, 12, 20, 4, 1))
     assert res and res["ok"]
-    assert auto_backup.last_result(store.get)["file"] == res["file"]
-    # a second loop the same hour does nothing (the in-process gate)
-    assert auto_backup.maybe_backup(FakeDb(), str(db), datetime(2026, 12, 20, 4, 1)) is None
+    assert auto_backup.last_result(mate.get_setting)["file"] == res["file"]
+    assert mate.store["auto_backup_last_ts"]
+    # a further loop the same hour does nothing (the in-process gate)
+    assert auto_backup.maybe_backup(mate, str(db), datetime(2026, 12, 20, 4, 2)) is None
+    assert auto_backup.list_backups(str(tmp_path / "b")) == [res["file"]]
+
+
+def test_a_folder_that_does_not_answer_does_not_stop_the_poller(tmp_path, monkeypatch, poller):
+    """The poll loop calls this hook: waiting here for a NAS that is off is a car nobody reads."""
+    answers, started = threading.Event(), []
+
+    def waits(db_path, cfg, now):
+        started.append(now)
+        answers.wait(30)
+        return {"ok": True, "at": now.isoformat(), "file": "f", "size_kb": 1, "check": "ok", "error": ""}
+
+    monkeypatch.setattr(auto_backup, "run_backup", waits)
+    mate = FakeDb(tmp_path / "b")
+    t = time.monotonic()
+    for minute in range(3):
+        assert auto_backup.maybe_backup(mate, "x.db", datetime(2026, 12, 20, 4, minute)) is None
+    assert time.monotonic() - t < 5
+    assert "auto_backup_last" not in mate.store
+    # an hour later the card says so, and no second backup is started on top of the first
+    monkeypatch.setattr(auto_backup, "_last_attempt", time.time() - 3601)
+    auto_backup.maybe_backup(mate, "x.db", datetime(2026, 12, 20, 5, 0))
+    last = auto_backup.last_result(mate.get_setting)
+    assert not last["ok"] and last["error"] == auto_backup.NO_ANSWER
+    assert len(started) == 1
+    # and when it answers after all, the backup counts
+    answers.set()
+    auto_backup._running.join(30)
+    assert auto_backup.maybe_backup(mate, "x.db", datetime(2026, 12, 20, 5, 1))["ok"]
+    assert auto_backup.last_result(mate.get_setting)["ok"] and len(started) == 1
 
 
 def test_the_hour_is_mates_own_zone_not_the_process_clock(monkeypatch):

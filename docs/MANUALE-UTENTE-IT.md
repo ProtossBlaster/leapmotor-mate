@@ -2377,6 +2377,8 @@ volta. È divisa in tre colonne.
 
   Una cartella dentro il container viene rifiutata: il backup sparirebbe quando il container viene
   ricreato, cosa che succede a ogni aggiornamento.
+  Mate prepara la copia accanto al suo database e poi porta il file finito nella cartella: durante il
+  backup sul suo disco serve spazio per una seconda copia del database.
 - **🩺 Diagnostica** — una fotografia del sistema (versione, modello, conteggi, ultimo poll,
   integrazioni attive), la possibilità di **vedere i log** (poller/web) e soprattutto di **scaricare
   un pacchetto diagnostico** spuntando le parti volute (info, log poller, log web, **segnali grezzi**).

@@ -2392,6 +2392,8 @@ dividida en tres columnas.
 
   Una carpeta dentro del contenedor se rechaza: la copia desaparecería al recrear el contenedor, cosa que
   hace cada actualización.
+  Mate prepara la copia junto a su base de datos y luego lleva el archivo terminado a la carpeta: durante
+  la copia, su disco necesita espacio para una segunda copia de la base de datos.
 - **🩺 Diagnóstico** — una foto del sistema (versión, modelo, recuentos, última consulta, integraciones
   activas), la posibilidad de **ver los registros** (poller/web) y, sobre todo, de **descargar un
   paquete de diagnóstico** marcando las partes que quieras (información, registro del poller, registro

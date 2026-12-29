@@ -2429,6 +2429,8 @@ ist in drei Spalten unterteilt.
 
   Ein Ordner im Container wird abgelehnt: Die Sicherung wäre weg, wenn der Container neu erstellt wird, und
   das geschieht bei jedem Update.
+  Mate erstellt die Kopie neben seiner Datenbank und legt dann die fertige Datei in den Ordner: Während der
+  Sicherung braucht der eigene Datenträger Platz für eine zweite Kopie der Datenbank.
 - **🩺 Diagnose** — eine Momentaufnahme des Systems (Version, Modell, Zählwerte, letzte Abfrage, aktive
   Integrationen), die Möglichkeit, die **Logs anzusehen** (Poller/Web) und vor allem ein **Diagnosepaket
   herunterzuladen**, indem Sie die gewünschten Teile ankreuzen (Info, Poller-Log, Web-Log, **Rohsignale**). Das

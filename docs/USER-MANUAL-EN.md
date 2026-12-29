@@ -2269,6 +2269,8 @@ divided into three columns.
 
   A folder inside the container is refused: the backup would be gone when the container is recreated,
   which every update does.
+  Mate prepares the copy next to its database and then moves the finished file to the folder, so its own
+  disk needs room for a second copy of the database while the backup runs.
 - **🩺 Diagnostics** — a snapshot of the system (version, model, counts, last poll, active
   integrations), the ability to **view the logs** (poller/web) and, above all, to **download a
   diagnostics bundle** by ticking the parts you want (info, poller log, web log, **raw signals**). The

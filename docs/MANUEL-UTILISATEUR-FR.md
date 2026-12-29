@@ -2452,6 +2452,8 @@ Elle est divisée en trois colonnes.
 
   Un dossier à l'intérieur du conteneur est refusé : la sauvegarde disparaîtrait quand le conteneur est
   recréé, ce que fait chaque mise à jour.
+  Mate prépare la copie à côté de sa base, puis place le fichier terminé dans le dossier : pendant la
+  sauvegarde, son disque doit avoir de la place pour une seconde copie de la base.
 - **🩺 Diagnostic** — une photographie du système (version, modèle, comptages, dernier relevé, intégrations
   actives), la possibilité de **voir les journaux** (poller/web) et surtout de **télécharger un paquet de
   diagnostic** en cochant les parties voulues (infos, journal poller, journal web, **signaux bruts**). Le

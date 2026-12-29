@@ -18,8 +18,8 @@ Settings (all strings, in the `settings` table):
   auto_backup_last_ts   unix time of the last attempt
   auto_backup_last      JSON {ok, at, file, size_kb, check, error} of the last attempt
 
-The poller calls `maybe_backup(db)` once per loop; the web calls `run_backup()` directly for the
-"Back up now" button, so the user sees the result at once.
+The poller calls `maybe_backup(db)` once per loop, which runs the backup beside the loop; the web calls
+`run_backup()` directly for the "Back up now" button, so the user sees the result at once.
 """
 from __future__ import annotations
 
@@ -29,6 +29,8 @@ import os
 import re
 import shutil
 import sqlite3
+import tempfile
+import threading
 import time
 import zlib
 from datetime import datetime
@@ -39,6 +41,7 @@ PREFIX = "leapmotor_mate-"
 SUFFIX = ".db.gz"
 DEFAULT_HOUR = 3
 DEFAULT_KEEP = 14
+WORK_PREFIX = ".leapmotor_mate-backup-"      # the working copy's folder, beside the database
 
 # Mate's install: the code, and `web/static`, which the web serves to anyone who can reach it.
 _INSTALL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -60,6 +63,7 @@ REFUSED_INSTALL = "the folder is inside Mate's own installation"
 REFUSED_DATA = "the folder is Mate's own data folder; use a folder inside it or elsewhere"
 REFUSED_NOT_FULL = "the folder is not a full path on the machine Mate runs on"
 REFUSED_NOT_KEPT = "the folder is inside the container and is gone when the container is recreated"
+NO_ANSWER = "the folder has not answered for an hour"
 
 
 def _mount_points(table: str = "/proc/self/mountinfo") -> list[str]:
@@ -153,14 +157,29 @@ def list_backups(folder: str) -> list[str]:
         return []
 
 
+def _workspace(db_path: str) -> tempfile.TemporaryDirectory:
+    """A folder beside the database for the working copy, removed when the backup is over. One a killed
+    process left there is a day old or more, and goes first: it is as big as the database."""
+    data_dir = os.path.dirname(os.path.abspath(db_path))
+    for left in (os.path.join(data_dir, name) for name in os.listdir(data_dir) if name.startswith(WORK_PREFIX)):
+        try:
+            if time.time() - os.path.getmtime(left) > 86400:
+                shutil.rmtree(left)
+        except OSError:      # the web or the poller has just finished with its own
+            pass
+    return tempfile.TemporaryDirectory(prefix=WORK_PREFIX, dir=data_dir, ignore_cleanup_errors=True)
+
+
 def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
     """Write one backup now and prune the old ones. Never raises: the result says what happened.
 
     The snapshot is taken with SQLite's backup API (a consistent point in time even while the poller
-    writes), checked with `quick_check`, and only then compressed into place — so a file with the
-    final name is always complete. A copy that fails the check is not kept and nothing is pruned for
-    it: the poller tries again every hour, and each damaged copy would push out a good one. Files this
-    feature did not write are never touched."""
+    writes), checked with `quick_check` and compressed, all beside the live database; the folder only
+    receives the finished file, under its final name once it is whole. SQLite locks the file it writes,
+    and a NAS over SMB may not grant the lock: writing the snapshot there waited for it for ever and
+    left an empty file (#555, @ikorpershoek). A copy that fails the check is not kept and nothing is
+    pruned for it: the poller tries again every hour, and each damaged copy would push out a good one.
+    Files this feature did not write are never touched."""
     now = now or datetime.now()
     result = {"ok": False, "at": now.isoformat(timespec="seconds"), "file": "", "size_kb": 0,
               "check": "", "error": ""}
@@ -174,39 +193,41 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
         os.makedirs(folder, exist_ok=True)
         name = f"{PREFIX}{now:%Y%m%d-%H%M}{SUFFIX}"
         final = os.path.join(folder, name)
-        tmp = os.path.join(folder, f".{name}.tmp")
-        raw = tmp + ".db"
-
-        src = sqlite3.connect(db_path, timeout=30)
-        try:
-            out = sqlite3.connect(raw)
+        with _workspace(db_path) as work:
+            raw, packed = os.path.join(work, "copy.db"), os.path.join(work, "copy.gz")
+            src = sqlite3.connect(db_path, timeout=30)
             try:
-                src.backup(out)
+                out = sqlite3.connect(raw)
+                try:
+                    src.backup(out)
+                finally:
+                    out.close()
             finally:
-                out.close()
-        finally:
-            src.close()
+                src.close()
 
-        chk = sqlite3.connect(raw)
-        try:
-            result["check"] = str(chk.execute("PRAGMA quick_check").fetchone()[0])[:200]
-        except sqlite3.DatabaseError as e:
-            result["check"] = f"error: {e}"[:200]
-        finally:
-            chk.close()
+            chk = sqlite3.connect(raw)
+            try:
+                result["check"] = str(chk.execute("PRAGMA quick_check").fetchone()[0])[:200]
+            except sqlite3.DatabaseError as e:
+                result["check"] = f"error: {e}"[:200]
+            finally:
+                chk.close()
+
+            if result["check"] == "ok":
+                # gzip format through zlib (wbits 31): `gzip` is not in the MateDesktop shell, `zlib` is.
+                packer = zlib.compressobj(6, zlib.DEFLATED, 31)
+                with open(raw, "rb") as fin, open(packed, "wb") as fout:
+                    for chunk in iter(lambda: fin.read(256 * 1024), b""):
+                        fout.write(packer.compress(chunk))
+                    fout.write(packer.flush())
+                tmp = os.path.join(folder, f".{name}.tmp")
+                shutil.copyfile(packed, tmp)
+                os.replace(tmp, final)
+                tmp = None
 
         if result["check"] != "ok":
             result["error"] = "integrity check: " + result["check"]
         else:
-            # gzip format through zlib (wbits 31): `gzip` is not in the MateDesktop shell, `zlib` is.
-            packer = zlib.compressobj(6, zlib.DEFLATED, 31)
-            with open(raw, "rb") as fin, open(tmp, "wb") as fout:
-                for chunk in iter(lambda: fin.read(256 * 1024), b""):
-                    fout.write(packer.compress(chunk))
-                fout.write(packer.flush())
-            os.remove(raw)
-            os.replace(tmp, final)
-            tmp = None
             result.update(file=name, size_kb=os.path.getsize(final) // 1024)
 
             key_src = os.path.join(os.path.dirname(os.path.abspath(db_path)), "secret.key")
@@ -223,12 +244,11 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
     except Exception as e:  # noqa: BLE001 — a backup must never take the poller down
         result["error"] = f"{type(e).__name__}: {e}"[:300]
     finally:
-        for leftover in (tmp, (tmp + ".db") if tmp else None):
-            if leftover and os.path.exists(leftover):
-                try:
-                    os.remove(leftover)
-                except OSError:
-                    pass
+        if tmp:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
     if result["ok"]:
         log.info("auto backup: %s (%d kB)", result["file"], result["size_kb"])
     else:
@@ -264,24 +284,37 @@ def is_due(cfg: dict, last_ts: float, now: datetime) -> bool:
 # The gate inside one poller run, as for the daily prune: a destination that keeps failing (a sync
 # folder on a drive that went away) must not be retried every poll.
 _last_attempt = 0.0
+_running: threading.Thread | None = None
+_finished: list[dict] = []
 
 
 def maybe_backup(db, db_path: str | None = None, now: datetime | None = None) -> dict | None:
-    """Called by the poller once per loop. Backs up when due."""
-    global _last_attempt
+    """Called by the poller once per loop. Starts the backup when due, and on a later loop records how it
+    ended and returns it. The loop never waits: the folder can be on a NAS that is slow or switched off,
+    and a loop that waits for it is a car nobody reads."""
+    global _last_attempt, _running
     db_path = db_path or os.environ.get("DB_PATH", "leapmotor_mate.db")
     try:
+        if _finished:
+            result = _finished.pop()
+            record(db.set_setting, result)
+            return result
         if time.time() - _last_attempt < 3600:
             return None
         cfg = config(db.get_setting)
         now = now or local_now(db.get_setting)
+        if _running is not None and _running.is_alive():
+            _last_attempt = time.time()
+            log.warning("auto backup: %s", NO_ANSWER)
+            record(db.set_setting, {"ok": False, "at": now.isoformat(timespec="seconds"), "error": NO_ANSWER})
+            return None
         last_ts = float(db.get_setting("auto_backup_last_ts", "0") or 0)
         if not is_due(cfg, last_ts, now):
             return None
         _last_attempt = time.time()
-        result = run_backup(db_path, cfg, now)
-        record(db.set_setting, result)
-        return result
+        _running = threading.Thread(target=lambda: _finished.append(run_backup(db_path, cfg, now)),
+                                    name="auto-backup", daemon=True)
+        _running.start()
     except Exception as exc:  # noqa: BLE001
         log.warning("auto backup skipped: %s", exc)
-        return None
+    return None
