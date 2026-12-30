@@ -11246,6 +11246,7 @@ def get_stats_summary() -> dict:
     # here, the one total in Mate computed by a rule of its own. Over the merged sessions, not the
     # stored rows, for the reason get_charge_stats gives: a typed figure covers the whole plug-in.
     groups = get_charges(limit=1_000_000)
+    c["charge_count"] = len(groups)
     c["total_kwh_charged"] = round(sum(_billed_kwh(g) for g in groups), 2) if groups else None
     total_kwh = t.get("total_kwh_used") or 0
     total_regen = t.get("total_regen_kwh") or 0
