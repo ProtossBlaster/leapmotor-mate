@@ -1878,6 +1878,7 @@ Le type est classé par une étiquette :
   une recharge qui a un type le garde. Le coût sur la ligne porte la mention **facturé** au lieu de
   **est.**, et *Réinitialiser*, dans le ✎, ramène la valeur calculée. Les recharges saisies ainsi
   avant la v3.16.0 se lisent de nouveau **✎ Manuel**, avec leur prix : il n'y a rien à faire.
+  Le ✎ s'ouvre sur le chiffre actuel, et **OK** sans le modifier n'enregistre rien.
 - **Domicile / Public 🆕** — à côté de la carte *Répartition AC / DC*, il y en a une deuxième :
   **Domicile**, **Publique**, **🆓 Gratuit**, **✎ Manuel** et **À confirmer**, en anneau et une tuile
   chacune (les trois dernières seulement s'il y en a). Elles font toujours le nombre de recharges écrit

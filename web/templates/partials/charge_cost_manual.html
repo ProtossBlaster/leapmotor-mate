@@ -6,7 +6,11 @@
    Opens PRE-FILLED with the current effective cost, on purpose — the OPPOSITE of gross-kwh/solar-kwh's
    always-empty box. Those two must treat an accidental open-and-Enter as a no-op, because their box
    never shows anything to lose. This one has to show what a bare submit would CLEAR: a genuinely
-   empty field here is a deliberate "go back to the computed default", not "leave it alone". #}
+   empty field here is a deliberate "go back to the computed default", not "leave it alone".
+
+   OK or Enter on the figure it opened with closes the box, as Cancel does: sent back, an estimate was
+   stored as a price paid (found by @m4rt0s, D#560). An estimate that IS what was paid goes in the type
+   menu's Manual row, which opens empty beside one. #}
 {% set _billed = charge.cost_manual %}
 <div id="cm-{{ charge.id }}"{% if cm_oob %} hx-swap-oob="true"{% endif %}
      style="display:inline-block;vertical-align:top;position:relative;margin-right:6px">
@@ -26,6 +30,7 @@
     {# Answered with the WHOLE type selector, not just this box: a price typed on a charge with no
        type turns its badge "✎ Manual" (add-on #2), so the badge has to be redrawn with it. #}
     <form hx-post="api/charges/{{ charge.id }}/cost" hx-target="#charge-type-{{ charge.id }}" hx-swap="outerHTML"
+          onsubmit="if(this.cost.value===this.cost.defaultValue){event.stopImmediatePropagation();document.getElementById('cm-form-{{ charge.id }}').classList.add('hidden');return false}"
           style="margin:0;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
       <span style="font-size:10px;color:#94a3b8">{{ currency.symbol }}</span>
       {# Pre-filled with the CURRENT figure, default or billed — the whole point, see the note above. #}

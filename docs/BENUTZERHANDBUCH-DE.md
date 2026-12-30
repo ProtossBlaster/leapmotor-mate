@@ -1855,6 +1855,7 @@ Der Typ ist mit einem Etikett klassifiziert:
   Zeile tragen den Vermerk **eingegeben** statt **geschätzt**, und *Zurücksetzen* im ✎ holt den
   berechneten Wert zurück. Ladevorgänge, die Sie vor v3.16.0 so eingetragen haben, lesen sich wieder
   als **✎ Manuell**, mit ihrem Preis: Es ist nichts zu tun.
+  Das ✎ öffnet sich mit dem aktuellen Betrag, und **OK** ohne Änderung speichert nichts.
 - **Zuhause / Öffentlich 🆕** — neben der Karte *AC-/DC-Verteilung* steht eine zweite:
   **Zuhause**, **Öffentlich**, **🆓 Gratis**, **✎ Manuell** und **Zu bestätigen**, als Ring und je eine
   Kachel (die letzten drei nur, wenn es welche gibt). Sie ergeben immer die Zahl der Ladevorgänge

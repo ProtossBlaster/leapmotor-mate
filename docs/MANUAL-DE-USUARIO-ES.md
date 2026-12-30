@@ -1832,6 +1832,7 @@ El tipo se clasifica con una etiqueta:
   tipo lo conserva. El coste de la fila lleva la marca **introducido** en lugar de **estim.**, y
   *Restablecer*, en el ✎, devuelve la cifra calculada. Las cargas que escribiste así antes de la
   v3.16.0 vuelven a leerse **✎ Manual**, con su precio: no hay nada que hacer.
+  El ✎ se abre con la cifra actual, y **OK** sin cambiarla no guarda nada.
 - **Casa y pública 🆕** — junto a la tarjeta *Reparto CA / CC* hay una segunda: **En casa**,
   **Pública**, **🆓 Gratis**, **✎ Manual** y **Por confirmar**, en forma de rosco y una casilla cada
   una (las tres últimas solo si las hay). Suman siempre el número de cargas escrito encima, así que

@@ -1815,6 +1815,7 @@ Il tipo è classificato con un'etichetta:
   costo sulla riga porta la scritta **fatturato** al posto di **stima**, e *Ripristina*, nella ✎,
   rimette il valore calcolato. Le ricariche che avevi scritto così prima della v3.16.0 si leggono di
   nuovo **✎ Manuale**, con il loro prezzo: non c'è niente da fare.
+  La ✎ si apre sulla cifra attuale, e **OK** senza cambiarla non salva niente.
 - **Casa vs Pubblica 🆕** — accanto alla card *Distribuzione AC vs DC* ce n'è una seconda:
   **Casa**, **Pubblica**, **🆓 Gratis**, **✎ Manuale** e **Da confermare**, con una ciambella e una
   mattonella ciascuna (le ultime tre solo se ce ne sono). Fanno sempre il numero di ricariche scritto

@@ -308,6 +308,50 @@ def test_the_editors_in_the_row_keep_their_own_click(browser, mate, charge_1_kep
     assert not _is_open(page, 2)
 
 
+def _price(mate_db):
+    conn = sqlite3.connect(mate_db)
+    try:
+        return conn.execute("SELECT cost, cost_manual FROM charges WHERE id = 1").fetchone()
+    finally:
+        conn.close()
+
+
+def test_the_price_box_sent_back_as_it_opened_leaves_the_estimate_an_estimate(browser, mate, mate_db, charge_1_kept):
+    """Found by @m4rt0s (D#560): the ✎ box opens on the estimate, and Enter there stored it as a price paid, which no
+    longer follows the type, the tariff or the kWh typed later."""
+    page = _open(browser, mate)
+    sent = []
+    page.on("request", lambda r: r.url.endswith("/charges/1/cost") and sent.append(r.post_data))
+    box, figure, before = page.locator("#cm-form-1"), page.locator("#cm-in-1"), page.locator("#cost-1").inner_text()
+    pencil = wired(page.locator("#cm-1 > button"))
+    for submit in (lambda: figure.press("Enter"), box.locator("button[type=submit]").click):
+        pencil.click()
+        assert figure.input_value() == "2.50"
+        submit()
+        box.wait_for(state="hidden")
+    assert not sent and page.locator("#cost-1").inner_text() == before and _price(mate_db) == (2.5, 0)
+
+    pencil.click()                                                            # another figure is a price paid
+    figure.fill("3.10")
+    redrawn(page, "#charge-type-1", lambda: figure.press("Enter"))
+    assert _price(mate_db) == (3.1, 1) and "billed" in page.locator("#cost-1").inner_text()
+    wired(page.locator("#cm-1 > button")).click()                             # an emptied box: the computed price again,
+    figure.fill("")                                                           # none here, AC has no tariff
+    redrawn(page, "#charge-type-1", lambda: figure.press("Enter"))
+    assert _price(mate_db) == (None, 0) and "billed" not in page.locator("#cost-1").inner_text()
+
+
+def test_the_menus_manual_row_can_say_that_the_estimate_is_what_was_paid(browser, mate, mate_db, charge_1_kept):
+    """That box opens empty beside an estimate, so the same figure in it was typed on purpose."""
+    page = _open(browser, mate)
+    wired(page.locator('#charge-type-1 > div > button[onclick*="ct-menu-1"]')).click()
+    figure = page.locator('#ct-menu-1 form[hx-post$="/cost"] input[name=cost]')
+    assert figure.input_value() == ""
+    figure.fill("2.50")
+    redrawn(page, "#charge-type-1", lambda: figure.press("Enter"))
+    assert _price(mate_db) == (2.5, 1) and "billed" in page.locator("#cost-1").inner_text()
+
+
 def test_expand_all_while_a_row_is_closed_collapse_all_while_one_is_open(browser, mate):
     page = _open(browser, mate, highlight=2)
     expand = page.locator("#charges-day-drawer [data-charges-all=open]")

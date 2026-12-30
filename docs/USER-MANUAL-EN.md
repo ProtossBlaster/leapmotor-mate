@@ -1741,6 +1741,7 @@ The type is classified with a label:
   charge with a type keeps it. The cost on the row carries a small **billed** tag instead of
   **est.**, and *Reset*, in the ✎, brings the computed figure back. The charges you priced this way
   before v3.16.0 read **✎ Manual** again, with their price: there is nothing to do.
+  The ✎ opens on the current figure, and **OK** without changing it stores nothing.
 - **Home vs Public 🆕** — beside the *AC vs DC Distribution* card there is a second one:
   **Home**, **Public**, **🆓 Free**, **✎ Manual** and **To confirm**, as a donut and a tile each (the
   last three only when there are any). They always add up to the number of charges written above
