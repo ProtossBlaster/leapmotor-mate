@@ -20,6 +20,7 @@
       --muted-rgb: 166 171 179;
       --faint-rgb: 152 158 168;    /* the quietest text there is: still 4.5:1 on a card */
       --ink-rgb: 255 255 255;      /* text-white: turns over on a card, stays white on a filled button (below) */
+      --brand-rgb: 20 184 166;     /* the accent as the ground of a button */
       --brand-ink-rgb: 44 196 177; /* the accent as text or a line; a filled button keeps the brand colour */
       --amber-rgb: 251 191 36;
       --green-rgb: 74 222 128;
@@ -49,6 +50,7 @@
       --muted-rgb: 87 93 104;
       --faint-rgb: 97 103 115;
       --ink-rgb: 22 24 29;
+      --brand-rgb: 15 118 110;
       --brand-ink-rgb: 13 100 93;
       --amber-rgb: 122 78 0;
       --green-rgb: 17 108 52;
@@ -66,13 +68,12 @@
       --raised: rgb(var(--raised-rgb)); --hover: rgb(var(--hover-rgb));
       --line: rgb(var(--line-rgb)); --line-strong: rgb(var(--line-strong-rgb)); --edge: rgb(var(--edge-rgb));
       --text: rgb(var(--text-rgb)); --text-2: rgb(var(--text-2-rgb)); --muted: rgb(var(--muted-rgb)); --faint: rgb(var(--faint-rgb)); --ink: rgb(var(--ink-rgb));
-      --brand: #14b8a6; --brand-ink: rgb(var(--brand-ink-rgb)); --on-brand: rgb(var(--on-brand-rgb));
+      --brand: rgb(var(--brand-rgb)); --brand-ink: rgb(var(--brand-ink-rgb)); --on-brand: rgb(var(--on-brand-rgb));
       --amber: rgb(var(--amber-rgb)); --green: rgb(var(--green-rgb)); --red: rgb(var(--red-rgb)); --blue: rgb(var(--blue-rgb)); --sky: rgb(var(--sky-rgb));
       --orange: rgb(var(--orange-rgb)); --violet: rgb(var(--violet-rgb)); --pink: rgb(var(--pink-rgb));
     }
     /* On a filled button the text is white in both themes, and the light theme's fill is dark enough to read it on. */
     .bg-teal-500, .bg-teal-600, .bg-red-500, .bg-red-600, .bg-green-500, .bg-green-600, .bg-emerald-600, .bg-blue-600, .bg-amber-600, .bg-orange-500 { --ink-rgb: 255 255 255; }
-    html[data-theme="light"] { --brand: #0f766e; }
     .bg-brand, .bg-brand\/90 { --ink-rgb: var(--on-brand-rgb); }
     input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea { --line-strong-rgb: var(--edge-rgb); }
   </style>
@@ -90,17 +91,30 @@
       }
       paint();
       try { root.classList.toggle('menu-folded', localStorage.getItem('lm_menu_folded') === '1'); } catch (e) { /* blocked storage */ }
-      // The charts are drawn with the colours of the moment, so a page that has some is drawn again in the new ones.
-      function repaint() {
-        var was = root.dataset.theme;
-        paint();
-        if (was !== root.dataset.theme && document.querySelector('.apexcharts-canvas, canvas, .leaflet-container')) (window.lmReload || function () { location.reload(); })();
+      // The charts are drawn with the colours of the moment, so a page that has some is drawn again in the new ones: by a
+      // reload, once it takes nothing from the reader (base.html's lmMayReload, and no search typed). Until then such a page
+      // keeps the theme its charts were drawn in, unless the reader picked the other one on this very page: that shows at once.
+      // A map is the same in both themes and needs no reload.
+      var drawn = shown(), waiting = null;
+      function redraw() {
+        if (shown() !== drawn && !(window.lmMayReload && lmMayReload() && !lmUnsentEdits(true))) return;
+        clearInterval(waiting);
+        waiting = null;
+        if (shown() === drawn) paint(); else lmReload();      // back to the first theme before the reload: nothing to redraw
       }
-      system.addEventListener('change', repaint);
-      addEventListener('storage', function (e) { if (e.key === KEY) repaint(); });     // chosen in another tab
+      function repaint(picked) {
+        var charts = document.querySelector('.apexcharts-canvas, canvas');
+        if (picked || !charts) paint();
+        if (!charts) { drawn = shown(); return; }
+        if (picked && shown() !== drawn && !lmUnfinished() && !lmUnsentEdits(true)) return lmReload();
+        if (!waiting) waiting = setInterval(redraw, 1000);
+        redraw();
+      }
+      system.addEventListener('change', function () { repaint(false); });
+      addEventListener('storage', function (e) { if (e.key === KEY) repaint(false); });     // chosen in another tab
       window.mateTheme = {
         get: choice,
-        set: function (value) { try { localStorage.setItem(KEY, value); } catch (e) { /* blocked storage: for this page only */ } repaint(); }
+        set: function (value) { try { localStorage.setItem(KEY, value); } catch (e) { /* blocked storage: for this page only */ } repaint(true); }
       };
       // A colour of the palette as a chart needs it, already worked out: mateColor('muted'), mateColor('muted', 0.15).
       window.mateColor = function (name, alpha) {
@@ -127,8 +141,8 @@
       tailwind.config = {
         theme: {
           extend: {
-            colors: { brand: 'var(--brand)' },
-            backgroundColor: { brand: 'color-mix(in srgb, var(--brand) calc(<alpha-value> * 100%), transparent)',
+            colors: { brand: c('brand') },
+            backgroundColor: {
               slate: { 950: c('side'), 900: c('page'), 800: c('surface'), 700: c('raised'), 600: c('hover') } },
             borderColor: { brand: c('brand-ink'), slate: { 900: c('page'), 800: c('line'), 700: c('line'), 600: c('line-strong'), 500: c('edge'), 400: c('edge') } },
             divideColor: { slate: { 800: c('line'), 700: c('line') } },

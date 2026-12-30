@@ -343,14 +343,16 @@
          The mark and the name only — the version chip beside them renders an anchor of its own
          when an update is waiting, and an anchor inside an anchor is closed at the inner one.
          → tests/test_the_logo_goes_home.py #}
-      <a href="." aria-label="{{ t('nav_overview') }}"
-         class="flex items-center gap-2 rounded-md hover:opacity-80 focus:outline-none">
-        <img src="static/mate-icon.svg" alt="LeapMotor Mate" class="h-6 w-6">
-        <span class="text-sm font-medium text-slate-100">LeapMotor <span class="text-brand">Mate</span></span>
-      </a>
-      {% if version %}<span title="{{ ("MateDesktop " ~ shell_version) if shell_version else "" }}" class="text-[10px] text-slate-500 font-normal self-end mb-0.5 whitespace-nowrap">v{{ version }}{% if shell_version %}<span class="opacity-50"> · D{{ shell_version }}</span>{{ app_badge(update, t) }}{% endif %}</span>{% endif %}
-      {% if demo %}<span title="Sample data — no real car" class="text-[10px] font-bold text-slate-900 bg-amber-400 rounded px-1.5 py-0.5 self-center ml-1 tracking-wide">DEMO</span>{% endif %}{% if research %}{{ beta_badge() }}{% endif %}
-      {{ version_badge(update, t) }}
+      <div class="flex items-center gap-2 min-w-0">      {# as tall as the name, not as the button: the version sits on its line #}
+        <a href="." aria-label="{{ t('nav_overview') }}"
+           class="flex items-center gap-2 rounded-md hover:opacity-80 focus:outline-none">
+          <img src="static/mate-icon.svg" alt="LeapMotor Mate" class="h-6 w-6">
+          <span class="text-sm font-medium text-slate-100">LeapMotor <span class="text-brand">Mate</span></span>
+        </a>
+        {% if version %}<span title="{{ ("MateDesktop " ~ shell_version) if shell_version else "" }}" class="text-[10px] text-slate-500 font-normal self-end mb-0.5 whitespace-nowrap">v{{ version }}{% if shell_version %}<span class="opacity-50"> · D{{ shell_version }}</span>{{ app_badge(update, t) }}{% endif %}</span>{% endif %}
+        {% if demo %}<span title="Sample data — no real car" class="text-[10px] font-bold text-slate-900 bg-amber-400 rounded px-1.5 py-0.5 self-center ml-1 tracking-wide">DEMO</span>{% endif %}{% if research %}{{ beta_badge() }}{% endif %}
+        {{ version_badge(update, t) }}
+      </div>
     </div>
     <div class="flex items-center gap-1">
       {% if vehicle %}
@@ -493,11 +495,16 @@
        shown once dismissed. Worth a banner rather than a line in the docs because the stake is
        physical: anything on the network can reach the command endpoints and open the car. #}
     {% if auth_unprotected and not auth_dismissed and not demo %}
-    <div id="auth-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--red)">
-      {{ line.icon('warn') }}
-      <span>{{ t('auth_warning_banner') }}</span>
-      <a href="settings#security" class="notice-action">{{ t('auth_warning_cta') }}</a>
-      <button type="button" hx-post="api/settings/dismiss-auth-warning" hx-swap="none" class="notice-action">{{ t('auth_warning_hide') }}</button>
+    <div id="auth-bar" style="position:sticky;top:0;z-index:1000;background:#7f1d1d;color:#fee2e2;
+         display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
+         padding:8px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3)">
+      <span style="display:flex;align-items:center;gap:8px">{{ line.icon('warn') }}<span>{{ t('auth_warning_banner') }}</span></span>
+      <a href="settings#security"
+         style="background:#fee2e2;color:#7f1d1d;border-radius:8px;padding:6px 12px;
+                font-size:12px;font-weight:700;text-decoration:none">{{ t('auth_warning_cta') }}</a>
+      <button type="button" hx-post="api/settings/dismiss-auth-warning" hx-swap="none"
+              style="background:transparent;color:#fecaca;border:1px solid #b91c1c;border-radius:8px;
+                     padding:6px 10px;font-size:12px;cursor:pointer">{{ t('auth_warning_hide') }}</button>
     </div>
     {% endif %}
     {# Desktop app only: Mate records while the app is open, and not a minute longer. Said plainly
@@ -632,6 +639,7 @@
         label();
         dispatchEvent(new Event('resize'));     // charts and maps take the new width
       });
+      addEventListener('storage', mark);     // chosen in another tab
       mark();
       label();
     })();
@@ -661,13 +669,14 @@
   </script>
 
   <script>
-  // Whether a reload now takes nothing from the reader: no edits left unsent, no form field focused, no interaction
-  // in the last 20s, no HTMX request in flight, the tab shown, no choice part-way through.
+  // Whether a reload now takes nothing from the reader: nothing unfinished (lmUnfinished), no form field focused, no
+  // interaction in the last 20s, the tab shown.
   var lmLastInteraction = Date.now();
   ['input', 'change', 'focusin', 'keydown', 'submit', 'pointerdown', 'touchstart', 'scroll']
     .forEach(ev => document.addEventListener(ev, () => { lmLastInteraction = Date.now(); }, true));
   // Edits not sent yet: a field of a form that saves, holding something other than it was drawn with or last saved.
-  function lmUnsentEdits() {
+  // With `any`, of a form that only asks too: a search typed over the list.
+  function lmUnsentEdits(any) {
     const saves = f => ['hx-post', 'hx-put', 'hx-patch', 'hx-delete'].some(a => f.hasAttribute(a)) || f.method === 'post';
     // A list with one choice and none marked as drawn shows its first option.
     const drawn = el => { const d = [...el.options].map(o => o.defaultSelected); if (!el.multiple && d.length && !d.includes(true)) d[0] = true; return d; };
@@ -676,7 +685,7 @@
       : el.type === 'checkbox' || el.type === 'radio' ? el.checked !== el.defaultChecked
       : el.tagName === 'SELECT' ? drawn(el).some((d, i) => el.options[i].selected !== d)
       : (el.value || '').trim() !== (el.tagName === 'INPUT' ? Object.assign(el.cloneNode(), { value: el.defaultValue }).value : el.defaultValue || '').trim();   // drawn as the field holds it: a slider reads 10.0 as 10
-    return [...document.forms].some(f => saves(f) && [...f.elements].some(edited));
+    return [...document.forms].some(f => (any || saves(f)) && [...f.elements].some(edited));
   }
   // The values a form sent (an htmx request's parameters) are stored: its fields were last saved with them, so only
   // what the reader changed since then is still unsent. A box not ticked, or a list with nothing chosen, is not among them.
@@ -692,20 +701,24 @@
     });
   }
   function lmMayReload() {
-    if (lmUnsentEdits()) return false;
+    if (lmUnfinished()) return false;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return false;
     if (document.hidden) return false;
     if (Date.now() - lmLastInteraction < 20000) return false;
-    if (document.querySelector('.htmx-request')) return false;
+    return true;
+  }
+  // What a reload would take whenever it came: edits left unsent, an HTMX request in flight, a choice part-way through.
+  function lmUnfinished() {
+    if (lmUnsentEdits() || document.querySelector('.htmx-request')) return true;
     // Thinking is not idling. The guards above protect a field you are typing in, but not a
     // choice you are part-way through: @pdifeo (beta #22) sat in merge mode weighing which
     // trips to join, said nothing for twenty seconds, and the reload took the whole view with
     // it — "se si pensa troppo la pagina fa refresh e bisogna ripensare di nuovo". A mode the
     // user switched on, or an open dialog, means unfinished business: leave it alone.
-    if (document.querySelector('[data-holds-selection]')) return false;
+    if (document.querySelector('[data-holds-selection]')) return true;
     const dlg = document.getElementById('merge-modal') || document.getElementById('charge-merge-modal');
-    return !(dlg && getComputedStyle(dlg).display !== 'none');
+    return !!dlg && getComputedStyle(dlg).display !== 'none';
   }
   // A reload that keeps the reader's place: the <main> scroll position it stores is put back as the page is drawn again.
   function lmReload() {
