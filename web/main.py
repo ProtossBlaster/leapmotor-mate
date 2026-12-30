@@ -3792,7 +3792,7 @@ def _ha_test_html() -> str:
                 f' — {_esc(str(res.get("message", "API running")))}</span>')
     err = res.get("error", "unknown")
     if err == "not_configured":
-        return '<span style="color:#64748b;font-size:13px">Enter the HA URL and token, then test</span>'
+        return '<span style="color:var(--muted);font-size:13px">Enter the HA URL and token, then test</span>'
     return f'<span style="color:var(--red);font-size:13px">✗ {_esc(str(err))}</span>'
 
 
@@ -4723,9 +4723,9 @@ async def charges_import_api(request: Request):
     # "imported 152". Silence would be worse — the user would re-upload, and before #237 that is
     # exactly how an archive doubled.
     if rows and not added and not filled and not errors:
-        parts.append(f'<span style="color:#94a3b8">{_esc(t("import_all_known").format(n=len(rows)))}</span>')
+        parts.append(f'<span style="color:var(--muted)">{_esc(t("import_all_known").format(n=len(rows)))}</span>')
     if not rows and not errors:
-        parts.append(f'<span style="color:#94a3b8">{_esc(t("import_none"))}</span>')
+        parts.append(f'<span style="color:var(--muted)">{_esc(t("import_none"))}</span>')
     return HTMLResponse("".join(parts),
                         headers={"HX-Trigger": "chargeAdded"} if (added or filled) else {})
 
@@ -5041,7 +5041,7 @@ async def test_charger_locator_keys(request: Request):
     tkey = (form.get("charger_locator_tomtom_key") or "").strip() or db_reader.get_secret("tomtom_key", "")
     t = i18n.get_t(db_reader.get_language())
     if not okey and not tkey:
-        return HTMLResponse(f'<span style="color:#94a3b8;font-size:13px">{t("charger_locator_test_none")}</span>')
+        return HTMLResponse(f'<span style="color:var(--muted);font-size:13px">{t("charger_locator_test_none")}</span>')
     loop = asyncio.get_event_loop()
     parts = []
     if okey:
@@ -5069,7 +5069,7 @@ async def backfill_charger_links(request: Request):
     t = i18n.get_t(db_reader.get_language())
     pending = len(db_reader.get_labelled_charges_missing_url(10000))
     if not pending:
-        return HTMLResponse(f'<span style="color:#94a3b8;font-size:13px">{t("charger_locator_backfill_none")}</span>')
+        return HTMLResponse(f'<span style="color:var(--muted);font-size:13px">{t("charger_locator_backfill_none")}</span>')
     asyncio.get_event_loop().run_in_executor(None, charger_locator.backfill_urls_now)
     batch = min(pending, charger_locator._BACKFILL_LIMIT)
     tail = f" — {batch}/{pending}" if pending > batch else ""
@@ -5726,7 +5726,7 @@ async def save_desktop_autostart(request: Request):
     db_reader.set_setting("desktop_autostart", "1" if on else "0")
     t = i18n.get_t(db_reader.get_language())
     msg = t("desktop_autostart_on") if on else t("desktop_autostart_off")
-    colour = "#22c55e" if on else "#94a3b8"
+    colour = "var(--green)" if on else "var(--muted)"
     return HTMLResponse(f'<span style="color:{colour};font-size:13px">{msg}</span>')
 
 
@@ -7534,7 +7534,7 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
                 html='<span data-warn="1" data-accepted="1" style="color:var(--amber)">' + escape(message) + '</span>')
         if slow:
             return _cmd_response(request, payload={"ok": True, "status": "pending"},
-                html='<span data-slow="1" style="color:#60a5fa;display:inline-flex;align-items:center;gap:4px"><svg style="animation:spin 1s linear infinite;width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span><style>@keyframes spin{to{transform:rotate(360deg)}}</style>')
+                html='<span data-slow="1" style="color:var(--blue);display:inline-flex;align-items:center;gap:4px"><svg style="animation:spin 1s linear infinite;width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span><style>@keyframes spin{to{transform:rotate(360deg)}}</style>')
         return _cmd_response(request, payload={"ok": True, "status": "done"},
                              html='<span data-ok="1" style="color:var(--green)">✓ Done</span>')
     # The cloud is the authority on what a model has. A refusal with code 40 means this car

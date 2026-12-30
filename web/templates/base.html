@@ -40,6 +40,7 @@
 <a href="{{ update.url }}" target="_blank" rel="noopener" title="{{ t('app_newer_available') }} · v{{ update.newer_app }}" class="ml-1 text-[10px] font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 rounded-full px-1.5 py-0.5">↑</a>
 {%- endif -%}
 {%- endmacro -%}
+{%- import 'partials/_line_icons.html' as line -%}
 <!DOCTYPE html>
 <html lang="en" class="h-full">
 <head>
@@ -65,12 +66,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Mate">
   <script src="static/vendor/tailwind.js"></script>
+  {% include 'partials/_palette.html' %}
   <script src="static/vendor/htmx.min.js"></script>
   <script src="static/vendor/apexcharts.min.js"></script>
   {# The grid of every chart: faint on a card and on a chart's darker bands alike. #}
-  <script src="{{ script('band-chart.js') }}"></script>
-  {% include 'partials/_palette.html' %}
   <script>window.mateChartGrid = mateColor('muted', 0.15);</script>
+  <script src="{{ script('band-chart.js') }}"></script>
   <style>
     .soc-bar { transition: width 0.6s ease; }
 
@@ -284,13 +285,57 @@
     [data-range] > .cal-day { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     /* a held day waiting for the tap that ends the range */
     .cal-day[data-anchor] { outline: 2px dashed #14b8a6; outline-offset: 2px; }
+
+    /* The menu: headings between the groups, the theme and the fold under them */
+    .nav-name { flex: 1; min-width: 0; }
+    .nav-group { padding: 1rem 1rem .25rem; font-size: .75rem; color: var(--muted); }
+    .nav-tools { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; }
+    .nav-tools button { display: grid; place-items: center; min-height: 2.25rem; border-radius: 999px; color: var(--muted); }
+    .nav-tools button:hover { color: var(--ink); }
+    .nav-theme { display: flex; flex: 1; gap: 2px; padding: 3px; border-radius: 999px; background: var(--page); }
+    .nav-theme button { flex: 1; }
+    .nav-theme button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
+    #nav-fold { width: 2.25rem; flex: none; }
+    @media (max-width: 767px) { #nav-fold { display: none; } .nav-tools button { min-height: 2.75rem; } }
+    @media (min-width: 768px) {
+      .menu-folded #sidebar { width: 4.5rem; }
+      .menu-folded #sidebar nav { scrollbar-width: none; }
+      .menu-folded #sidebar .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+      .menu-folded #sidebar .nav-name, .menu-folded #sidebar .nav-group span, .menu-folded #sidebar .menu-head > :not(:first-child),
+      .menu-folded #sidebar .menu-head .menu-name > :not(a), .menu-folded #sidebar .menu-name a > span { display: none; }
+      .menu-folded #sidebar .menu-name { justify-content: center; }
+      .menu-folded #sidebar .nav-group { height: 1px; padding: 0; margin: .625rem .5rem; background: var(--line); }
+      .menu-folded .nav-tools { flex-direction: column; }
+      .menu-folded .nav-theme { padding: 0; background: none; }
+      .menu-folded .nav-theme button { width: 2.25rem; }
+      .menu-folded .nav-theme button[aria-pressed="false"] { display: none; }     /* room for one: it steps through the three */
+      .menu-folded #nav-fold svg { transform: scaleX(-1); }
+    }
+    @keyframes refresh-turn { to { transform: rotate(360deg); } }
+    .htmx-request .refresh-icon { animation: refresh-turn 1s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .htmx-request .refresh-icon { animation: none; opacity: .5; } }
+
+    /* A notice at the top of the page */
+    .notice {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;
+      max-width: 72rem; margin: 0 auto; padding: .625rem 1rem;
+      background: var(--surface); border-bottom: 1px solid var(--line); color: var(--text); font-size: .8125rem; line-height: 1.45;
+    }
+    .notice > svg { color: var(--tone); }
+    .notice > span { flex: 1; min-width: 12rem; }
+    .notice-action { padding: .5rem .875rem; border-radius: 999px; background: var(--raised); color: var(--text); font-size: .75rem; font-weight: 600; max-width: 100%; text-align: center; }
+    .notice-action:hover { background: var(--hover); }
+    :focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
   </style>
 </head>
 <body class="h-full bg-slate-900 text-slate-100 flex flex-col md:flex-row" data-autorefresh="{% block autorefresh %}30{% endblock %}">
 
   <!-- Mobile Header -->
   <header class="md:hidden flex items-center justify-between px-4 py-3 bg-slate-800 border-b border-slate-700 sticky top-0 z-[1001]">
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="mobile-menu-btn" class="p-2.5 -ml-2.5 text-slate-300 hover:text-white" aria-label="{{ t('menu_label') }}" aria-controls="sidebar">
+        {{ line.icon('menu', 'w-6 h-6') }}
+      </button>
       {# #342, @matttiaromano: on a phone the menu is behind the hamburger, so getting back to
          Overview took two taps on the one control every other app makes a one-tap shortcut.
          `href="."` and not "/": under the Home Assistant ingress the page lives below a prefix
@@ -312,14 +357,9 @@
       <button type="button" title="{{ t('refresh_help') }}" aria-label="{{ t('refresh_now') }}"
               class="p-2 text-lg leading-none text-slate-300 hover:text-white focus:outline-none disabled:opacity-40"
               hx-post="api/refresh" hx-swap="none" hx-disabled-elt="this">
-        <span class="htmx-indicator">⏳</span><span>🔄</span>
+        {{ line.icon('refresh', 'w-5 h-5 refresh-icon') }}
       </button>
       {% endif %}
-      <button id="mobile-menu-btn" class="p-2 text-slate-400 hover:text-white focus:outline-none">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
-        </svg>
-      </button>
     </div>
   </header>
 
@@ -329,8 +369,8 @@
   <!-- Sidebar -->
   <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-slate-800 border-r border-slate-700 flex flex-col h-screen z-[1003] transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0 md:w-56 md:flex-shrink-0 md:sticky md:top-0">
     <!-- Logo (hidden on mobile, shown in header) -->
-    <div class="hidden md:block px-5 py-5 border-b border-slate-700">
-      <div class="flex items-center gap-2">
+    <div class="menu-head hidden md:block px-5 py-5 border-b border-slate-700">
+      <div class="menu-name flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <a href="." aria-label="{{ t('nav_overview') }}"
            class="flex items-center gap-2 rounded-md hover:opacity-80 focus:outline-none">
           <img src="static/mate-icon.svg" alt="LeapMotor Mate" class="h-6 w-6">
@@ -363,7 +403,7 @@
         <button type="button" title="{{ t('refresh_help') }}"
                 class="inline-flex items-center gap-1 rounded-md border border-slate-600 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-brand hover:text-white disabled:opacity-50"
                 hx-post="api/refresh" hx-swap="none" hx-disabled-elt="this">
-          <span class="htmx-indicator">⏳</span><span>🔄 {{ t('refresh_now') }}</span>
+          {{ line.icon('refresh', 'w-3.5 h-3.5 refresh-icon') }}<span>{{ t('refresh_now') }}</span>
         </button>
       </div>
       {% endif %}
@@ -378,7 +418,7 @@
     <div class="md:hidden px-5 py-5 border-b border-slate-700">
       <div class="flex items-center justify-between">
         <span class="text-sm font-medium text-brand">{{ t('menu_label') }}</span>
-        <button id="close-sidebar" class="text-slate-400">
+        <button id="close-sidebar" class="p-2.5 -mr-2.5 text-slate-400 hover:text-white" aria-label="{{ t('btn_close') }}">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
@@ -399,83 +439,49 @@
     </div>
 
     <!-- Nav -->
+    {# The pages opened most, then the rest under what they are about. A page that is not for this install is left
+       out, and so is a heading with nothing under it. #}
+    {% set menu = [
+      ('', [('.', 'overview', 'nav_overview', true), ('trips', 'trips', 'nav_trips', true), ('charges', 'charges', 'nav_charges', true),
+            ('statistics', 'statistics', 'nav_statistics', true), ('commands', 'commands', 'nav_commands', true), ('vehicle', 'vehicle', 'nav_vehicle', true)]),
+      ('nav_group_activity', [('map', 'map', 'nav_map', true), ('events', 'events', 'nav_events', true), ('wallbox', 'wallbox', 'nav_wallbox', wallbox_enabled),
+            ('reev', 'reev', 'nav_reev', is_reev), ('fuel', 'fuel', 'nav_fuel', is_reev)]),
+      ('nav_group_analysis', [('battery', 'battery', 'nav_battery', true), ('report', 'report', 'nav_report', true), ('costs', 'costs', 'nav_costs', true)]),
+      ('nav_group_car', [('scheduling', 'scheduling', 'nav_scheduling', true), ('prepare-car', 'prepare_car', 'nav_prepare_car', prepare_car_shown),
+            ('navigation', 'navigation', 'nav_navigation', true), ('maintenance', 'maintenance', 'nav_maintenance', true)]),
+    ] %}
     <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-      <a href="."           class="nav-link {% if page=='overview'    %}active{% endif %}">
-        <span class="text-lg">⚡</span> {{ t('nav_overview') }}
-      </a>
-      <a href="trips"       class="nav-link {% if page=='trips'       %}active{% endif %}">
-        <span class="text-lg">🗺</span> {{ t('nav_trips') }}
-      </a>
-      <a href="map"         class="nav-link {% if page=='map'         %}active{% endif %}">
-        <span class="text-lg">🌍</span> {{ t('nav_map') }}
-      </a>
-      <a href="charges"     class="nav-link {% if page=='charges'     %}active{% endif %}">
-        <span class="text-lg">🔌</span> {{ t('nav_charges') }}
-      </a>
-      {% if is_reev %}
-      <a href="reev"        class="nav-link {% if page=='reev'        %}active{% endif %}">
-        <span class="text-lg">⛽</span> {{ t('nav_reev') }}
-      </a>
-      <a href="fuel"        class="nav-link {% if page=='fuel'        %}active{% endif %}">
-        <span class="text-lg">🛢️</span> {{ t('nav_fuel') }}
-      </a>
-      {% endif %}
-      <a href="costs"       class="nav-link {% if page=='costs'       %}active{% endif %}">
-        <span class="text-lg">💰</span> {{ t('nav_costs') }}
-      </a>
-      <a href="statistics"  class="nav-link {% if page=='statistics'  %}active{% endif %}">
-        <span class="text-lg">📊</span> {{ t('nav_statistics') }}
-      </a>
-      <a href="events"      class="nav-link {% if page=='events'      %}active{% endif %}">
-        <span class="text-lg">🕒</span> {{ t('nav_events') }}
-      </a>
-      <a href="report"      class="nav-link {% if page=='report'      %}active{% endif %}">
-        <span class="text-lg">📆</span> {{ t('nav_report') }}
-      </a>
-      <a href="battery"     class="nav-link {% if page=='battery'     %}active{% endif %}">
-        <span class="text-lg">🩺</span> {{ t('nav_battery') }}
-      </a>
-      <a href="maintenance" class="nav-link {% if page=='maintenance' %}active{% endif %}">
-        <span class="text-lg">🧰</span> {{ t('nav_maintenance') }}
-      </a>
-      <a href="commands"    class="nav-link {% if page=='commands'    %}active{% endif %}">
-        <span class="text-lg">🎮</span> {{ t('nav_commands') }}
-      </a>
-      <a href="scheduling"  class="nav-link {% if page=='scheduling'  %}active{% endif %}">
-        <span class="text-lg">📅</span> {{ t('nav_scheduling') }}
-      </a>
-      {% if prepare_car_shown %}
-      <a href="prepare-car" class="nav-link {% if page=='prepare_car' %}active{% endif %}">
-        <span class="text-lg">🔧</span> {{ t('nav_prepare_car') }}
-      </a>
-      {% endif %}
-      <a href="navigation"  class="nav-link {% if page=='navigation'  %}active{% endif %}">
-        <span class="text-lg">🧭</span> {{ t('nav_navigation') }}
-      </a>
-      <a href="vehicle"     class="nav-link {% if page=='vehicle'     %}active{% endif %}">
-        <span class="text-lg">🚗</span> {{ t('nav_vehicle') }}
-      </a>
-      {% if wallbox_enabled %}
-      <a href="wallbox"     class="nav-link {% if page=='wallbox'     %}active{% endif %}">
-        <span class="text-lg">🔋</span>
-        <span class="flex-1 min-w-0">
-          {{ t('nav_wallbox') }}
-          {% if wb_active_profile_name %}
-          <span class="block text-[10px] text-slate-400 truncate leading-tight">{{ wb_active_profile_name }}</span>
-          {% endif %}
+      {% for heading, links in menu %}
+      {% if heading %}<div class="nav-group"><span>{{ t(heading) }}</span></div>{% endif %}
+      {% for href, name, label, shown in links if shown %}
+      <a href="{{ href }}" class="nav-link {% if page==name %}active{% endif %}"{% if page==name %} aria-current="location"{% endif %}>
+        {{ line.icon('overview' if href == '.' else href) }}
+        <span class="nav-name">{{ t(label) }}
+          {%- if href == 'wallbox' and wb_active_profile_name %}<span class="block text-xs text-slate-400 truncate leading-tight">{{ wb_active_profile_name }}</span>{% endif -%}
         </span>
       </a>
-      {% endif %}
+      {% endfor %}
+      {% endfor %}
     </nav>
+
+    <!-- Theme, and the menu folded to its icons -->
+    <div class="nav-tools">
+      <div class="nav-theme" role="group" aria-label="{{ t('theme_label') }}">
+        {% for mode in ('light', 'dark', 'auto') %}
+        <button type="button" data-theme-choice="{{ mode }}" title="{{ t('theme_' ~ mode) }}" aria-label="{{ t('theme_' ~ mode) }}">{{ line.icon(mode, 'w-4 h-4') }}</button>
+        {% endfor %}
+      </div>
+      <button type="button" id="nav-fold" data-fold="{{ t('nav_fold') }}" data-unfold="{{ t('nav_unfold') }}">{{ line.icon('fold', 'w-4 h-4') }}</button>
+    </div>
 
     <!-- Settings at bottom -->
     <div class="px-3 py-4 border-t border-slate-700">
-      <a href="settings" class="nav-link {% if page=='settings' %}active{% endif %}">
-        <span class="text-lg">⚙️</span> {{ t('nav_settings') }}
+      <a href="settings" class="nav-link {% if page=='settings' %}active{% endif %}"{% if page=='settings' %} aria-current="location"{% endif %}>
+        {{ line.icon('settings') }}<span class="nav-name">{{ t('nav_settings') }}</span>
       </a>
       {% if auth_enabled and not via_ingress(request) %}
       <a href="logout" class="nav-link">
-        <span class="text-lg">🚪</span> {{ t('logout') }}
+        {{ line.icon('logout') }}<span class="nav-name">{{ t('logout') }}</span>
       </a>
       {% endif %}
     </div>
@@ -487,16 +493,11 @@
        shown once dismissed. Worth a banner rather than a line in the docs because the stake is
        physical: anything on the network can reach the command endpoints and open the car. #}
     {% if auth_unprotected and not auth_dismissed and not demo %}
-    <div id="auth-bar" style="position:sticky;top:0;z-index:1000;background:#7f1d1d;color:#fee2e2;
-         display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
-         padding:8px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>🔓 {{ t('auth_warning_banner') }}</span>
-      <a href="settings#security"
-         style="background:#fee2e2;color:#7f1d1d;border-radius:8px;padding:6px 12px;
-                font-size:12px;font-weight:700;text-decoration:none">{{ t('auth_warning_cta') }}</a>
-      <button type="button" hx-post="api/settings/dismiss-auth-warning" hx-swap="none"
-              style="background:transparent;color:#fecaca;border:1px solid #b91c1c;border-radius:8px;
-                     padding:6px 10px;font-size:12px;cursor:pointer">{{ t('auth_warning_hide') }}</button>
+    <div id="auth-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--red)">
+      {{ line.icon('warn') }}
+      <span>{{ t('auth_warning_banner') }}</span>
+      <a href="settings#security" class="notice-action">{{ t('auth_warning_cta') }}</a>
+      <button type="button" hx-post="api/settings/dismiss-auth-warning" hx-swap="none" class="notice-action">{{ t('auth_warning_hide') }}</button>
     </div>
     {% endif %}
     {# Desktop app only: Mate records while the app is open, and not a minute longer. Said plainly
@@ -505,30 +506,24 @@
        bedtime records none of them. Blue, not red: this is how the app works, not a danger.
        Dismissible, and it stays dismissed. #}
     {% if shell_version and not desktop_notice_dismissed and not demo %}
-    <div id="desktop-bar" style="position:sticky;top:0;z-index:1000;background:#1e3a5f;color:#dbeafe;
-         display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
-         padding:8px 14px;font-size:13px;font-weight:500;box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>💤 {{ t('desktop_open_notice') }}</span>
+    <div id="desktop-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--blue)">
+      {{ line.icon('info') }}
+      <span>{{ t('desktop_open_notice') }}</span>
       {# The strip is removed by htmx AFTER the server confirms, not by an onclick. An onclick
          detached it from the DOM in the same event, and htmx — whose request had not gone out
          yet — dropped the call on the floor: the bar vanished and came straight back on the next
          load. Letting the swap do it keeps the two in step. #}
       <button type="button" hx-post="api/settings/dismiss-desktop-notice"
-              hx-target="#desktop-bar" hx-swap="delete"
-              style="background:transparent;color:#bfdbfe;border:1px solid #3b6ea5;border-radius:8px;
-                     padding:6px 10px;font-size:12px;cursor:pointer">{{ t('desktop_open_notice_ok') }}</button>
+              hx-target="#desktop-bar" hx-swap="delete" class="notice-action">{{ t('desktop_open_notice_ok') }}</button>
     </div>
     {% endif %}
     {% if demo %}
     <!-- Demo banner — sticky at the TOP of the content so it never covers the sidebar nav
          (the old fixed bottom bar hid Settings/Logout). Stays visible while scrolling. -->
-    <div id="demo-bar" style="position:sticky;top:0;z-index:1000;background:#f59e0b;
-         color:#0f172a;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
-         padding:8px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>🧪 {{ t('demo_banner') }}</span>
-      <button type="button" id="demo-exit-btn" onclick="exitDemo()"
-              style="background:var(--page);color:#fff;border:0;border-radius:8px;padding:6px 12px;
-                     font-size:12px;font-weight:700;cursor:pointer">{{ t('demo_exit') }}</button>
+    <div id="demo-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--amber)">
+      {{ line.icon('info') }}
+      <span>{{ t('demo_banner') }}</span>
+      <button type="button" id="demo-exit-btn" onclick="exitDemo()" class="notice-action">{{ t('demo_exit') }}</button>
     </div>
     {% endif %}
     {% if research and not beta_notice_dismissed %}
@@ -539,18 +534,14 @@
          painted over the open menu on a phone and swallowed its top entries — @ebagnoli, beta #13:
          "ci sono voci del menù alle quali non puoi accedere". A notice must never outrank the
          navigation; the same applies to the auth and demo bars above. -->
-    <div id="beta-bar" style="position:sticky;top:0;z-index:1000;background:#7c3aed;color:#fff;
-         display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;
-         padding:8px 14px;font-size:12.5px;font-weight:600;line-height:1.4;text-align:center;
-         box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>🔬 {{ t('beta_banner') }}</span>
+    <div id="beta-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--violet)">
+      {{ line.icon('info') }}
+      <span>{{ t('beta_banner') }}</span>
       {# Removed by htmx AFTER the server confirms, not by an onclick — same reason as the desktop
          notice above: detaching the node in the same event drops htmx's request on the floor and
          the strip comes straight back on the next load. #}
       <button type="button" hx-post="api/settings/dismiss-beta-notice"
-              hx-target="#beta-bar" hx-swap="delete"
-              style="background:transparent;color:#e9d5ff;border:1px solid #a78bfa;border-radius:8px;
-                     padding:5px 10px;font-size:12px;cursor:pointer">{{ t('btn_close') }}</button>
+              hx-target="#beta-bar" hx-swap="delete" class="notice-action">{{ t('btn_close') }}</button>
     </div>
     {% endif %}
     {% if unconfigured_cars %}
@@ -559,14 +550,10 @@
          the figures that default bends — kWh, €/kWh, consumption — are on every page.
          Same z-index rule as the bars above: BELOW the mobile drawer (1003), so it can never
          swallow the navigation (beta #13, @ebagnoli). -->
-    <div id="unconfigured-bar" style="position:sticky;top:0;z-index:1000;background:#b45309;
-         color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
-         padding:8px 14px;font-size:12.5px;font-weight:600;line-height:1.4;text-align:center;
-         box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>⚠ {{ t('unconfigured_banner').format(cars=unconfigured_cars) }}</span>
-      <a href="{{ request.headers.get('x-ingress-path', '') }}/setup"
-         style="background:var(--page);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;
-                font-weight:700;text-decoration:none;white-space:nowrap">{{ t('unconfigured_banner_btn') }}</a>
+    <div id="unconfigured-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--amber)">
+      {{ line.icon('warn') }}
+      <span>{{ t('unconfigured_banner').format(cars=unconfigured_cars) }}</span>
+      <a href="{{ request.headers.get('x-ingress-path', '') }}/setup" class="notice-action">{{ t('unconfigured_banner_btn') }}</a>
     </div>
     {% endif %}
     {# The pages' column. The Map empties it: on a wide screen the map is the page (D#438). #}
@@ -617,6 +604,37 @@
     function resetDrawerIfDesktop() { if (mqDesktop.matches) closeMenu(); }
     mqDesktop.addEventListener('change', resetDrawerIfDesktop);
     window.addEventListener('resize', resetDrawerIfDesktop);
+  </script>
+
+  <script>
+    // The theme's three buttons, and the menu folded to its icons (a window wide enough for the menu only).
+    (function () {
+      const root = document.documentElement, theme = document.querySelector('.nav-theme'), fold = document.getElementById('nav-fold');
+      const modes = [...theme.children], links = document.querySelectorAll('#sidebar .nav-link');
+      function mark() { modes.forEach(b => b.setAttribute('aria-pressed', b.dataset.themeChoice === mateTheme.get())); }
+      function label() {
+        const folded = root.classList.contains('menu-folded');
+        fold.title = folded ? fold.dataset.unfold : fold.dataset.fold;
+        fold.setAttribute('aria-label', fold.title);
+        fold.setAttribute('aria-expanded', !folded);
+        links.forEach(a => { a.title = folded ? a.textContent.trim().replace(/\s+/g, ' ') : ''; });
+      }
+      theme.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const one = root.classList.contains('menu-folded') && mqDesktop.matches;
+        mateTheme.set((one ? modes[(modes.indexOf(b) + 1) % modes.length] : b).dataset.themeChoice);
+        mark();
+      });
+      fold.addEventListener('click', () => {
+        const folded = root.classList.toggle('menu-folded');
+        try { localStorage.setItem('lm_menu_folded', folded ? '1' : ''); } catch (e) { /* blocked storage: for this page only */ }
+        label();
+        dispatchEvent(new Event('resize'));     // charts and maps take the new width
+      });
+      mark();
+      label();
+    })();
   </script>
 
   <script>

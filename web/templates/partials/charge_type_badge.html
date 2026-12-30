@@ -76,7 +76,7 @@
           <input type="number" name="cost" step="0.01" min="0" required placeholder="{{ currency.symbol }}"
                  value="{% if charge.cost_manual and charge.cost is not none %}{{ '%.2f'|format(charge.cost) }}{% endif %}"
                  onclick="event.stopPropagation()" autocomplete="off" inputmode="decimal"
-                 style="width:72px;background:var(--page);border:1px solid var(--line);border-radius:6px;color:#fff;padding:4px 6px;font-size:13px">
+                 style="width:72px;background:var(--page);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:4px 6px;font-size:13px">
           <button type="submit"
                   style="margin-left:auto;background:var(--raised);color:var(--muted);border:1px solid var(--line-strong);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">OK</button>
         </div>

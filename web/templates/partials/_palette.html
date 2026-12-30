@@ -32,7 +32,8 @@
       --on-brand-rgb: 6 37 33;     /* on a button filled with the accent: white there is 2.5:1 */
       --vivid: 100%;               /* how much of a bright colour is left when it is text: color-mix(in oklab, <colour> var(--vivid), black) */
     }
-    html[data-theme="light"] {
+    /* A map's popup is Leaflet's own white in both themes, so what is written in one always takes the light colours. */
+    html[data-theme="light"], .leaflet-popup {
       color-scheme: light;
       --page-rgb: 242 243 245;
       --side-rgb: 233 235 239;
@@ -60,7 +61,7 @@
       --on-brand-rgb: 255 255 255;
       --vivid: 60%;
     }
-    :root {
+    :root, .leaflet-popup {
       --page: rgb(var(--page-rgb)); --side: rgb(var(--side-rgb)); --surface: rgb(var(--surface-rgb)); --inset: rgb(var(--inset-rgb));
       --raised: rgb(var(--raised-rgb)); --hover: rgb(var(--hover-rgb));
       --line: rgb(var(--line-rgb)); --line-strong: rgb(var(--line-strong-rgb)); --edge: rgb(var(--edge-rgb));
@@ -72,7 +73,7 @@
     /* On a filled button the text is white in both themes, and the light theme's fill is dark enough to read it on. */
     .bg-teal-500, .bg-teal-600, .bg-red-500, .bg-red-600, .bg-green-500, .bg-green-600, .bg-emerald-600, .bg-blue-600, .bg-amber-600, .bg-orange-500 { --ink-rgb: 255 255 255; }
     html[data-theme="light"] { --brand: #0f766e; }
-    .bg-brand { --ink-rgb: var(--on-brand-rgb); }
+    .bg-brand, .bg-brand\/90 { --ink-rgb: var(--on-brand-rgb); }
     input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea { --line-strong-rgb: var(--edge-rgb); }
   </style>
   <script>

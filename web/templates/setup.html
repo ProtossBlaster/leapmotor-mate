@@ -741,7 +741,7 @@ function buildCarCards(cars) {
         <input type="number" class="manual-battery" min="10" max="200" step="0.1"
                oninput="selectCarBattery('${car.vin}', this.value, false)"
                style="width:100%;padding:10px 12px;border-radius:10px;background:var(--page);
-                      border:1px solid var(--line);color:#fff;font-size:14px;outline:none;box-sizing:border-box">
+                      border:1px solid var(--line);color:var(--text);font-size:14px;outline:none;box-sizing:border-box">
         <p style="font-size:11px;color:var(--faint);margin-top:6px">${s.manualHint}</p>`;
     }
     html += `
@@ -799,7 +799,7 @@ function buildManualInput() {
     <input type="number" id="manual-battery" min="10" max="200" step="0.1"
            oninput="document.getElementById('h-battery').value=this.value"
            style="width:100%;padding:12px 16px;border-radius:12px;background:var(--page);
-                  border:1px solid var(--line);color:#fff;font-size:14px;outline:none;box-sizing:border-box">
+                  border:1px solid var(--line);color:var(--text);font-size:14px;outline:none;box-sizing:border-box">
     <p style="font-size:11px;color:var(--faint);margin-top:6px">${s.manualHint}</p>`;
 }
 
