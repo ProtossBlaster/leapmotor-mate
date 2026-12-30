@@ -1,12 +1,16 @@
 """Every signal of a frame, left out one at a time and set to one value after another.
 
-The list is taken from the parser itself, so a new one is included. A signal the car did not send is not a reading of 0:
-what it feeds is stored as NULL and published as nothing or as unknown, never as the value a sent 0 gives.
+Two rules, for every signal the parser reads, a new one included (the list is taken from the parser itself):
+
+- a signal the car did not send is not a reading of 0: what it feeds is stored as NULL and published as nothing or
+  as unknown, never as the value a sent 0 gives;
+- the poller and the web, which writes a row of its own after a command, store the same row from the same frame.
 """
 import sqlite3
 
 import client
 import db as D
+import db_reader
 import mqtt
 import pytest
 
@@ -84,6 +88,10 @@ class Car:
         self.db.save_position(self.vid, client._parse_signal(VIN, dict(frame)))
         return self.new_row()
 
+    def stored_by_the_web(self, frame):
+        db_reader.save_fresh_signals(dict(frame), VIN)
+        return self.new_row()
+
     def published(self, frame):
         broker = Broker()
         bridge = mqtt.MqttService("broker", 1883)
@@ -93,8 +101,9 @@ class Car:
 
 
 @pytest.fixture
-def car(tmp_path):
+def car(tmp_path, monkeypatch):
     path = str(tmp_path / "sweep.db")
+    monkeypatch.setattr(db_reader, "DB_PATH", path)
     c = Car(path)
     # A car west of Greenwich, whose sign the poller has learned and filed under the car.
     client.seed_coord_signs(VIN, 1.0, -1.0)
@@ -128,3 +137,23 @@ def test_a_signal_the_car_did_not_send_is_not_a_zero(car, where):
     assert not found - known, ("a frame without the signal reads as if the car had said 0; store NULL, publish nothing:\n"
                                + "\n".join(sorted(found - known)))
     assert not known - found, "fixed, so take it out of STILL_READ_AS_ZERO:\n" + "\n".join(sorted(known - found))
+
+
+@pytest.mark.parametrize("floor", [2.0, 5.0])
+def test_the_poller_and_the_web_store_the_same_row(car, floor):
+    car.db.set_setting("charge_detect_min_a", str(floor))
+    client.set_charge_current_min(floor)
+    differ = {}
+    frames = [("nothing changed", FRAME)]
+    for key in signals():
+        frames.append((f"{key} missing", {k: v for k, v in FRAME.items() if k != key}))
+        frames += [(f"{key} = {v}", {**FRAME, key: v}) for v in (*PROBES, -4.0, -40.0)]
+    for name, frame in frames:
+        # Plugged in, so that a current is a charge or is not one.
+        frame = {"1149": 1, **frame}
+        ours, webs = car.stored(frame), car.stored_by_the_web(frame)
+        for column in ours:
+            if ours[column] != webs[column]:
+                differ.setdefault(column, f"{name}: the poller stores {ours[column]!r}, the web {webs[column]!r}")
+    assert not differ, ("two rules for one column; let both writers read it with one:\n"
+                        + "\n".join(f"{c}: {w}" for c, w in sorted(differ.items())))
