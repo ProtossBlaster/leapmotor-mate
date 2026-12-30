@@ -1,2 +1,2 @@
-{# The kWh a charge's row leads with. #}
-<div id="kwh-{{ charge.id }}" class="text-white text-sm font-bold whitespace-nowrap">+{{ charge_energy(charge).headline_kwh|dec(1) }} kWh</div>
+{# The kWh a charge's row leads with. Follows the type, so a route that changes it sends this too (`energy_oob`). #}
+<div id="kwh-{{ charge.id }}"{% if energy_oob %} hx-swap-oob="true"{% endif %} class="text-white text-sm font-bold whitespace-nowrap">+{{ charge_energy(charge).headline_kwh|dec(1) }} kWh</div>

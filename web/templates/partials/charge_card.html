@@ -95,13 +95,13 @@
   </div>
 
   <div class="charge-kwh text-right flex-shrink-0" style="min-width:84px">
-    {% with charge=c %}{% include "partials/charge_kwh.html" %}{% endwith %}
+    {% with charge=c, energy_oob=false %}{% include "partials/charge_kwh.html" %}{% endwith %}
     {% with charge=c %}{% include "partials/charge_cost_cell.html" %}{% endwith %}
   </div>
 </summary>
 
 <div class="charge-body">
-  {% with charge=c %}{% include "partials/charge_energy_lines.html" %}{% endwith %}
+  {% with charge=c, energy_oob=false %}{% include "partials/charge_energy_lines.html" %}{% endwith %}
 
   {# #222 the charger's own kWh / #272 the solar kWh: which one is offered depends on the type, so they
      live in a slot the type and place routes redraw (D#505). #}

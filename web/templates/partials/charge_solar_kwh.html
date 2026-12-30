@@ -7,7 +7,7 @@
    Same discipline as its twin: closed by default, opened on purpose, never pre-filled. A number
    that prices a charge must not change because a Tab landed in it.
 
-   Expects `charge` and `t`. `charge.error == "too_much"` comes back from the route when the figure
+   Expects `charge` and `t`; with `cost_oob`, `currency` too. `charge.error == "too_much"` comes back from the route when the figure
    exceeds what the wallbox measured — the mistake this field exists to catch. #}
 {% set _s = charge.solar_kwh or 0 %}
 {% set _m = charge.ac_energy_kwh or 0 %}
@@ -59,6 +59,7 @@
   </div>
 </div>
 {% if cost_oob %}
-{# This figure is subtracted before pricing, so the cost above changes with it. #}
+{# This figure is subtracted before pricing, so the cost above changes with it, and so does the box it is typed in. #}
 {% include "partials/charge_cost_cell.html" %}
+{% with cost_oob=false, cm_oob=true %}{% include "partials/charge_cost_manual.html" %}{% endwith %}
 {% endif %}

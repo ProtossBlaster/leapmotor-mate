@@ -3748,14 +3748,13 @@ async def set_charge_place(request: Request, charge_id: int):
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if (charge.get("location_type") == "HOME" and charge.get("ac_energy_kwh")) \
         else t("cost_basis_dc")
+    db_reader.charge_places([charge])
     place_html = templates.env.get_template("partials/charge_place_line.html").render(charge=charge, t=t)
     badge_html = templates.env.get_template("partials/charge_type_badge.html").render(
         charge=charge, charge_types=db_reader.charge_types_localised(),
         currency=db_reader.get_currency(), t=t, cost_oob=True, cost_title=cost_title, badge_oob=True,
-        typed_oob=True)   # a place can type the charge, and the typed-kWh field follows the type (D#505)
-    db_reader.charge_places([charge])
-    loc_html = templates.env.get_template("partials/charge_location.html").render(charge=charge, t=t, loc_oob=True)
-    return HTMLResponse(place_html + badge_html + loc_html)
+        typed_oob=True)   # a place can type the charge, and names it in the 📍 line, sent with what follows the type
+    return HTMLResponse(place_html + badge_html)
 
 
 @app.get("/wallbox", response_class=HTMLResponse)
@@ -4304,6 +4303,7 @@ async def set_charge_type(request: Request, charge_id: int):
     charge = db_reader.whole_charge(db_reader.update_charge_type(charge_id, location_type))
     if not charge:
         return HTMLResponse("", status_code=404)
+    db_reader.charge_places([charge])
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if (location_type == "HOME" and charge.get("ac_energy_kwh")) \
         else t("cost_basis_dc")
@@ -4315,7 +4315,7 @@ async def set_charge_type(request: Request, charge_id: int):
         "cost_oob": True,         # also refresh the cost cell (it changes with the type/basis)
         "cost_title": cost_title,
         "badge_oob": False,       # this route's own div IS the primary target, not a passenger
-        "typed_oob": True,        # which typed-kWh field the card offers follows the type (D#505)
+        "typed_oob": True,        # and what else on the card follows the type (D#505)
     })
 
 
@@ -4382,6 +4382,7 @@ async def set_charge_gross_kwh(request: Request, charge_id: int):
     return templates.TemplateResponse(request, "partials/charge_gross_kwh.html", {
         "charge": charge,
         "t": t,
+        "currency": db_reader.get_currency(),   # the price box is labelled in the reader's money
         "cost_oob": True,   # the cost is billed on this figure when there is no meter — refresh it
     })
 
@@ -4412,6 +4413,7 @@ async def set_charge_solar_kwh(request: Request, charge_id: int):
     return templates.TemplateResponse(request, "partials/charge_solar_kwh.html", {
         "charge": charge,
         "t": t,
+        "currency": db_reader.get_currency(),   # the price box is labelled in the reader's money
         # Not on a refusal: nothing was written, so the cost cell has nothing new to say and
         # swapping it would suggest the number went in.
         "cost_oob": charge.get("error") is None,
