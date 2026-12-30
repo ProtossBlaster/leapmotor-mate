@@ -3,6 +3,16 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.15.3] — 2026-12-30
+
+See [the notes](docs/releases/v5.15.3.md).
+
+- **Charges: Enter on the price box as it opened no longer turns the estimate into a price paid** ([#560](https://github.com/ProtossBlaster/leapmotor-mate/discussions/560), @m4rt0s).
+  OK or Enter without changing the figure closes the box.
+- **Charges: a joined charge shows its whole cost after an edit.** The row was drawn again from the first piece alone,
+  until the day was opened again. The stored costs were right.
+- **Overview: an open front left door is drawn in front of the rear one** ([#561](https://github.com/ProtossBlaster/leapmotor-mate/pull/561), @m4rt0s).
+
 ## [5.15.2] — 2026-12-29
 
 See [the notes](docs/releases/v5.15.2.md).

@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.15.2 · **Idioma:** Español
+> **Versión de Mate:** v5.15.3 · **Idioma:** Español
 
-## Novedades de la versión 5.15.2
+## Novedades de la versión 5.15.3
+
+- **Cargas → ✎** (#560, @m4rt0s): **OK** o Intro sin cambiar la cifra cierran la casilla. Antes la estimación se guardaba como el total pagado, y la carga dejaba de seguir su tipo, la tarifa o los kWh escritos después. Una carga a la que le pasó sigue marcada **introducido**: Mate no puede distinguirla de un precio pagado de verdad, y *Restablecer*, en el ✎, devuelve la cifra calculada. Si la estimación es lo que pagaste, escríbela en la fila **✎ Manual** del menú del tipo.
+- **Cargas**: una carga unida muestra su coste entero en cuanto cambias su tipo, precio, lugar o kWh. Antes la fila mostraba solo el primer trozo hasta que se volvía a abrir el día; los costes guardados eran correctos.
+- **Resumen** (#561, @m4rt0s): con la puerta delantera izquierda abierta, la imagen del coche la dibuja delante de la trasera.
+
+### Novedades de la versión 5.15.2
 
 - **Ajustes → Copia de seguridad automática** (#555, @ikorpershoek): una copia a un NAS por SMB ahora termina. Antes podía dejar en la carpeta un archivo `.tmp.db` vacío y no acabar nunca, sin ningún mensaje. Mate prepara la copia junto a su base de datos y lleva a la carpeta solo el archivo terminado. La copia diaria ya no detiene la lectura del coche cuando la carpeta va lenta o no responde; tras una hora sin respuesta, la tarjeta lo dice. Los archivos `.tmp.db` vacíos que ya estén allí se pueden borrar.
 - **V2L**: el bloque del Resumen muestra dos cifras, **De la batería**, que está medida, y **Al aparato, estimación**. La cifra única de antes podía ser demasiado alta si el coche dormía antes de la sesión: con un contador que midió 45 Wh, decía 101. *Estadísticas → Total V2L* es ahora lo que salió de la batería, con la estimación debajo, y las sesiones pasadas se recalculan. En Home Assistant hay un sensor nuevo, **`V2L Battery Energy`**; `V2L Power` y `V2L Session Energy` son la estimación, así que pueden dar valores más bajos que antes.

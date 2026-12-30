@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.15.2 · **Langue :** Français
+> **Version de Mate :** v5.15.3 · **Langue :** Français
 
-## Nouveautés de la version 5.15.2
+## Nouveautés de la version 5.15.3
+
+- **Recharges → ✎** (#560, @m4rt0s) : **OK** ou Entrée sans modifier le chiffre ferme la case. Avant, l'estimation était enregistrée comme le total payé, et la recharge ne suivait plus son type, le tarif ou les kWh saisis ensuite. Une recharge à qui c'est arrivé porte encore **facturé** : Mate ne peut pas la distinguer d'un prix réellement payé, et *Réinitialiser*, dans le ✎, ramène la valeur calculée. Une estimation qui est bien ce que vous avez payé se saisit dans la ligne **✎ Manuel** du menu du type.
+- **Recharges** : une recharge fusionnée montre son coût entier dès que vous changez son type, son prix, son lieu ou ses kWh. Avant, la ligne ne montrait que le premier morceau jusqu'à ce que le jour soit rouvert ; les coûts enregistrés étaient justes.
+- **Aperçu** (#561, @m4rt0s) : porte avant gauche ouverte, l'image de la voiture la dessine devant la porte arrière.
+
+### Nouveautés de la version 5.15.2
 
 - **Paramètres → Sauvegarde automatique** (#555, @ikorpershoek) : une sauvegarde vers un NAS en SMB va maintenant jusqu'au bout. Avant, elle pouvait laisser dans le dossier un fichier `.tmp.db` vide et ne jamais finir, sans aucun message. Mate prépare la copie à côté de sa base et ne place dans le dossier que le fichier terminé. La sauvegarde quotidienne ne bloque plus la lecture de la voiture quand le dossier est lent ou ne répond pas ; après une heure sans réponse, la carte le dit. Les fichiers `.tmp.db` vides déjà présents peuvent être supprimés.
 - **V2L** : le bloc de l'Aperçu montre deux chiffres, **De la batterie**, qui est mesuré, et **Vers l'appareil, estimation**. Le chiffre unique d'avant pouvait être bien trop élevé si la voiture dormait avant la session : avec un compteur qui a mesuré 45 Wh, il disait 101. *Statistiques → Total V2L* est maintenant ce qui est sorti de la batterie, avec l'estimation en dessous, et les sessions passées sont recalculées. Dans Home Assistant, il y a un nouveau capteur, **`V2L Battery Energy`** ; `V2L Power` et `V2L Session Energy` sont l'estimation, ils peuvent donc être plus bas qu'avant.

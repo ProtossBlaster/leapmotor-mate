@@ -1,8 +1,14 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.15.2 · **Sprache:** Deutsch
+> **Mate-Version:** v5.15.3 · **Sprache:** Deutsch
 
-## Neu in Version 5.15.2
+## Neu in Version 5.15.3
+
+- **Ladevorgänge → ✎** (#560, @m4rt0s): **OK** oder Enter ohne Änderung des Betrags schließt das Feld. Vorher wurde die Schätzung als gezahlter Gesamtbetrag gespeichert, und der Ladevorgang folgte weder seinem Typ noch dem Tarif oder später eingetragenen kWh. Ein Ladevorgang, dem das passiert ist, trägt noch **eingegeben**: Mate kann ihn nicht von einem wirklich gezahlten Preis unterscheiden, und *Zurücksetzen* im ✎ holt den berechneten Wert zurück. Eine Schätzung, die genau dem gezahlten Betrag entspricht, gehört in die Zeile **✎ Manuell** des Typ-Menüs.
+- **Ladevorgänge**: Ein zusammengeführter Ladevorgang zeigt seine gesamten Kosten, sobald Sie Typ, Preis, Ort oder kWh ändern. Vorher zeigte die Zeile nur den ersten Teil, bis der Tag neu geöffnet wurde; die gespeicherten Kosten stimmten.
+- **Übersicht** (#561, @m4rt0s): Bei offener vorderer linker Tür zeichnet das Bild des Autos sie vor der hinteren.
+
+### Neu in Version 5.15.2
 
 - **Einstellungen → Automatische Sicherung** (#555, @ikorpershoek): Eine Sicherung auf ein NAS über SMB wird jetzt fertig. Vorher konnte sie im Ordner eine leere `.tmp.db`-Datei hinterlassen und nie enden, ohne jede Meldung. Mate erstellt die Kopie neben seiner Datenbank und legt nur die fertige Datei in den Ordner. Die tägliche Sicherung hält das Auslesen des Autos nicht mehr auf, wenn der Ordner langsam ist oder nicht antwortet; nach einer Stunde ohne Antwort sagt es die Karte. Bereits vorhandene leere `.tmp.db`-Dateien können gelöscht werden.
 - **V2L**: Der Block in der Übersicht zeigt zwei Werte, **Aus der Batterie**, das ist gemessen, und **Am Verbraucher, geschätzt**. Der frühere einzelne Wert konnte viel zu hoch sein, wenn das Auto vor der Sitzung geschlafen hatte: Bei einem Zähler, der 45 Wh maß, zeigte er 101. *Statistik → V2L gesamt* ist jetzt, was die Batterie verlassen hat, mit der Schätzung darunter, und frühere Sitzungen werden neu berechnet. In Home Assistant gibt es einen neuen Sensor, **`V2L Battery Energy`**; `V2L Power` und `V2L Session Energy` sind die Schätzung und können daher niedriger sein als vorher.

@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.15.2:** a backup to a NAS over SMB finishes, and a NAS that does not answer no longer holds up reading the car ([#555](https://github.com/ProtossBlaster/leapmotor-mate/pull/555#issuecomment-8154680621)); V2L shows what left the battery, measured, and what reached the load, an estimate.
-See [release notes and upgrade impact](docs/releases/v5.15.2.md).
+**v5.15.3:** Enter on a charge's price box as it opened no longer turns the estimate into a price paid ([#560](https://github.com/ProtossBlaster/leapmotor-mate/discussions/560), @m4rt0s); a joined charge shows its whole cost after an edit; an open front left door is drawn in front of the rear one ([#561](https://github.com/ProtossBlaster/leapmotor-mate/pull/561), @m4rt0s).
+See [release notes and upgrade impact](docs/releases/v5.15.3.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -381,8 +381,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.15.2:** il backup su un NAS via SMB arriva in fondo, e un NAS che non risponde non ferma più la lettura dell'auto ([#555](https://github.com/ProtossBlaster/leapmotor-mate/pull/555#issuecomment-8154680621)); il V2L mostra quello che è uscito dalla batteria, misurato, e quello che è arrivato al carico, una stima.
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.15.2.md#italiano).
+**v5.15.3:** Invio sulla casella del prezzo di una ricarica, così come si apre, non trasforma più la stima in prezzo pagato ([#560](https://github.com/ProtossBlaster/leapmotor-mate/discussions/560), @m4rt0s); una ricarica unita mostra il costo intero dopo una modifica; la porta anteriore sinistra aperta è disegnata davanti a quella posteriore ([#561](https://github.com/ProtossBlaster/leapmotor-mate/pull/561), @m4rt0s).
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.15.3.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

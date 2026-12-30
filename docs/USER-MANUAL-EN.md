@@ -1,8 +1,14 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.15.2 · **Language:** English
+> **Mate version:** v5.15.3 · **Language:** English
 
-## New in 5.15.2
+## New in 5.15.3
+
+- **Charges → ✎** (#560, @m4rt0s): **OK** or Enter without changing the figure closes the box. Before, the estimate was stored as the total you paid, and the charge no longer followed its type, the tariff or the kWh typed later. A charge this happened to still reads **billed**: Mate cannot tell it from a price really paid, and *Reset*, in the ✎, brings the computed figure back. An estimate that is what you paid goes in the **✎ Manual** row of the type menu.
+- **Charges**: a joined charge shows its whole cost as soon as you change its type, price, place or kWh. Before, the row showed the first piece alone until the day was opened again; the stored costs were right.
+- **Overview** (#561, @m4rt0s): with the front left door open, the picture of the car draws it in front of the rear one.
+
+### New in 5.15.2
 
 - **Settings → Automatic backup** (#555, @ikorpershoek): a backup to a NAS over SMB now finishes. Before, it could leave an empty `.tmp.db` file in the folder and never end, with no message. Mate prepares the copy next to its own database and moves only the finished file to the folder. The daily backup no longer holds up reading the car when the folder is slow or does not answer; after an hour without an answer the card says so. The empty `.tmp.db` files already there can be deleted.
 - **V2L**: the Overview block shows two numbers, **From the battery**, which is measured, and **To the load, estimate**. The single number there was could be far too high when the car had been asleep before the session: with a meter that counted 45 Wh, it said 101. *Statistics → Total V2L* is now what left the battery, with the estimate under it, and past sessions are worked out again. In Home Assistant there is a new sensor, **`V2L Battery Energy`**; `V2L Power` and `V2L Session Energy` are the estimate, so they can read lower than before.
