@@ -3731,7 +3731,7 @@ async def set_charge_place(request: Request, charge_id: int):
     swapped out-of-band."""
     form = await request.form()
     try:
-        charge = db_reader.assign_charging_place(charge_id, int(form.get("place_id") or 0))
+        charge = db_reader.whole_charge(db_reader.assign_charging_place(charge_id, int(form.get("place_id") or 0)))
     except ValueError as exc:
         key = str(exc) if str(exc).startswith('place_') else 'place_invalid'
         return HTMLResponse(i18n.get_t(db_reader.get_language())(key), status_code=400)
@@ -4291,7 +4291,7 @@ async def set_charge_type(request: Request, charge_id: int):
     location_type = form.get("location_type", "HOME")
     # The charger's own kWh (#222) is NOT read here: it has its own endpoint below, so re-tagging a
     # charge can never touch a number the owner typed, and typing that number can never re-tag it.
-    charge = db_reader.update_charge_type(charge_id, location_type)
+    charge = db_reader.whole_charge(db_reader.update_charge_type(charge_id, location_type))
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if (location_type == "HOME" and charge.get("ac_energy_kwh")) \
         else t("cost_basis_dc")
@@ -4330,6 +4330,7 @@ async def set_charge_cost(request: Request, charge_id: int):
             charge = db_reader.get_charge(charge_id)                 # reject: leave it alone
         else:
             charge = db_reader.set_charge_cost(charge_id, cost)
+    charge = db_reader.whole_charge(charge)
     t = i18n.get_t(db_reader.get_language())
     # The WHOLE type selector — pencil, badge and menu — not the pencil alone: a price typed on a
     # charge with no type turns it "✎ Manual" (add-on #2), and the menu's Manual row posts here too.
@@ -4360,7 +4361,7 @@ async def set_charge_gross_kwh(request: Request, charge_id: int):
             gross_kwh = max(0.0, min(float(_g), 500.0))
         except (ValueError, TypeError):
             gross_kwh = None
-    charge = db_reader.set_charge_gross_kwh(charge_id, gross_kwh)
+    charge = db_reader.whole_charge(db_reader.set_charge_gross_kwh(charge_id, gross_kwh))
     t = i18n.get_t(db_reader.get_language())
     return templates.TemplateResponse(request, "partials/charge_gross_kwh.html", {
         "charge": charge,
@@ -4388,7 +4389,7 @@ async def set_charge_solar_kwh(request: Request, charge_id: int):
             solar_kwh = max(0.0, min(float(_s), 500.0))
         except (ValueError, TypeError):
             solar_kwh = None
-    charge = db_reader.set_charge_solar_kwh(charge_id, solar_kwh)
+    charge = db_reader.whole_charge(db_reader.set_charge_solar_kwh(charge_id, solar_kwh))
     t = i18n.get_t(db_reader.get_language())
     return templates.TemplateResponse(request, "partials/charge_solar_kwh.html", {
         "charge": charge,
@@ -4406,7 +4407,7 @@ async def set_charge_free(request: Request, charge_id: int):
     cost is pinned to 0. HOME-only; the free-away case is the FREE location_type."""
     form = await request.form()
     free = str(form.get("is_free", "")).strip() in ("1", "on", "true")
-    charge = db_reader.set_charge_free(charge_id, free)
+    charge = db_reader.whole_charge(db_reader.set_charge_free(charge_id, free))
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if charge.get("ac_energy_kwh") else t("cost_basis_dc")
     return templates.TemplateResponse(request, "partials/charge_type_badge.html", {

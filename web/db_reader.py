@@ -5702,6 +5702,16 @@ def _charge_group_stats(parent: dict, children: list) -> dict:
     return d
 
 
+def whole_charge(charge: dict) -> dict:
+    """`charge`, the stored row an edit has just written, as the page draws it: with the pieces joined to it.
+    The writers answer with that one row; a card redrawn from it showed the first piece's cost and energy."""
+    db = _get()
+    if not charge or not _charges_have_merge(db):
+        return charge
+    return _charge_group_stats(charge, [dict(r) for r in db.execute(
+        "SELECT * FROM charges WHERE merged_into_id=?", (charge["id"],)).fetchall()])
+
+
 def _segment_ids(db, trip_id: int) -> list:
     """Every trip id in the merge-group containing trip_id (parent + children); [trip_id] if none."""
     row = db.execute("SELECT id, merged_into_id FROM trips WHERE id=? AND vehicle_id = COALESCE(?, vehicle_id)",
