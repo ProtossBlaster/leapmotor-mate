@@ -48,10 +48,10 @@ def test_bridge_maps_left_windows():
 
 
 def test_open_left_door_suppresses_window_glass():
-    # The open front-left (driver) door overlaps BOTH left windows → suppress both glasses.
+    # Each left door takes its own glass along. The rear glass stays under an open front door, drawn over it.
     wf = car_image._status_obj({"door_driver_open": 1}).windows
     assert wf.left_front_window_percent != 0
-    assert wf.left_rear_window_percent != 0
+    assert wf.left_rear_window_percent == 0
     # The rear-left door suppresses only its own glass (front unaffected).
     wr = car_image._status_obj({"door_rear_left_open": 1}).windows
     assert wr.left_front_window_percent == 0
@@ -205,3 +205,16 @@ def test_measurement_is_cached_per_package():
     assert car_image._order(pkg) is first
     car_image.clear_cache()
     assert car_image._parsed["order"] is None
+
+
+def test_an_open_front_left_door_is_drawn_over_the_rear_one():
+    """It swings out in front of it: drawn first, the closed rear door stood on top of the open one."""
+    from mate_cloud_image import build_layer_list
+    for rear_open, rear in ((0, "carpic_leftbehind_close"), (1, "carpic_leftbehind_open")):
+        layers = build_layer_list(car_image._status_obj(
+            {"door_driver_open": 1, "door_rear_left_open": rear_open, "cable_connected": 1}))
+        door = layers.index("carpic_leftfront_open")
+        assert door > layers.index(rear)
+        assert "carpic_leftfront_close" not in layers
+        if not rear_open:
+            assert door > layers.index("carpic_leftbehind_window_close")
