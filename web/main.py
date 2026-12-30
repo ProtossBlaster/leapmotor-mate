@@ -4302,6 +4302,8 @@ async def set_charge_type(request: Request, charge_id: int):
     # The charger's own kWh (#222) is NOT read here: it has its own endpoint below, so re-tagging a
     # charge can never touch a number the owner typed, and typing that number can never re-tag it.
     charge = db_reader.whole_charge(db_reader.update_charge_type(charge_id, location_type))
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if (location_type == "HOME" and charge.get("ac_energy_kwh")) \
         else t("cost_basis_dc")
@@ -4341,6 +4343,8 @@ async def set_charge_cost(request: Request, charge_id: int):
         else:
             charge = db_reader.set_charge_cost(charge_id, cost)
     charge = db_reader.whole_charge(charge)
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     # The WHOLE type selector — pencil, badge and menu — not the pencil alone: a price typed on a
     # charge with no type turns it "✎ Manual" (add-on #2), and the menu's Manual row posts here too.
@@ -4372,6 +4376,8 @@ async def set_charge_gross_kwh(request: Request, charge_id: int):
         except (ValueError, TypeError):
             gross_kwh = None
     charge = db_reader.whole_charge(db_reader.set_charge_gross_kwh(charge_id, gross_kwh))
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     return templates.TemplateResponse(request, "partials/charge_gross_kwh.html", {
         "charge": charge,
@@ -4400,6 +4406,8 @@ async def set_charge_solar_kwh(request: Request, charge_id: int):
         except (ValueError, TypeError):
             solar_kwh = None
     charge = db_reader.whole_charge(db_reader.set_charge_solar_kwh(charge_id, solar_kwh))
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     return templates.TemplateResponse(request, "partials/charge_solar_kwh.html", {
         "charge": charge,
@@ -4418,6 +4426,8 @@ async def set_charge_free(request: Request, charge_id: int):
     form = await request.form()
     free = str(form.get("is_free", "")).strip() in ("1", "on", "true")
     charge = db_reader.whole_charge(db_reader.set_charge_free(charge_id, free))
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if charge.get("ac_energy_kwh") else t("cost_basis_dc")
     return templates.TemplateResponse(request, "partials/charge_type_badge.html", {
