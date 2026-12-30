@@ -13091,7 +13091,9 @@ def assign_charging_place(charge_id, place_id):
         db.executemany('UPDATE charges SET charging_place_id=NULL, charging_place_name=NULL, '
                        'charging_place_rate=NULL, charging_place_source=NULL WHERE id=?',
                        [(gid,) for gid in group_ids])
-        return _update_charge_type(db, charge_id, row['location_type'])
+        # A charge with no type yet has no cost to work out again: the row as it is now.
+        return (_update_charge_type(db, charge_id, row['location_type'])
+                or dict(db.execute('SELECT * FROM charges WHERE id=?', (charge_id,)).fetchone()))
 
 
 # ── Events: what the car did, moment by moment ────────────────────────────────
