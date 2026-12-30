@@ -3548,6 +3548,14 @@ async def tyre_history_api(request: Request, days: str = "30"):
                                       _ctx(chart=chart, period=period, shown_days=shown_days))
 
 
+def _setting_number(key: str, default: float) -> float:
+    """A stored number, or its default where what is stored is not one: Settings opens and it can be set again."""
+    try:
+        return float(db_reader.get_setting(key, ""))
+    except (TypeError, ValueError):
+        return default
+
+
 @app.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request):
     vehicle, settings = db_reader.get_vehicle()
@@ -3580,10 +3588,12 @@ async def settings_page(request: Request):
                 "positions_retention_days": db_reader.get_setting("positions_retention_days", "0"),
                 "desktop_autostart": db_reader.get_setting("desktop_autostart", "0"),
                 "map_station_min_sessions": db_reader.get_setting("map_station_min_sessions", "1"),
-                "charge_reconstruct_min_pct": db_reader.get_setting("charge_reconstruct_min_pct", "2.0"),
-                "vampire_min_drop_pct": db_reader.get_setting("vampire_min_drop_pct", "0.2"),
-                "vampire_min_hours": db_reader.get_setting("vampire_min_hours", "1"),
-                "charge_dc_min_kw": db_reader.get_setting("charge_dc_min_kw", "11"),
+                "charge_detect_min_a": _setting_number("charge_detect_min_a", 2.0),
+                "charge_reconstruct_min_pct": _setting_number("charge_reconstruct_min_pct", 2.0),
+                "vampire_min_drop_pct": _setting_number("vampire_min_drop_pct", 0.2),
+                "vampire_min_hours": _setting_number("vampire_min_hours", 1.0),
+                "charge_dc_min_kw": _setting_number("charge_dc_min_kw", 11.0),
+                "soh_temp_min_c": _setting_number("soh_temp_min_c", 15.0),
                 "wallbox_auto_home": db_reader.get_setting("wallbox_auto_home", "0"),
                 "default_drive_mode": db_reader.get_setting("default_drive_mode", ""),
                 "default_one_pedal": db_reader.get_setting("default_one_pedal", ""),
@@ -6058,7 +6068,7 @@ def _missed_charges_preview_html(t, cands: list[dict]) -> str:
             f'<li class="flex items-center justify-between gap-2 py-1 border-b border-slate-800">'
             f'<span class="text-slate-300">{_html.escape(day)}</span>'
             f'<span class="text-slate-400">{c["start_soc"]:.0f}% → {c["end_soc"]:.0f}% '
-            f'· <span class="text-brand">{c["energy_kwh"]:.1f} kWh</span></span></li>')
+            f'· <span class="text-brand">{_dec(c["energy_kwh"])} kWh</span></span></li>')
     btn = (f'<button hx-post="api/diagnostics/missed-charges" hx-target="#missed-result" hx-swap="innerHTML" '
            f'hx-on::after-request="if(event.detail.successful)setTimeout(function(){{location.reload()}},800)" '
            f'class="mt-3 bg-brand text-white text-sm font-semibold rounded-lg px-4 py-2">'
