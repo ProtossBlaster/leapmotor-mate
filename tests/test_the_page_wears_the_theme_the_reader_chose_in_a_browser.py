@@ -15,7 +15,7 @@ pytest.importorskip("uvicorn", reason="the page has to be SERVED, not rendered i
 sync_api = pytest.importorskip("playwright.sync_api",
                                reason="needs playwright + `playwright install chromium`")
 
-from web_in_a_browser import CHARGE_SQL, chromium, seed_database, served
+from web_in_a_browser import CHARGE_SQL, TRIP_SQL, chromium, seed_database, served
 
 WEB = Path(__file__).resolve().parent.parent / "web"
 TEMPLATES = WEB / "templates"
@@ -62,17 +62,28 @@ def mate(tmp_path_factory):
         (on, ("wallbox_enabled",)), (on, ("abrp_enabled",)),
         ("INSERT INTO vehicles (id, vin, car_type) VALUES (2, ?, 'T03')", ("LVIN0000000000002",)),
         (CHARGE_SQL, (1, "2026-07-03T08:00:00+00:00", "2026-07-03T09:00:00+00:00")),
-        ("UPDATE charges SET location_type = 'HOME', cost = 2.5", ())])
+        ("UPDATE charges SET location_type = 'HOME', cost = 2.5", ()),
+        (TRIP_SQL, (1, "2026-07-02T08:00:00+00:00", "2026-07-02T08:30:00+00:00")),
+        *[("INSERT INTO trip_positions (trip_id, recorded_at, latitude, longitude) VALUES (1, ?, ?, ?)",
+           (f"2026-07-02T08:0{i}:00+00:00", 45.46 + i / 1000, 9.19 + i / 1000)) for i in range(5)]])
     with served(data, db) as url:
         yield url
 
 
 @pytest.fixture(scope="module")
-def browser():
+def _chromium():
     pw, b = chromium(sync_api)
     yield b
     b.close()
     pw.stop()
+
+
+@pytest.fixture
+def browser(_chromium):
+    """One browser for the file, and no page left open after the test that opened it: each one still open slows the next."""
+    yield _chromium
+    for context in _chromium.contexts:
+        context.close()
 
 
 def _page(browser, device="light", chosen=None, width=1280):
@@ -160,6 +171,21 @@ def test_a_destination_being_typed_stays_as_the_theme_changes(mate, browser, by)
     assert page.evaluate("window.samePage") is True and page.input_value("#nav-address") == "Via Roma 1"
 
 
+@pytest.mark.parametrize("by", ["the device", "another tab", "the reader, here"])
+def test_a_popup_on_the_map_stays_open_as_the_theme_changes(mate, browser, by):
+    """The Map draws the trips on a canvas, and that is not a chart: nothing to draw again."""
+    page = _page(browser, device="dark", chosen="auto" if by == "the device" else "dark")
+    page.goto(mate + "/map")
+    page.locator("#map canvas").wait_for(state="attached")
+    page.evaluate("""() => { window.samePage = true; map.openPopup('Open', map.getCenter());
+                             setInterval(() => { lmLastInteraction = 0; }, 20); }""")
+    _changed(mate, page, by)
+    page.wait_for_function(f"{SHOWN} === 'light'")
+    page.wait_for_timeout(1500)
+    assert page.evaluate("window.samePage") is True, "the page was loaded again"
+    assert page.locator("#map .leaflet-popup-content").inner_text() == "Open"
+
+
 def test_a_theme_that_came_back_needs_no_reload(mate, browser):
     page = _page(browser, device="dark", chosen="auto")
     _charges(mate, page)
@@ -186,7 +212,7 @@ def test_a_browser_without_color_mix_shows_the_buttons(mate, browser, theme, pat
     page.goto(mate + path)
     page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
     page.wait_for_timeout(400)
-    clear = page.evaluate("""[...document.querySelectorAll('.bg-brand')].filter(e => /, 0\)$|^transparent$/.test(getComputedStyle(e).backgroundColor))
+    clear = page.evaluate(r"""[...document.querySelectorAll('.bg-brand')].filter(e => /, 0\)$|^transparent$/.test(getComputedStyle(e).backgroundColor))
         .map(e => e.textContent.trim())""")
     assert clear == []
     assert page.evaluate(UNREADABLE) == []

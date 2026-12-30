@@ -94,7 +94,7 @@
       // The charts are drawn with the colours of the moment, so a page that has some is drawn again in the new ones: by a
       // reload, once it takes nothing from the reader (base.html's lmMayReload, and no search typed). Until then such a page
       // keeps the theme its charts were drawn in, unless the reader picked the other one on this very page: that shows at once.
-      // A map is the same in both themes and needs no reload.
+      // A map is the same in both themes and needs no reload; the trips on it are drawn on a canvas too, which is no chart.
       var drawn = shown(), waiting = null;
       function redraw() {
         if (shown() !== drawn && !(window.lmMayReload && lmMayReload() && !lmUnsentEdits(true))) return;
@@ -103,7 +103,8 @@
         if (shown() === drawn) paint(); else lmReload();      // back to the first theme before the reload: nothing to redraw
       }
       function repaint(picked) {
-        var charts = document.querySelector('.apexcharts-canvas, canvas');
+        var charts = Array.from(document.querySelectorAll('.apexcharts-canvas, canvas'))
+          .some(function (c) { return !c.closest('.leaflet-container'); });
         if (picked || !charts) paint();
         if (!charts) { drawn = shown(); return; }
         if (picked && shown() !== drawn && !lmUnfinished() && !lmUnsentEdits(true)) return lmReload();
