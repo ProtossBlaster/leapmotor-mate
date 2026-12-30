@@ -18,7 +18,7 @@ pytest.importorskip("uvicorn", reason="the page has to be SERVED, not rendered i
 sync_api = pytest.importorskip("playwright.sync_api", reason="needs playwright + `playwright install chromium`")
 
 from test_the_live_charge_chart_in_a_browser import _CANVASES, _COUNT, _alive
-from web_in_a_browser import chromium, seed_database, served, wired
+from web_in_a_browser import COUNT_CALENDAR_SWAPS, calendar_drawn, chromium, seed_database, served, wired
 
 VIN = "LVIN0000000000001"
 STARTED = datetime(2026, 10, 2, 6, 13, tzinfo=timezone.utc)
@@ -154,8 +154,10 @@ def test_the_reload_comes_back_where_the_reader_was(mate):
     try:
         page = browser.new_page(viewport={"width": 1280, "height": 500})
         page.clock.install()
+        page.add_init_script(COUNT_CALENDAR_SWAPS)
         assert page.goto(f"{url}/trips?month={STARTED:%Y-%m}").status == 200
         page.wait_for_function(_DRAWN)
+        calendar_drawn(page)
         page.locator(f'.cal-day[hx-get$="&day={STARTED.day}"]').click()
         page.wait_for_selector("#trips-day-drawer")
         page.evaluate("window.__before_the_end = true")
@@ -182,8 +184,10 @@ def test_a_choice_in_progress_keeps_the_page_until_it_is_over(mate):
     try:
         page = browser.new_page()
         page.clock.install()
+        page.add_init_script(COUNT_CALENDAR_SWAPS)
         assert page.goto(f"{url}/trips?month={STARTED:%Y-%m}").status == 200
         page.wait_for_function(_DRAWN)
+        calendar_drawn(page)
         wired(page.locator(f'.cal-day[hx-get$="&day={STARTED.day}"]')).click()
         wired(page.locator('#trips-day-drawer [hx-get*="&merge=1"]')).click()
         page.wait_for_selector("[data-holds-selection]")
