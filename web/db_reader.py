@@ -10402,13 +10402,16 @@ def latest_home_charge_cost():
     """Cost of the most recent home charge (= the wallbox) — from Mate's own charge
     records, so the Wallbox page reuses it instead of a separate HA cost sensor."""
     db = _get()
+    # Of a joined charge any piece may be the priced one.
+    priced = ("merged_into_id IS NULL AND (cost IS NOT NULL OR id IN (SELECT merged_into_id FROM charges "
+              "WHERE merged_into_id IS NOT NULL AND cost IS NOT NULL))"
+              if _charges_have_merge(db) else "cost IS NOT NULL")
     row = db.execute(
-        "SELECT cost FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
-        "AND location_type = 'HOME' AND cost IS NOT NULL "
-        "ORDER BY started_at DESC LIMIT 1",
+        "SELECT id FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
+        f"AND location_type = 'HOME' AND {priced} ORDER BY started_at DESC LIMIT 1",
         (_current_vehicle_id(),)
     ).fetchone()
-    return row["cost"] if row else None
+    return whole_charge(get_charge(row["id"]))["cost"] if row else None
 
 
 def get_stats_grouped() -> list[dict]:
