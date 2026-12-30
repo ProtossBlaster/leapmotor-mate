@@ -4,6 +4,7 @@ Whatever comes in, the answer is an answer and not a crash, and none of it comes
 script, and so can the message of a cloud, a broker or a Home Assistant that refuses what the form asked for.
 """
 import re
+import sqlite3
 
 import pytest
 
@@ -78,3 +79,41 @@ def test_no_address_crashes_a_route_or_comes_back_as_markup(app, value):
 def test_an_edit_of_a_charge_that_is_gone_finds_none(app, edit, sent):
     """Deleted in another tab. The sweep above sends no value that an edit accepts."""
     assert app[0].post(f"/api/charges/999999/{edit}", data=sent).status_code == 404
+
+
+def _orphans(path):
+    """Rows that name a trip, a charge or a car that is not there."""
+    con = sqlite3.connect(path)
+    tables = {t: [c[1] for c in con.execute(f"PRAGMA table_info({t})")]
+              for t, in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    found = set()
+    for table, columns in tables.items():
+        for column in columns:
+            target = table if column == "merged_into_id" else {"trip_id": "trips", "charge_id": "charges",
+                                                               "vehicle_id": "vehicles", "place_id": "charging_places",
+                                                               "charging_place_id": "charging_places"}.get(column)
+            if target in tables and con.execute(f"SELECT 1 FROM {table} WHERE {column} IS NOT NULL AND {column} NOT IN "
+                                                f"(SELECT id FROM {target}) LIMIT 1").fetchone():
+                found.add(f"{table}.{column} names rows of {target} that are gone")
+    return found
+
+
+def test_a_deletion_leaves_nothing_that_points_at_what_is_gone(app):
+    """SQLite gives the number of a deleted row to the next one, which then has the old one's belongings."""
+    client, path = app
+    import trip_weather
+    con = sqlite3.connect(path)
+    trip_weather._ensure_table(con)
+    con.execute("INSERT INTO trip_weather (trip_id) SELECT id FROM trips WHERE 1 ON CONFLICT DO NOTHING")
+    for table in ("trips", "charges"):
+        first, second = [r[0] for r in con.execute(f"SELECT id FROM {table} WHERE ended_at IS NOT NULL ORDER BY id DESC LIMIT 2")]
+        con.execute(f"UPDATE {table} SET merged_into_id = ? WHERE id = ?", (second, first))
+    con.commit()
+    merged = {t: con.execute(f"SELECT merged_into_id FROM {t} WHERE merged_into_id IS NOT NULL").fetchone()[0]
+              for t in ("trips", "charges")}
+    con.close()
+    assert not _orphans(path)
+    assert client.delete(f"/api/charges/{merged['charges']}").status_code == 200
+    assert client.delete(f"/trips/{merged['trips']}").status_code == 200
+    assert client.delete("/trips/3").status_code == 200
+    assert not _orphans(path), "delete these with the row they belong to:\n" + "\n".join(sorted(_orphans(path)))
