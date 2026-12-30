@@ -21,12 +21,6 @@
 {# Set false (before this include) by the one caller where it doesn't hold — search results,
    which don't sit inside #charges-calendar-month. See the merge/unmerge buttons below. #}
 {% set calendar_context = calendar_context if calendar_context is defined else true %}
-{# Which figure leads, and whether the efficiency under it is worth showing, is decided in
-   db_reader.charge_energy_view — the same rule the Overview's Last-charge tile reads. A merged
-   charge whose pieces bill on different figures leads with what it bills, under the word the
-   totals use for that sum ('delivered'), so the €/kWh beside it divides by the number above it. #}
-{% set e = charge_energy(c) %}
-{% set show_wb = e.headline == 'wallbox' %}
 {% set is_dc = charge_is_dc(c) %}
 
 <details data-charge-id="{{ c.id }}" id="charge-card-{{ c.id }}" class="charge-card">
@@ -101,25 +95,13 @@
   </div>
 
   <div class="charge-kwh text-right flex-shrink-0" style="min-width:84px">
-    <div class="text-white text-sm font-bold whitespace-nowrap">+{{ e.headline_kwh|dec(1) }} kWh</div>
+    {% with charge=c %}{% include "partials/charge_kwh.html" %}{% endwith %}
     {% with charge=c %}{% include "partials/charge_cost_cell.html" %}{% endwith %}
   </div>
 </summary>
 
 <div class="charge-body">
-  {# The energy: the figure the row leads with and, where that is not the battery's, the battery's under
-     it with the efficiency. The typed-kWh editors keep their own lines under them, since the routes
-     redraw them by id. #}
-  <div class="text-xs text-slate-400">
-    <span><b style="color:#fbbf24">+{{ e.headline_kwh|dec(1) }} kWh</b>
-    {% if show_wb %}<span style="font-size:10px;color:#60a5fa" title="{{ t('wallbox_billed_help') }}">🔌 {{ t('wallbox_billed') }}</span>{% elif e.headline == 'delivered' %}<span style="font-size:10px;color:#60a5fa" title="{{ t('cal_kwh_delivered_help') }}">🔌 {{ t('cal_kwh_delivered') }}</span>{% else %}<span style="font-size:10px;color:#94a3b8" title="{{ t('energy_in_battery_help') }}">🔋 {{ t('energy_in_battery') }} (DC)</span>{% endif %}</span>
-    {% if e.headline != 'battery' %}
-    {# Efficiency >100% is physically impossible: e.wallbox_eff comes from
-       db_reader.charge_efficiency (#295), which returns nothing rather than a number no page
-       may claim. #}
-    <div style="font-size:10px;color:#94a3b8" title="{{ t('wallbox_billed_help') if show_wb else t('energy_in_battery_help') }}">🔋 {{ e.battery_kwh|dec(1) }} kWh {{ t('energy_in_battery') }} (DC){% if e.wallbox_eff is not none %} · {{ t('efficiency') }} {{ e.wallbox_eff|dec(0) }}%{% endif %}</div>
-    {% endif %}
-  </div>
+  {% with charge=c %}{% include "partials/charge_energy_lines.html" %}{% endwith %}
 
   {# #222 the charger's own kWh / #272 the solar kWh: which one is offered depends on the type, so they
      live in a slot the type and place routes redraw (D#505). #}
