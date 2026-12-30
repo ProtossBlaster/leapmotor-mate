@@ -68,12 +68,10 @@ def _status_obj(status: dict):
         ),
         windows=NS(
             # The compositor draws the closed-window glass when percent == 0. Drop it when the open door
-            # would overlap it, otherwise the glass floats over the swung-out door. The open front-left
-            # (driver) door overlaps BOTH left windows, so it suppresses both glasses; the rear-left door
-            # suppresses only its own (graphic fix).
+            # took it along, otherwise the glass floats where the door was. Each left door suppresses its own;
+            # the open front door is drawn over the rear glass, so that one stays.
             left_front_window_percent=30 if (s.get("window_fl_open") or s.get("door_driver_open")) else 0,
-            left_rear_window_percent=30 if (s.get("window_rl_open") or s.get("door_rear_left_open")
-                                            or s.get("door_driver_open")) else 0,
+            left_rear_window_percent=30 if (s.get("window_rl_open") or s.get("door_rear_left_open")) else 0,
         ),
         is_plugged=plugged,
         is_charging=charging,

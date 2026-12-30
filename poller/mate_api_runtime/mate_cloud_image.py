@@ -21,17 +21,19 @@ def build_layer_list(status):
     ):
         layers.append('carpic_' + name + ('_open' if getattr(doors, field, 0) == 1 else '_close'))
     layers.append('carpic_body')
-    for name, field in (
-        ('leftfront', 'lbcm_driver_door_status'),
-        ('leftbehind', 'lbcm_left_rear_door_status'),
-    ):
-        layers.append('carpic_' + name + ('_open' if getattr(doors, field, 0) == 1 else '_close'))
+    front_left_open = getattr(doors, 'lbcm_driver_door_status', 0) == 1
+    if not front_left_open:
+        layers.append('carpic_leftfront_close')
+    layers.append('carpic_leftbehind' + ('_open' if getattr(doors, 'lbcm_left_rear_door_status', 0) == 1 else '_close'))
     layers.append('carpic_charge_open' if status.is_plugged else 'carpic_charge_close')
     layers.append('carpic_hood_close')
     for name, field in (('leftfront', 'left_front_window_percent'),
                         ('leftbehind', 'left_rear_window_percent')):
         if getattr(status.windows, field, 0) == 0:
             layers.append('carpic_' + name + '_window_close')
+    # An open front left door swings out in front of the rear one, so it covers that door and its glass.
+    if front_left_open:
+        layers.append('carpic_leftfront_open')
     if status.is_plugged:
         layers.append('carpic_charge1')
     return layers
