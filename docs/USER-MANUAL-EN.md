@@ -1428,9 +1428,12 @@ will appear as you drive and charge.
 
 The interface is made up of:
 
-- **Side menu (sidebar)** — the list of pages (see below). On a small screen it opens with the ☰
-  icon.
-- **Header** — the page title, any **update available** notice (↑ vX.Y.Z) and the **🔄 Refresh now**
+- **Side menu (sidebar)** — the list of pages (see below): first the ones opened most, then the rest in three
+  groups, *Activity*, *Analysis* and *Car*. On a small screen it opens with the ☰ icon.
+- **Theme and width of the menu 🆕** — the three buttons at the bottom of the menu choose the theme: *Light*,
+  *Dark* (as Mate starts) or *As the device*, which follows the phone or the computer. The button beside them, on
+  a wide screen, collapses the menu to its icons. Both choices are kept in that browser.
+- **Header** — the page title, any **update available** notice (↑ vX.Y.Z) and the **Refresh now**
   button.
 - **Refresh now button** — forces an immediate read of the car's status without waiting for the
   automatic cycle. Handy after sending a command.
@@ -1441,7 +1444,7 @@ The interface is made up of:
   The button opens the wizard, where the pack and the PIN are chosen.
 
 
-At the bottom of the menu you'll find **⚙️ Settings**, and **🚪 Log out** *only if you have set an
+At the bottom of the menu you'll find **Settings**, and **Log out** *only if you have set an
 access password* — that one ends the password session, nothing else. It is not there otherwise, and
 there is nothing to end.
 
@@ -1693,24 +1696,6 @@ duration, consumption (kWh/100 km), energy recovered** in braking and the estima
   had to be added up by hand. Above the results you now get that period's own **trips, km and cost**
   — the same figures, from the same source, as the calendar's month strip.
 
-### Map
-**(menu: Map)** — Everywhere you have driven, on one map. The car's current position is there (if the
-latest data from the cloud has no valid GPS fix, Mate **keeps the last valid position** rather than
-making the map disappear), and with it:
-
-- **Every trip's route**, drawn as a connected line rather than loose dots, never joined across two
-  different trips.
-- **A dashed magenta bridge where the signal was lost.** A tunnel, a dead zone, a hiccup at the
-  cloud — when the gap between two recorded points is much larger than that trip's own sampling
-  rhythm, Mate draws the join **dashed** instead of solid. A solid line means *the car really drove
-  this*; a dashed one means *we lost it here* and the straight line between the ends is not a road.
-- **Frequent places**, as bubbles sized by how often you stop there, and **charging stations** you
-  have used.
-- **"Trips shown"**, a box on the legend row. A long history leaves the map a solid mass of
-  overlapping lines, so you can cap it to the N most recently driven trips; **0 means all of them**,
-  which is how it starts. Capping also makes each drawn route hug the real road more closely,
-  because the drawing budget is spread over fewer trips.
-
 ### Charges
 **(menu: Charges)** — The list of charges. For each one: **energy added (kWh)**, **peak power**,
 **type** and **cost**, with the **effective €/kWh** clearly visible.
@@ -1832,53 +1817,6 @@ The type is classified with a label:
   with the cards at the top of the page, live, the wallbox's line beside the car's when the charge is at
   home: it says when the charge began and from which level, and grows with every poll.
 
-### Charge Prices
-**(menu: Charge Prices)** — Here you set **how much you pay for energy**, so Mate can calculate the
-costs. You can define a price **for each type** of charge (Home, AC, Fast, HPC) and choose between:
-
-- **Fixed rate** (a single €/kWh);
-- **Time-of-use bands (TOU)** — different prices for the day of the week and the time band (e.g.
-  F1/F2/F3, cheaper at night).
-- **Dynamic (Home Assistant sensor) 🆕** — Mate reads the price from an entity that **changes over
-  time** (Nordpool, Tibber, your utility's own integration) and weighs it across the session's own
-  power curve, so a charge that ran across a price change is billed at what each part of it really
-  cost. The **fallback price** is used when the sensor has nothing to say for a charge: Home Assistant
-  keeps ten days of history by default. While there is none, the page shows the field and says that
-  such a charge would stay without a cost; once it is saved, the field hides again.
-- **Custom kWh (Home Assistant) 🆕** — for when the price is fixed but **how much of the charge you
-  paid for** is not. With solar on the roof only part of a session comes off the grid, and nothing
-  in the car or in the cloud knows the split — a Home Assistant helper does. Pick the entity that
-  holds the kWh this charge should be billed for; when the charge ends Mate reads it and multiplies
-  it by your fixed price. **The energy Mate reports for the charge does not change** — that stays
-  what reached the battery; only the money is worked out from your figure. If the entity is missing
-  or says nothing, the charge falls back to the fixed price over the measured kWh.
-
-- **Solar kWh (manual) 🆕** — the same case as above, without Home Assistant. Choose it if you have
-  solar and would rather type, charge by charge, how many kWh came off your own roof: Mate subtracts
-  them from what the wallbox measured and bills you only the rest. A **☀️ Solar** field appears on
-  the charge's opened row, under the energy, and the line beside it spells the sum out — "20.0 delivered −
-  8.0 solar = 12.0 paid" — so a number typed the wrong way round shows itself at once. A figure
-  larger than the wallbox measured is refused. It is offered only on home charges the wallbox
-  actually measured: without that reading there is nothing to subtract from, and a line says so.
-  **The energy Mate reports does not change** — it stays the measured one; your figure only makes
-  the cost.
-
-> The last three are for **Home** charges only: a public session is billed by its operator, and a
-> helper of yours has no business pricing it.
-
-The **Home** price is the one that feeds the cost of home charges and, in turn, the cost of trips
-(calculated on the "average" price of the energy in the battery at the time of the trip).
-
-> Price changes apply **only to future charges**: costs already calculated do not change. With
-> time-of-use bands you can also choose *how* to split a session across the bands — *Accurate split*
-> (on the real power curve) or *By start time* (the whole session at the band it started in).
-
-> **No ceiling on the price 🆕** — the fields used to refuse anything above `9.99`, which only ever
-> suited euro- or dollar-scale tariffs. Iceland, Japan, Korea and Hungary price electricity in tens
-> or hundreds of currency units per kWh: type the figure exactly as it is. The **Icelandic króna**
-> is in the currency list, and every amount now shows **at least two decimals**, so nothing is
-> rounded on screen.
-
 ### Statistics
 **Tabs and Charts 🆕** (5.8.0) — Statistics is split into tabs: *Totals* (the figures below), *Consumption* (the car's six-week figures, the chart against outside temperature, the cloud trend), *Energy* (the car's totals from the cloud; not in the demo), *Months* and *Charts*. *Charts* draws any of the car's readings over a period you pick (*24 hours* to *90 days*, ◀ ▶ to move, − + to change the length, or from–to; 90 days at most). Each quantity has its band; above, a strip says what the car was doing (parked, asleep, driving, charging, no readings…); below, strips of the events you choose. Only fresh readings are drawn, each column keeps its lowest and highest, nothing is averaged; readings more than 30 minutes apart leave a gap, crossed by a faint dashed line for slow quantities. *Fold stops* shrinks the long stops to a dashed rule: the time axis is then no longer even. A ready-made view changes what is drawn and keeps the period you picked; the view drawn is marked. Under the chart: the time in each state and how much of the period fresh readings cover.
 
@@ -1944,6 +1882,55 @@ numbers, so you can see at a glance whether the figure covers most of the window
 rather than counted as zero, and the tile says how many trips it speaks for. On a car where every
 trip carries its own consumption — which is nearly always — none of this shows at all.
 
+### Commands
+**(menu: Commands)** — The **remote commands**. From here you can:
+
+- **lock/unlock**, open the **trunk**, **find the car** (horn/lights);
+- open or close the **sunshade** of the roof: the tile says how far it is open, and when it was
+  stopped part-way it offers both **Open** (all the way) and **Close**, the only two the car acts on;
+- manage the **climate**: cooling, heating, defrost, ventilation, **switch off**;
+- activate **seat heating**, **steering wheel** and **mirror heating** (where supported);
+- manage the **charge limit**.
+
+The **climate card** now has a **temperature slider, a fan slider and a recirculation toggle** (fresh
+air / recirculate). Each climate tile — **A/C AUTO · Cool · Heat · Vent · Defrost** — lights from the
+car's **real mode**, with exactly one lit at a time (just like the official app). In the three
+**manual** modes (**Cool / Heat / Vent**) you can set target temperature and fan speed: the car stays
+in that mode and remembers the value. In **AUTO** the car manages fan and recirculation itself, so
+those two controls show the current value but are **read-only** — the temperature stays adjustable.
+**Rapid Ventilation** now reliably engages true ventilation (air only, no heat/cool) from any state.
+
+When you send a command, Mate updates the interface immediately in an "optimistic" way and then
+confirms on the next read. If the cloud accepts but the car doesn't confirm within a few seconds, you
+see an **amber** notice ("sent, it may have worked") — it's not an error: the command often goes
+through anyway (it depends on the car's coverage/standby).
+
+### Vehicle
+**(menu: Vehicle)** — The **full status** card for the car: all the sensors available on your model
+(charge, range, inside temperature, gear, doors, windows, tyres, locks, charge status…), now also the
+**climate detail**: **fan level** (1–7, or more on a car that has more, such as 1–9), **air recirculation** (fresh / recirculate) and the **active
+climate mode** (AUTO / Cool / Heat / Vent). Mate shows **only what your car actually reports** (some
+models don't expose certain data). The sunshade tile says how far it is open — "40%" over "Open" —
+as the window tiles do.
+
+### Map
+**(menu: Map)** — Everywhere you have driven, on one map. The car's current position is there (if the
+latest data from the cloud has no valid GPS fix, Mate **keeps the last valid position** rather than
+making the map disappear), and with it:
+
+- **Every trip's route**, drawn as a connected line rather than loose dots, never joined across two
+  different trips.
+- **A dashed magenta bridge where the signal was lost.** A tunnel, a dead zone, a hiccup at the
+  cloud — when the gap between two recorded points is much larger than that trip's own sampling
+  rhythm, Mate draws the join **dashed** instead of solid. A solid line means *the car really drove
+  this*; a dashed one means *we lost it here* and the straight line between the ends is not a road.
+- **Frequent places**, as bubbles sized by how often you stop there, and **charging stations** you
+  have used.
+- **"Trips shown"**, a box on the legend row. A long history leaves the map a solid mass of
+  overlapping lines, so you can cap it to the N most recently driven trips; **0 means all of them**,
+  which is how it starts. Capping also makes each drawn route hug the real road more closely,
+  because the drawing budget is spread over fewer trips.
+
 ### Events
 **(menu: Events)** — What the car did, moment by moment: unlocked and locked again, a door or the
 tailgate opened and closed, the cable in and out, the climate on and off, READY on and off, where the sunshade stopped, every trip
@@ -1993,23 +1980,19 @@ in parts of a thousand rows, the next one loaded as the end of the list comes in
   the first start reads the whole history back, a slice per poll, and until it is done the page says how
   far it got. Events are kept as long as the positions are (*Settings → Database*).
 
-### Reports
-**(menu: Reports)** — A summary **month by month**: how much you drove, how much energy you
-used and charged, how much you spent. Handy for keeping an eye on the trend. It also carries the
-**official consumption** cards (Today / This week / This month) from the cloud.
+### Wallbox
+**(menu: Wallbox)** — If you've connected a wallbox (see
+[Integrations](#8-the-integrations-in-detail)), here you see its **live** data (power, energy), the
+**summary** and the list of **sessions**, and possibly the **controls** (e.g. max current) if your
+wallbox exposes them through Home Assistant.
 
-It always opens on the **month you are in**, even on the 1st with nothing driven yet — an empty
-month says so rather than quietly showing you the previous one, and a month with nothing in it
-shows no comparison against the one before (every figure would read −100 %, which describes the
-calendar and not your driving).
+When your car is **not plugged in**, the card says so by name — *"C10 not connected"* — because a
+wallbox can be charging somebody else's car and those live figures would not be yours. The cost tile
+reads **Last home charge**: a charge is priced only once it ends, so that figure is never the session
+in progress.
 
-**Where the consumption figure comes from, and when Mate overrules it.** *Average consumption* and
-*Total consumption* normally come from the car's own official total for the month. That total is only as
-complete as your car's connection was: if the car couldn't reach the cloud during a drive, that
-whole drive is missing from it. When the total comes back far below what Mate's own trips add up to
-for the same month, Mate shows **its own figure instead** — the same one the Trips page shows — and
-says so under the tile. The Guida / A·C / Altro split stays the car's own, with a line saying it
-covers only the part that reached the cloud.
+> In Mate "home" means **wallbox or domestic socket**, so a charge can carry that badge without your
+> wallbox being involved at all.
 
 ### Battery health
 **(menu: Battery health)** — An **estimate of the state of health (SoH)** of the battery: how much
@@ -2054,57 +2037,70 @@ day, how many days ago and where, named as on *Charges*. A charge that stopped a
 An LFP battery is charged to 100% now and then so its cells balance and the charge level is measured
 right; how often is your call, and the page sets no threshold (D#490, @Tommy73LMB05).
 
-### Maintenance
-**(menu: Maintenance)** — The **maintenance due dates** for your car, based on the **official schedule
-for your model** (T03, B05, B10, C10). For each service item (e.g. service, brake fluid, cabin
-filter, tyres…) you see two progress bars: one for the **kilometres** and one for the **time**,
-because whatever comes first is what's due.
+### Reports
+**(menu: Reports)** — A summary **month by month**: how much you drove, how much energy you
+used and charged, how much you spent. Handy for keeping an eye on the trend. It also carries the
+**official consumption** cards (Today / This week / This month) from the cloud.
 
-- You can **log a service** ("done today at X km") directly from the page: the next due date is
-  recalculated.
-- For a **new car** that has no history yet, you can set a **reference date/mileage** so the due dates
-  start from delivery ("first service in…") instead of showing up as "never done".
-- The **registration / delivery date is now editable**: click the **✏️** next to the saved date to
-  correct a mistake (the new value overwrites the old one).
-- The distances respect the chosen unit (km or miles).
-- **Log book** (D#493, @DanielBrol): **+ Add** records an entry with its type (winter tyres fitted,
-  summer tyres fitted, modification, breakdown, damage, other), date, odometer, cost and note. A blank
-  odometer is the one Mate read that day, or the last day before it with a reading. 🗑 deletes an entry.
-  A service of the schedule takes a cost too. Costs stay on this page: they are not added to the charging costs.
-- **Service visit** (D#509, @VladimirB78): **+ Log a service** records several items of the schedule done
-  at one service: tick them, then give the date, odometer, total cost and note once. A blank odometer is
-  the one Mate read that day. The visit is one 🧰 entry of the log book with its items listed and the
-  total cost; each item counts as done that day, so its next due moves on. 🗑 on the visit deletes it and
-  its items, after a confirmation.
-- **Summer and winter tyres**: the 🛞 card appears with the first tyre entry of the log book. It shows
-  the set on the car, this season's kilometres and each set's total. Each set counts from the day its
-  entry says it went on; before the first entry no set is known and nothing is counted. Days without a
-  reading are not estimated: the distance across them goes to the day the next reading arrives.
-  *Kilometres each set did before Mate* adds what each set had done before Mate's first reading. If you
-  used the two fixed days of 5.0.0, Mate turned them into entries once, with the same totals.
+It always opens on the **month you are in**, even on the 1st with nothing driven yet — an empty
+month says so rather than quietly showing you the previous one, and a month with nothing in it
+shows no comparison against the one before (every figure would read −100 %, which describes the
+calendar and not your driving).
 
-### Commands
-**(menu: Commands)** — The **remote commands**. From here you can:
+**Where the consumption figure comes from, and when Mate overrules it.** *Average consumption* and
+*Total consumption* normally come from the car's own official total for the month. That total is only as
+complete as your car's connection was: if the car couldn't reach the cloud during a drive, that
+whole drive is missing from it. When the total comes back far below what Mate's own trips add up to
+for the same month, Mate shows **its own figure instead** — the same one the Trips page shows — and
+says so under the tile. The Guida / A·C / Altro split stays the car's own, with a line saying it
+covers only the part that reached the cloud.
 
-- **lock/unlock**, open the **trunk**, **find the car** (horn/lights);
-- open or close the **sunshade** of the roof: the tile says how far it is open, and when it was
-  stopped part-way it offers both **Open** (all the way) and **Close**, the only two the car acts on;
-- manage the **climate**: cooling, heating, defrost, ventilation, **switch off**;
-- activate **seat heating**, **steering wheel** and **mirror heating** (where supported);
-- manage the **charge limit**.
+### Charge Prices
+**(menu: Charge Prices)** — Here you set **how much you pay for energy**, so Mate can calculate the
+costs. You can define a price **for each type** of charge (Home, AC, Fast, HPC) and choose between:
 
-The **climate card** now has a **temperature slider, a fan slider and a recirculation toggle** (fresh
-air / recirculate). Each climate tile — **A/C AUTO · Cool · Heat · Vent · Defrost** — lights from the
-car's **real mode**, with exactly one lit at a time (just like the official app). In the three
-**manual** modes (**Cool / Heat / Vent**) you can set target temperature and fan speed: the car stays
-in that mode and remembers the value. In **AUTO** the car manages fan and recirculation itself, so
-those two controls show the current value but are **read-only** — the temperature stays adjustable.
-**Rapid Ventilation** now reliably engages true ventilation (air only, no heat/cool) from any state.
+- **Fixed rate** (a single €/kWh);
+- **Time-of-use bands (TOU)** — different prices for the day of the week and the time band (e.g.
+  F1/F2/F3, cheaper at night).
+- **Dynamic (Home Assistant sensor) 🆕** — Mate reads the price from an entity that **changes over
+  time** (Nordpool, Tibber, your utility's own integration) and weighs it across the session's own
+  power curve, so a charge that ran across a price change is billed at what each part of it really
+  cost. The **fallback price** is used when the sensor has nothing to say for a charge: Home Assistant
+  keeps ten days of history by default. While there is none, the page shows the field and says that
+  such a charge would stay without a cost; once it is saved, the field hides again.
+- **Custom kWh (Home Assistant) 🆕** — for when the price is fixed but **how much of the charge you
+  paid for** is not. With solar on the roof only part of a session comes off the grid, and nothing
+  in the car or in the cloud knows the split — a Home Assistant helper does. Pick the entity that
+  holds the kWh this charge should be billed for; when the charge ends Mate reads it and multiplies
+  it by your fixed price. **The energy Mate reports for the charge does not change** — that stays
+  what reached the battery; only the money is worked out from your figure. If the entity is missing
+  or says nothing, the charge falls back to the fixed price over the measured kWh.
 
-When you send a command, Mate updates the interface immediately in an "optimistic" way and then
-confirms on the next read. If the cloud accepts but the car doesn't confirm within a few seconds, you
-see an **amber** notice ("sent, it may have worked") — it's not an error: the command often goes
-through anyway (it depends on the car's coverage/standby).
+- **Solar kWh (manual) 🆕** — the same case as above, without Home Assistant. Choose it if you have
+  solar and would rather type, charge by charge, how many kWh came off your own roof: Mate subtracts
+  them from what the wallbox measured and bills you only the rest. A **☀️ Solar** field appears on
+  the charge's opened row, under the energy, and the line beside it spells the sum out — "20.0 delivered −
+  8.0 solar = 12.0 paid" — so a number typed the wrong way round shows itself at once. A figure
+  larger than the wallbox measured is refused. It is offered only on home charges the wallbox
+  actually measured: without that reading there is nothing to subtract from, and a line says so.
+  **The energy Mate reports does not change** — it stays the measured one; your figure only makes
+  the cost.
+
+> The last three are for **Home** charges only: a public session is billed by its operator, and a
+> helper of yours has no business pricing it.
+
+The **Home** price is the one that feeds the cost of home charges and, in turn, the cost of trips
+(calculated on the "average" price of the energy in the battery at the time of the trip).
+
+> Price changes apply **only to future charges**: costs already calculated do not change. With
+> time-of-use bands you can also choose *how* to split a session across the bands — *Accurate split*
+> (on the real power curve) or *By start time* (the whole session at the band it started in).
+
+> **No ceiling on the price 🆕** — the fields used to refuse anything above `9.99`, which only ever
+> suited euro- or dollar-scale tariffs. Iceland, Japan, Korea and Hungary price electricity in tens
+> or hundreds of currency units per kWh: type the figure exactly as it is. The **Icelandic króna**
+> is in the currency list, and every amount now shows **at least two decimals**, so nothing is
+> rounded on screen.
 
 ### Scheduling
 **(menu: Scheduling)** — The car's **schedules**:
@@ -2158,28 +2154,34 @@ stations**. The page has three parts:
   > does, however, need a known **GPS position**.
 - **Car's current position** — the car's address and a map with its 🚗 pin.
 
-### Vehicle
-**(menu: Vehicle)** — The **full status** card for the car: all the sensors available on your model
-(charge, range, inside temperature, gear, doors, windows, tyres, locks, charge status…), now also the
-**climate detail**: **fan level** (1–7, or more on a car that has more, such as 1–9), **air recirculation** (fresh / recirculate) and the **active
-climate mode** (AUTO / Cool / Heat / Vent). Mate shows **only what your car actually reports** (some
-models don't expose certain data). The sunshade tile says how far it is open — "40%" over "Open" —
-as the window tiles do.
+### Maintenance
+**(menu: Maintenance)** — The **maintenance due dates** for your car, based on the **official schedule
+for your model** (T03, B05, B10, C10). For each service item (e.g. service, brake fluid, cabin
+filter, tyres…) you see two progress bars: one for the **kilometres** and one for the **time**,
+because whatever comes first is what's due.
 
-### Wallbox
-**(menu: Wallbox)** — If you've connected a wallbox (see
-[Integrations](#8-the-integrations-in-detail)), here you see its **live** data (power, energy), the
-**summary** and the list of **sessions**, and possibly the **controls** (e.g. max current) if your
-wallbox exposes them through Home Assistant.
-
-When your car is **not plugged in**, the card says so by name — *"C10 not connected"* — because a
-wallbox can be charging somebody else's car and those live figures would not be yours. The cost tile
-reads **Last home charge**: a charge is priced only once it ends, so that figure is never the session
-in progress.
-
-> In Mate "home" means **wallbox or domestic socket**, so a charge can carry that badge without your
-> wallbox being involved at all.
-
+- You can **log a service** ("done today at X km") directly from the page: the next due date is
+  recalculated.
+- For a **new car** that has no history yet, you can set a **reference date/mileage** so the due dates
+  start from delivery ("first service in…") instead of showing up as "never done".
+- The **registration / delivery date is now editable**: click the **✏️** next to the saved date to
+  correct a mistake (the new value overwrites the old one).
+- The distances respect the chosen unit (km or miles).
+- **Log book** (D#493, @DanielBrol): **+ Add** records an entry with its type (winter tyres fitted,
+  summer tyres fitted, modification, breakdown, damage, other), date, odometer, cost and note. A blank
+  odometer is the one Mate read that day, or the last day before it with a reading. 🗑 deletes an entry.
+  A service of the schedule takes a cost too. Costs stay on this page: they are not added to the charging costs.
+- **Service visit** (D#509, @VladimirB78): **+ Log a service** records several items of the schedule done
+  at one service: tick them, then give the date, odometer, total cost and note once. A blank odometer is
+  the one Mate read that day. The visit is one 🧰 entry of the log book with its items listed and the
+  total cost; each item counts as done that day, so its next due moves on. 🗑 on the visit deletes it and
+  its items, after a confirmation.
+- **Summer and winter tyres**: the 🛞 card appears with the first tyre entry of the log book. It shows
+  the set on the car, this season's kilometres and each set's total. Each set counts from the day its
+  entry says it went on; before the first entry no set is known and nothing is counted. Days without a
+  reading are not estimated: the distance across them goes to the day the next reading arrives.
+  *Kilometres each set did before Mate* adds what each set had done before Mate's first reading. If you
+  used the two fixed days of 5.0.0, Mate turned them into entries once, with the same totals.
 
 ---
 

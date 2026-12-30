@@ -1525,10 +1525,13 @@ Ladevorgänge erscheinen nach und nach, während Sie fahren und laden.
 
 Die Oberfläche besteht aus:
 
-- **Seitenmenü (Sidebar)** — die Liste der Seiten (siehe unten). Auf kleinem Bildschirm öffnet es sich mit dem
-  Symbol ☰.
+- **Seitenmenü (Sidebar)** — die Liste der Seiten (siehe unten): zuerst die meistgeöffneten, dann die übrigen in
+  drei Gruppen, *Aktivität*, *Auswertung* und *Auto*. Auf kleinem Bildschirm öffnet es sich mit dem Symbol ☰.
+- **Design und Breite des Menüs 🆕** — die drei Schaltflächen am Ende des Menüs wählen das Design: *Hell*, *Dunkel*
+  (damit startet Mate) oder *Wie das Gerät*, das dem Telefon oder Computer folgt. Die Schaltfläche daneben klappt
+  das Menü auf einem breiten Bildschirm auf seine Symbole ein. Beides bleibt in diesem Browser gespeichert.
 - **Kopfzeile (Header)** — Titel der Seite, ein eventueller **Hinweis auf ein verfügbares Update** (↑ vX.Y.Z) und
-  die Schaltfläche **🔄 Jetzt aktualisieren**.
+  die Schaltfläche **Jetzt aktualisieren**.
 - **Schaltfläche „Jetzt aktualisieren"** — erzwingt ein sofortiges Auslesen des Fahrzeugzustands, ohne auf den
   automatischen Zyklus zu warten. Nützlich, nachdem Sie einen Befehl gegeben haben.
 - **Streifen „nie eingerichtet" 🆕** — ein oranger Streifen oben auf jeder Seite, wenn ein Auto
@@ -1538,7 +1541,7 @@ Die Oberfläche besteht aus:
   je kWh und seinen Verbrauch verfälscht. Die Schaltfläche öffnet den Assistenten, wo Akku und PIN
   gewählt werden.
 
-Am Ende des Menüs finden Sie **⚙️ Einstellungen** und **🚪 Abmelden** — Letzteres *nur, wenn Sie ein
+Am Ende des Menüs finden Sie **Einstellungen** und **Abmelden** — Letzteres *nur, wenn Sie ein
 Zugangspasswort gesetzt haben*; es beendet die Passwort-Sitzung und sonst nichts. Ohne Passwort ist
 es nicht da, weil es nichts zu beenden gibt.
 
@@ -1804,25 +1807,6 @@ Verbrauch (kWh/100 km), zurückgewonnene Energie** beim Bremsen und die geschät
   Ergebnissen stehen jetzt **Fahrten, km und Kosten** dieses Zeitraums — dieselben Zahlen, aus
   derselben Quelle wie die Monatszeile über dem Kalender.
 
-### Karte
-**(Menü: Karte)** — Alle Orte, an denen Sie gefahren sind, auf einer einzigen Karte. Die aktuelle Position des
-Autos ist dabei (hat das letzte Datum aus der Cloud kein gültiges GPS, **behält Mate die letzte gültige
-Position** bei, anstatt die Karte verschwinden zu lassen), und dazu:
-
-- **Die Strecke jeder Fahrt**, als zusammenhängende Linie gezeichnet statt als lose Punkte, und nie über zwei
-  verschiedene Fahrten hinweg verbunden.
-- **Eine gestrichelte magentafarbene Brücke dort, wo das Signal verloren ging.** Ein Tunnel, ein Funkloch, ein
-  Aussetzer der Cloud: Ist die Lücke zwischen zwei aufgezeichneten Punkten deutlich größer als der Abtastrhythmus
-  *dieser* Fahrt, zeichnet Mate die Verbindung **gestrichelt** statt durchgezogen. Eine durchgezogene Linie
-  heißt *hier ist das Auto wirklich gefahren*; eine gestrichelte heißt *hier haben wir es verloren*, und die
-  Gerade zwischen den Enden ist keine Straße.
-- **Häufige Orte**, als Blasen in der Größe Ihrer Aufenthaltshäufigkeit, und die **Ladesäulen**, die Sie
-  benutzt haben.
-- **„Angezeigte Fahrten“**, ein Feld in der Legendenzeile. Eine lange Historie macht die Karte zu einem
-  Gewirr überlagerter Linien; Sie können sie daher auf die N zuletzt gefahrenen Fahrten begrenzen. **0 heißt
-  alle**, und so beginnt es. Die Begrenzung lässt jede gezeichnete Strecke außerdem näher an der echten
-  Straße liegen, weil sich das Punktebudget auf weniger Fahrten verteilt.
-
 ### Ladevorgänge
 **(Menü: Ladevorgänge)** — Die Liste der Ladevorgänge. Für jede: **hinzugefügte Energie (kWh)**, **Spitzenleistung**,
 **Typ** und **Kosten**, mit dem **tatsächlichen €/kWh** gut sichtbar.
@@ -1956,56 +1940,6 @@ Der Typ ist mit einem Etikett klassifiziert:
   Seite, bei einer Heimladung mit der Linie der Wallbox neben der des Autos: es nennt, wann die Ladung
   begann und bei welchem Ladestand, und wächst mit jeder Abfrage.
 
-### Ladepreise
-**(Menü: Ladepreise)** — Hier legen Sie fest, **was Sie für die Energie zahlen**, damit Mate die Kosten berechnen
-kann. Sie können einen Preis **für jeden Ladetyp** (Zuhause, AC, Schnell, HPC) festlegen und wählen zwischen:
-
-- **Festtarif** (ein einziger €/kWh);
-- **Zeitfenster (TOU)** — unterschiedliche Preise je nach Wochentag und Tageszeit (z. B. F1/F2/F3, Nacht
-  günstiger).
-- **Dynamisch (Home-Assistant-Sensor) 🆕** — Mate liest den Preis aus einer Entität, die sich **über
-  die Zeit ändert** (Nordpool, Tibber, die Integration Ihres Versorgers), und gewichtet ihn über die
-  Leistungskurve der Sitzung: Ein Ladevorgang über einen Preiswechsel hinweg wird mit dem
-  abgerechnet, was jeder seiner Teile wirklich gekostet hat. Der **Ersatzpreis** gilt, wenn der Sensor zu
-  einem Ladevorgang nichts sagen kann: Home Assistant behält standardmäßig zehn Tage Verlauf. Solange er
-  fehlt, zeigt die Seite das Feld und weist darauf hin, dass ein solcher Ladevorgang ohne Kosten bliebe;
-  nach dem Speichern wird das Feld wieder ausgeblendet.
-- **Eigene kWh (Home Assistant) 🆕** — für den Fall, dass der Preis fest ist, **wie viel des
-  Ladevorgangs Sie bezahlt haben** aber nicht. Mit Solar auf dem Dach kommt nur ein Teil der Sitzung
-  aus dem Netz, und diese Aufteilung kennt weder das Auto noch die Cloud — ein Home-Assistant-Helper
-  schon. Wählen Sie die Entität mit den kWh, die abgerechnet werden sollen; am Ende des Ladevorgangs
-  liest Mate sie aus und multipliziert sie mit Ihrem Festpreis. **Die Energie, die Mate für den
-  Ladevorgang ausweist, ändert sich nicht** — sie bleibt die, die in der Batterie angekommen ist;
-  aus Ihrer Zahl wird nur der Preis gebildet. Fehlt die Entität oder antwortet sie nicht, fällt der
-  Ladevorgang auf den Festpreis über die gemessenen kWh zurück.
-
-- **Solar-kWh (manuell) 🆕** — derselbe Fall wie oben, ohne Home Assistant. Wählen Sie das, wenn Sie
-  Solar haben und lieber selbst eintragen, Ladevorgang für Ladevorgang, wie viele kWh von Ihrem Dach
-  kamen: Mate zieht sie von dem ab, was die Wallbox gemessen hat, und rechnet Ihnen nur den Rest ab.
-  In der geöffneten Zeile erscheint unter der Energie ein Feld **☀️ Solar**, und daneben
-  steht die Rechnung ausgeschrieben — „20,0 abgegeben − 8,0 Solar = 12,0 bezahlt" — damit eine
-  verkehrt herum eingetragene Zahl sofort auffällt. Ein Wert über dem, was die Wallbox gemessen hat,
-  wird abgelehnt. Das Feld erscheint nur bei Zuhause-Ladungen, die die Wallbox wirklich gemessen
-  hat: ohne diese Messung gibt es nichts zum Abziehen, und eine Zeile sagt das. **Die Energie, die
-  Mate ausweist, ändert sich nicht** — sie bleibt die gemessene; aus Ihrer Zahl wird nur der Preis.
-
-> Die letzten drei gelten nur für **Zuhause**-Ladungen: Eine öffentliche Sitzung rechnet ihr
-> Betreiber ab, und ein Helper von Ihnen hat ihr keinen Preis zu geben.
-
-Der Preis für **Zuhause** speist die Kosten der Heimladungen und, in der Folge, die Kosten der Fahrten (berechnet
-auf dem „durchschnittlichen" Energiepreis in der Batterie zum Zeitpunkt der Fahrt).
-
-> Die Änderungen an den Preisen gelten **nur für zukünftige Ladevorgänge**: Bereits berechnete Kosten ändern sich
-> nicht. Mit den Zeitfenstern können Sie auch wählen, *wie* eine Sitzung auf die Fenster aufgeteilt wird —
-> *Genaue Aufteilung* (anhand der realen Leistungskurve) oder *Nach Startzeit* (die ganze Sitzung zu dem Fenster,
-> in dem sie begonnen hat).
-
-> **Keine Obergrenze mehr beim Preis 🆕** — die Felder verweigerten jeden Wert über `9,99`, eine
-> Grenze, die nur zu Tarifen in Euro oder Dollar passte. Island, Japan, Korea und Ungarn rechnen
-> Strom in Zehnern oder Hunderten Währungseinheiten je kWh ab: Tragen Sie die Zahl genau so ein. Die
-> **isländische Krone** steht in der Währungsliste, und jeder Betrag zeigt jetzt **mindestens zwei
-> Nachkommastellen**, damit auf dem Bildschirm nichts gerundet wird.
-
 ### Statistik
 **Reiter und Diagramme 🆕** (5.8.0) — Die Statistik ist in Reiter geteilt: *Summen* (die Werte unten), *Verbrauch* (die Sechs-Wochen-Werte des Autos, das Diagramm gegen die Außentemperatur, der Trend aus der Cloud), *Energie* (die Summen des Autos aus der Cloud; nicht in der Demo), *Monate* und *Diagramme*. *Diagramme* zeichnet beliebige Messwerte des Autos über einen gewählten Zeitraum (*24 Stunden* bis *90 Tage*, ◀ ▶ zum Verschieben, − + für die Länge, oder von–bis; höchstens 90 Tage). Jede Größe hat ihr Band; darüber zeigt ein Streifen, was das Auto tat (geparkt, schlafend, fahrend, ladend, keine Messungen…); darunter Streifen der gewählten Ereignisse. Gezeichnet werden nur frische Messungen, jede Spalte behält ihren niedrigsten und höchsten Wert, nichts wird gemittelt; Messungen mehr als 30 Minuten auseinander lassen eine Lücke, die bei langsamen Größen eine blasse gestrichelte Linie überbrückt. *Standzeiten einklappen* verkürzt lange Standzeiten auf eine gestrichelte Linie: die Zeitachse ist dann nicht mehr gleichmäßig. Eine fertige Ansicht ändert, was gezeichnet wird, und behält den gewählten Zeitraum; die gezeichnete Ansicht ist markiert. Unter dem Diagramm: die Zeit in jedem Zustand und wie viel des Zeitraums frische Messungen abdecken.
 
@@ -2077,6 +2011,60 @@ Wert wird **ausgelassen** statt als Null gezählt, und die Kachel sagt, über wi
 spricht. Bei einem Auto, bei dem jede Fahrt ihren Verbrauch trägt — also fast immer — erscheint
 davon nichts.
 
+### Befehle
+**(Menü: Befehle)** — Die **Fernbefehle**. Von hier aus können Sie:
+
+- **verriegeln/entriegeln**, den **Kofferraum** öffnen, das **Auto finden** (Hupe/Lichter);
+- die **Sonnenblende** des Dachs öffnen oder schließen: Die Kachel zeigt, wie weit sie offen ist,
+  und nach einem Halt auf halbem Weg bietet sie **Öffnen** (ganz) und **Schließen** an, die einzigen
+  beiden, die das Auto ausführt;
+- das **Klima** steuern: Kühlen, Heizen, Enteisen, Lüften, **Ausschalten**;
+- **Sitzheizung**, **Lenkrad** und **Spiegel** aktivieren (wo unterstützt);
+- das **Ladelimit** verwalten.
+
+**Die Klimakarte** zeigt für jeden Modus eine eigene **Kachel** — **A/C AUTO · Kühlen · Heizen · Lüften ·
+Enteisen** — und es leuchtet immer **nur eine gleichzeitig**, genau dem echten Modus des Autos entsprechend, wie in
+der offiziellen App. Darunter gibt es drei Bedienelemente: einen **Temperatur-Schieberegler**, einen
+**Lüfter-Schieberegler** (Stufe 1–7, bei Autos mit mehr Stufen mehr, z. B. 1–9) und einen **Umluft-Schalter** (Frischluft ↔ Umluft):
+
+- In den **drei manuellen Modi** (Kühlen / Heizen / Lüften) stellen Sie **Zieltemperatur** und **Lüfterstufe** ein;
+  das Auto **bleibt in diesem Modus und behält den Wert**.
+- Im **AUTO**-Modus regelt das Auto Lüfter und Umluft selbst: Diese beiden Bedienelemente zeigen den aktuellen Wert
+  daher nur **lesend** an, während die **Temperatur weiterhin einstellbar** bleibt.
+- **Lüften** schaltet zuverlässig echte Lüftung (**nur Luft**, weder Heizen noch Kühlen) aus jedem Zustand ein.
+
+Wenn Sie einen Befehl geben, aktualisiert Mate die Oberfläche sofort „optimistisch" und bestätigt ihn dann bei der
+nächsten Auslesung. Wenn die Cloud annimmt, das Auto aber nicht innerhalb weniger Sekunden bestätigt, sehen Sie
+einen **bernsteinfarbenen** Hinweis („gesendet, könnte funktioniert haben") — das ist kein Fehler: Oft geht der
+Befehl trotzdem durch (hängt vom Empfang/Standby des Autos ab).
+
+### Fahrzeug
+**(Menü: Fahrzeug)** — Die Karte mit dem **vollständigen Zustand** des Autos: alle auf Ihrem Modell verfügbaren
+Sensoren (Ladung, Reichweite, Innentemperatur, Gang, Türen, Fenster, Reifen, Verriegelungen, Ladezustand…). Mate
+liest jetzt auch die **Lüfterstufe** (1–7, bei Autos mit mehr Stufen mehr, z. B. 1–9), die **Luftumwälzung** (Frischluft / Umluft) und den **aktiven
+Klimamodus** (AUTO / Kühlen / Heizen / Lüften) aus. Mate zeigt **nur das, was Ihr Auto wirklich meldet** (manche
+Modelle stellen bestimmte Daten nicht bereit). Die Kachel der Sonnenblende zeigt, wie weit sie offen
+ist — „40%“ über „Offen“ —, wie es die Fensterkacheln tun.
+
+### Karte
+**(Menü: Karte)** — Alle Orte, an denen Sie gefahren sind, auf einer einzigen Karte. Die aktuelle Position des
+Autos ist dabei (hat das letzte Datum aus der Cloud kein gültiges GPS, **behält Mate die letzte gültige
+Position** bei, anstatt die Karte verschwinden zu lassen), und dazu:
+
+- **Die Strecke jeder Fahrt**, als zusammenhängende Linie gezeichnet statt als lose Punkte, und nie über zwei
+  verschiedene Fahrten hinweg verbunden.
+- **Eine gestrichelte magentafarbene Brücke dort, wo das Signal verloren ging.** Ein Tunnel, ein Funkloch, ein
+  Aussetzer der Cloud: Ist die Lücke zwischen zwei aufgezeichneten Punkten deutlich größer als der Abtastrhythmus
+  *dieser* Fahrt, zeichnet Mate die Verbindung **gestrichelt** statt durchgezogen. Eine durchgezogene Linie
+  heißt *hier ist das Auto wirklich gefahren*; eine gestrichelte heißt *hier haben wir es verloren*, und die
+  Gerade zwischen den Enden ist keine Straße.
+- **Häufige Orte**, als Blasen in der Größe Ihrer Aufenthaltshäufigkeit, und die **Ladesäulen**, die Sie
+  benutzt haben.
+- **„Angezeigte Fahrten“**, ein Feld in der Legendenzeile. Eine lange Historie macht die Karte zu einem
+  Gewirr überlagerter Linien; Sie können sie daher auf die N zuletzt gefahrenen Fahrten begrenzen. **0 heißt
+  alle**, und so beginnt es. Die Begrenzung lässt jede gezeichnete Strecke außerdem näher an der echten
+  Straße liegen, weil sich das Punktebudget auf weniger Fahrten verteilt.
+
 ### Ereignisse
 **(Menü: Ereignisse)** — Was das Auto getan hat, Moment für Moment: entriegelt und wieder verriegelt, eine
 Tür oder die Heckklappe geöffnet und geschlossen, das Kabel ein und aus, die Klimaanlage an und aus, READY
@@ -2136,23 +2124,20 @@ wird geladen, sobald das Ende der Liste sichtbar wird.
   dahin sagt die Seite, wie weit sie ist. Ereignisse bleiben so lange wie die Positionen (*Einstellungen →
   Datenbank*).
 
-### Berichte
-**(Menü: Berichte)** — Eine Zusammenfassung **Monat für Monat**: wie viel Sie gefahren sind, wie viel Energie
-Sie verbraucht und geladen haben, wie viel Sie ausgegeben haben. Praktisch, um die Entwicklung im Auge zu behalten.
-Er enthält außerdem die Karten **offizieller Verbrauch** (Heute / Diese Woche / Dieser Monat) aus der Cloud.
+### Wallbox
+**(Menü: Wallbox)** — Wenn Sie eine Wallbox verbunden haben (siehe
+[Integrationen](#8-die-integrationen-im-detail)), sehen Sie hier ihre Daten **live** (Leistung, Energie), die
+**Zusammenfassung** und die Liste der **Sitzungen** sowie gegebenenfalls die **Steuerungen** (z. B. maximaler
+Strom), wenn Ihre Wallbox sie über Home Assistant bereitstellt.
 
-Er öffnet immer den **laufenden Monat**, auch am Ersten ohne einen einzigen Kilometer: ein leerer
-Monat sagt das, statt Ihnen stillschweigend den vorherigen zu zeigen. Und für einen noch leeren Monat
-erscheint kein Vergleich mit dem vorherigen — jede Kachel läse −100 %, was den Kalender beschreibt
-und nicht Ihr Fahren.
 
-**Woher der Verbrauch kommt und wann Mate ihn übergeht.** *Durchschnittsverbrauch* und
-*Gesamtverbrauch* sind normalerweise die offizielle Monatssumme des Autos. Diese Summe ist nur so vollständig
-wie die Verbindung Ihres Autos war: Konnte das Auto während einer Fahrt die Cloud nicht erreichen,
-fehlt diese Fahrt darin. Liegt die Summe weit unter dem, was Mates eigene Fahrten für denselben
-Monat ergeben, zeigt Mate **die eigene Zahl** — dieselbe wie auf der Seite Fahrten — und schreibt es
-unter die Kachel. Die Aufteilung Fahren / Klima / Sonstiges bleibt die des Autos, mit einer Zeile,
-die sagt, dass sie nur den in der Cloud angekommenen Teil abdeckt.
+Wenn dein Auto **nicht angeschlossen** ist, sagt die Karte es beim Namen — *„C10 nicht angeschlossen"* —
+denn an der Wallbox kann ein fremdes Auto hängen, und diese Live-Werte wären dann nicht deine. Die
+Kostenkachel heißt **Letzter Ladevorgang zuhause**: Ein Ladevorgang bekommt seinen Preis erst, wenn er
+endet, also ist diese Zahl nie die laufende Sitzung.
+
+> „Zuhause" heißt in Mate **Wallbox oder Haushaltssteckdose**: Ein Ladevorgang kann diese Kennzeichnung
+> tragen, ohne dass deine Wallbox beteiligt war.
 
 ### Batteriezustand
 **(Menü: Batteriezustand)** — Eine **Schätzung des Gesundheitszustands (SoH)** der Batterie: wie viel nutzbare
@@ -2199,64 +2184,73 @@ Ladung zählt nicht. Eine LFP-Batterie wird ab und zu auf 100 % geladen, damit s
 und der Ladestand richtig gemessen wird; wie oft, entscheiden Sie, und die Seite setzt keine Schwelle
 (D#490, @Tommy73LMB05).
 
-### Wartung
-**(Menü: Wartung)** — Die **Wartungsfälligkeiten** Ihres Autos, basierend auf dem **offiziellen Programm Ihres
-Modells** (T03, B05, B10, C10). Für jeden Service (z. B. Inspektion, Bremsflüssigkeit, Innenraumfilter, Reifen…)
-sehen Sie zwei Annäherungsbalken: einen für die **Kilometer** und einen für die **Zeit**, denn fällig wird, was
-zuerst eintritt.
+### Berichte
+**(Menü: Berichte)** — Eine Zusammenfassung **Monat für Monat**: wie viel Sie gefahren sind, wie viel Energie
+Sie verbraucht und geladen haben, wie viel Sie ausgegeben haben. Praktisch, um die Entwicklung im Auge zu behalten.
+Er enthält außerdem die Karten **offizieller Verbrauch** (Heute / Diese Woche / Dieser Monat) aus der Cloud.
 
-- Sie können einen **Service erfassen** („heute bei X km erledigt") direkt von der Seite aus: Die nächste
-  Fälligkeit wird neu berechnet.
-- Für ein **neues Auto** ohne Vorgeschichte können Sie ein **Referenzdatum/-kilometerstand** festlegen, damit die
-  Fälligkeiten ab der Übergabe starten („erste Inspektion in…") statt als „nie durchgeführt" zu erscheinen.
-- Das **Zulassungs-/Übergabedatum** ist jetzt editierbar: Klicken Sie auf das **✏️** neben dem gespeicherten
-  Datum, um einen Fehler zu korrigieren (der neue Wert überschreibt den alten).
-- Die Strecken berücksichtigen die gewählte Einheit (km oder Meilen).
-- **Fahrtenbuch** (D#493, @DanielBrol): **+ Hinzufügen** speichert einen Eintrag mit Art
-  (Winterreifen montiert, Sommerreifen montiert, Umbau, Panne, Schaden, Sonstiges), Datum,
-  Kilometerstand, Kosten und Notiz. Ein leer gelassener Kilometerstand ist der, den Mate an dem Tag
-  gelesen hat, oder am letzten Tag davor mit einem Messwert. 🗑 löscht einen Eintrag. Auch ein Service
-  des Plans bekommt Kosten. Die Kosten bleiben auf dieser Seite: Sie werden nicht zu den Ladekosten addiert.
-- **Inspektion** (D#509, @VladimirB78): **+ Inspektion eintragen** speichert mehrere Punkte des Plans,
-  die bei einem Werkstattbesuch erledigt wurden: anhaken, dann Datum, Kilometerstand, Gesamtkosten und
-  Notiz einmal angeben. Ein leerer Kilometerstand ist der, den Mate an dem Tag gelesen hat. Die Inspektion
-  ist ein 🧰-Eintrag im Fahrtenbuch mit ihren Punkten und den Gesamtkosten; jeder Punkt gilt an dem Tag
-  als erledigt, seine nächste Fälligkeit verschiebt sich. 🗑 an der Inspektion löscht sie samt ihren
-  Punkten, nach einer Bestätigung.
-- **Sommer- und Winterreifen**: Die 🛞-Karte erscheint mit dem ersten Reifeneintrag des Fahrtenbuchs.
-  Sie zeigt den montierten Satz, die Kilometer dieser Saison und die Summe jedes Satzes. Jeder Satz
-  zählt ab dem Tag, an dem er laut seinem Eintrag montiert wurde; vor dem ersten Eintrag ist kein Satz
-  bekannt und nichts wird gezählt. Tage ohne Messwert werden nicht geschätzt: Die Strecke geht an den Tag
-  des nächsten Messwerts. *Kilometer jedes Satzes vor Mate* addiert, was jeder Satz vor dem ersten
-  Messwert von Mate gefahren ist. Wenn Sie die zwei festen Tage der 5.0.0 benutzt haben, hat Mate sie
-  einmal in Einträge umgewandelt, mit denselben Summen.
+Er öffnet immer den **laufenden Monat**, auch am Ersten ohne einen einzigen Kilometer: ein leerer
+Monat sagt das, statt Ihnen stillschweigend den vorherigen zu zeigen. Und für einen noch leeren Monat
+erscheint kein Vergleich mit dem vorherigen — jede Kachel läse −100 %, was den Kalender beschreibt
+und nicht Ihr Fahren.
 
-### Befehle
-**(Menü: Befehle)** — Die **Fernbefehle**. Von hier aus können Sie:
+**Woher der Verbrauch kommt und wann Mate ihn übergeht.** *Durchschnittsverbrauch* und
+*Gesamtverbrauch* sind normalerweise die offizielle Monatssumme des Autos. Diese Summe ist nur so vollständig
+wie die Verbindung Ihres Autos war: Konnte das Auto während einer Fahrt die Cloud nicht erreichen,
+fehlt diese Fahrt darin. Liegt die Summe weit unter dem, was Mates eigene Fahrten für denselben
+Monat ergeben, zeigt Mate **die eigene Zahl** — dieselbe wie auf der Seite Fahrten — und schreibt es
+unter die Kachel. Die Aufteilung Fahren / Klima / Sonstiges bleibt die des Autos, mit einer Zeile,
+die sagt, dass sie nur den in der Cloud angekommenen Teil abdeckt.
 
-- **verriegeln/entriegeln**, den **Kofferraum** öffnen, das **Auto finden** (Hupe/Lichter);
-- die **Sonnenblende** des Dachs öffnen oder schließen: Die Kachel zeigt, wie weit sie offen ist,
-  und nach einem Halt auf halbem Weg bietet sie **Öffnen** (ganz) und **Schließen** an, die einzigen
-  beiden, die das Auto ausführt;
-- das **Klima** steuern: Kühlen, Heizen, Enteisen, Lüften, **Ausschalten**;
-- **Sitzheizung**, **Lenkrad** und **Spiegel** aktivieren (wo unterstützt);
-- das **Ladelimit** verwalten.
+### Ladepreise
+**(Menü: Ladepreise)** — Hier legen Sie fest, **was Sie für die Energie zahlen**, damit Mate die Kosten berechnen
+kann. Sie können einen Preis **für jeden Ladetyp** (Zuhause, AC, Schnell, HPC) festlegen und wählen zwischen:
 
-**Die Klimakarte** zeigt für jeden Modus eine eigene **Kachel** — **A/C AUTO · Kühlen · Heizen · Lüften ·
-Enteisen** — und es leuchtet immer **nur eine gleichzeitig**, genau dem echten Modus des Autos entsprechend, wie in
-der offiziellen App. Darunter gibt es drei Bedienelemente: einen **Temperatur-Schieberegler**, einen
-**Lüfter-Schieberegler** (Stufe 1–7, bei Autos mit mehr Stufen mehr, z. B. 1–9) und einen **Umluft-Schalter** (Frischluft ↔ Umluft):
+- **Festtarif** (ein einziger €/kWh);
+- **Zeitfenster (TOU)** — unterschiedliche Preise je nach Wochentag und Tageszeit (z. B. F1/F2/F3, Nacht
+  günstiger).
+- **Dynamisch (Home-Assistant-Sensor) 🆕** — Mate liest den Preis aus einer Entität, die sich **über
+  die Zeit ändert** (Nordpool, Tibber, die Integration Ihres Versorgers), und gewichtet ihn über die
+  Leistungskurve der Sitzung: Ein Ladevorgang über einen Preiswechsel hinweg wird mit dem
+  abgerechnet, was jeder seiner Teile wirklich gekostet hat. Der **Ersatzpreis** gilt, wenn der Sensor zu
+  einem Ladevorgang nichts sagen kann: Home Assistant behält standardmäßig zehn Tage Verlauf. Solange er
+  fehlt, zeigt die Seite das Feld und weist darauf hin, dass ein solcher Ladevorgang ohne Kosten bliebe;
+  nach dem Speichern wird das Feld wieder ausgeblendet.
+- **Eigene kWh (Home Assistant) 🆕** — für den Fall, dass der Preis fest ist, **wie viel des
+  Ladevorgangs Sie bezahlt haben** aber nicht. Mit Solar auf dem Dach kommt nur ein Teil der Sitzung
+  aus dem Netz, und diese Aufteilung kennt weder das Auto noch die Cloud — ein Home-Assistant-Helper
+  schon. Wählen Sie die Entität mit den kWh, die abgerechnet werden sollen; am Ende des Ladevorgangs
+  liest Mate sie aus und multipliziert sie mit Ihrem Festpreis. **Die Energie, die Mate für den
+  Ladevorgang ausweist, ändert sich nicht** — sie bleibt die, die in der Batterie angekommen ist;
+  aus Ihrer Zahl wird nur der Preis gebildet. Fehlt die Entität oder antwortet sie nicht, fällt der
+  Ladevorgang auf den Festpreis über die gemessenen kWh zurück.
 
-- In den **drei manuellen Modi** (Kühlen / Heizen / Lüften) stellen Sie **Zieltemperatur** und **Lüfterstufe** ein;
-  das Auto **bleibt in diesem Modus und behält den Wert**.
-- Im **AUTO**-Modus regelt das Auto Lüfter und Umluft selbst: Diese beiden Bedienelemente zeigen den aktuellen Wert
-  daher nur **lesend** an, während die **Temperatur weiterhin einstellbar** bleibt.
-- **Lüften** schaltet zuverlässig echte Lüftung (**nur Luft**, weder Heizen noch Kühlen) aus jedem Zustand ein.
+- **Solar-kWh (manuell) 🆕** — derselbe Fall wie oben, ohne Home Assistant. Wählen Sie das, wenn Sie
+  Solar haben und lieber selbst eintragen, Ladevorgang für Ladevorgang, wie viele kWh von Ihrem Dach
+  kamen: Mate zieht sie von dem ab, was die Wallbox gemessen hat, und rechnet Ihnen nur den Rest ab.
+  In der geöffneten Zeile erscheint unter der Energie ein Feld **☀️ Solar**, und daneben
+  steht die Rechnung ausgeschrieben — „20,0 abgegeben − 8,0 Solar = 12,0 bezahlt" — damit eine
+  verkehrt herum eingetragene Zahl sofort auffällt. Ein Wert über dem, was die Wallbox gemessen hat,
+  wird abgelehnt. Das Feld erscheint nur bei Zuhause-Ladungen, die die Wallbox wirklich gemessen
+  hat: ohne diese Messung gibt es nichts zum Abziehen, und eine Zeile sagt das. **Die Energie, die
+  Mate ausweist, ändert sich nicht** — sie bleibt die gemessene; aus Ihrer Zahl wird nur der Preis.
 
-Wenn Sie einen Befehl geben, aktualisiert Mate die Oberfläche sofort „optimistisch" und bestätigt ihn dann bei der
-nächsten Auslesung. Wenn die Cloud annimmt, das Auto aber nicht innerhalb weniger Sekunden bestätigt, sehen Sie
-einen **bernsteinfarbenen** Hinweis („gesendet, könnte funktioniert haben") — das ist kein Fehler: Oft geht der
-Befehl trotzdem durch (hängt vom Empfang/Standby des Autos ab).
+> Die letzten drei gelten nur für **Zuhause**-Ladungen: Eine öffentliche Sitzung rechnet ihr
+> Betreiber ab, und ein Helper von Ihnen hat ihr keinen Preis zu geben.
+
+Der Preis für **Zuhause** speist die Kosten der Heimladungen und, in der Folge, die Kosten der Fahrten (berechnet
+auf dem „durchschnittlichen" Energiepreis in der Batterie zum Zeitpunkt der Fahrt).
+
+> Die Änderungen an den Preisen gelten **nur für zukünftige Ladevorgänge**: Bereits berechnete Kosten ändern sich
+> nicht. Mit den Zeitfenstern können Sie auch wählen, *wie* eine Sitzung auf die Fenster aufgeteilt wird —
+> *Genaue Aufteilung* (anhand der realen Leistungskurve) oder *Nach Startzeit* (die ganze Sitzung zu dem Fenster,
+> in dem sie begonnen hat).
+
+> **Keine Obergrenze mehr beim Preis 🆕** — die Felder verweigerten jeden Wert über `9,99`, eine
+> Grenze, die nur zu Tarifen in Euro oder Dollar passte. Island, Japan, Korea und Ungarn rechnen
+> Strom in Zehnern oder Hunderten Währungseinheiten je kWh ab: Tragen Sie die Zahl genau so ein. Die
+> **isländische Krone** steht in der Währungsliste, und jeder Betrag zeigt jetzt **mindestens zwei
+> Nachkommastellen**, damit auf dem Bildschirm nichts gerundet wird.
 
 ### Planung
 **(Menü: Planung)** — Die **Planungen** des Autos:
@@ -2312,28 +2306,37 @@ Nähe**. Die Seite hat drei Teile:
   > ist jedoch nötig, dass das Auto eine bekannte **GPS-Position** hat.
 - **Aktuelle Position des Autos** — die Adresse des Autos und eine Karte mit seiner 🚗-Markierung.
 
-### Fahrzeug
-**(Menü: Fahrzeug)** — Die Karte mit dem **vollständigen Zustand** des Autos: alle auf Ihrem Modell verfügbaren
-Sensoren (Ladung, Reichweite, Innentemperatur, Gang, Türen, Fenster, Reifen, Verriegelungen, Ladezustand…). Mate
-liest jetzt auch die **Lüfterstufe** (1–7, bei Autos mit mehr Stufen mehr, z. B. 1–9), die **Luftumwälzung** (Frischluft / Umluft) und den **aktiven
-Klimamodus** (AUTO / Kühlen / Heizen / Lüften) aus. Mate zeigt **nur das, was Ihr Auto wirklich meldet** (manche
-Modelle stellen bestimmte Daten nicht bereit). Die Kachel der Sonnenblende zeigt, wie weit sie offen
-ist — „40%“ über „Offen“ —, wie es die Fensterkacheln tun.
+### Wartung
+**(Menü: Wartung)** — Die **Wartungsfälligkeiten** Ihres Autos, basierend auf dem **offiziellen Programm Ihres
+Modells** (T03, B05, B10, C10). Für jeden Service (z. B. Inspektion, Bremsflüssigkeit, Innenraumfilter, Reifen…)
+sehen Sie zwei Annäherungsbalken: einen für die **Kilometer** und einen für die **Zeit**, denn fällig wird, was
+zuerst eintritt.
 
-### Wallbox
-**(Menü: Wallbox)** — Wenn Sie eine Wallbox verbunden haben (siehe
-[Integrationen](#8-die-integrationen-im-detail)), sehen Sie hier ihre Daten **live** (Leistung, Energie), die
-**Zusammenfassung** und die Liste der **Sitzungen** sowie gegebenenfalls die **Steuerungen** (z. B. maximaler
-Strom), wenn Ihre Wallbox sie über Home Assistant bereitstellt.
-
-
-Wenn dein Auto **nicht angeschlossen** ist, sagt die Karte es beim Namen — *„C10 nicht angeschlossen"* —
-denn an der Wallbox kann ein fremdes Auto hängen, und diese Live-Werte wären dann nicht deine. Die
-Kostenkachel heißt **Letzter Ladevorgang zuhause**: Ein Ladevorgang bekommt seinen Preis erst, wenn er
-endet, also ist diese Zahl nie die laufende Sitzung.
-
-> „Zuhause" heißt in Mate **Wallbox oder Haushaltssteckdose**: Ein Ladevorgang kann diese Kennzeichnung
-> tragen, ohne dass deine Wallbox beteiligt war.
+- Sie können einen **Service erfassen** („heute bei X km erledigt") direkt von der Seite aus: Die nächste
+  Fälligkeit wird neu berechnet.
+- Für ein **neues Auto** ohne Vorgeschichte können Sie ein **Referenzdatum/-kilometerstand** festlegen, damit die
+  Fälligkeiten ab der Übergabe starten („erste Inspektion in…") statt als „nie durchgeführt" zu erscheinen.
+- Das **Zulassungs-/Übergabedatum** ist jetzt editierbar: Klicken Sie auf das **✏️** neben dem gespeicherten
+  Datum, um einen Fehler zu korrigieren (der neue Wert überschreibt den alten).
+- Die Strecken berücksichtigen die gewählte Einheit (km oder Meilen).
+- **Fahrtenbuch** (D#493, @DanielBrol): **+ Hinzufügen** speichert einen Eintrag mit Art
+  (Winterreifen montiert, Sommerreifen montiert, Umbau, Panne, Schaden, Sonstiges), Datum,
+  Kilometerstand, Kosten und Notiz. Ein leer gelassener Kilometerstand ist der, den Mate an dem Tag
+  gelesen hat, oder am letzten Tag davor mit einem Messwert. 🗑 löscht einen Eintrag. Auch ein Service
+  des Plans bekommt Kosten. Die Kosten bleiben auf dieser Seite: Sie werden nicht zu den Ladekosten addiert.
+- **Inspektion** (D#509, @VladimirB78): **+ Inspektion eintragen** speichert mehrere Punkte des Plans,
+  die bei einem Werkstattbesuch erledigt wurden: anhaken, dann Datum, Kilometerstand, Gesamtkosten und
+  Notiz einmal angeben. Ein leerer Kilometerstand ist der, den Mate an dem Tag gelesen hat. Die Inspektion
+  ist ein 🧰-Eintrag im Fahrtenbuch mit ihren Punkten und den Gesamtkosten; jeder Punkt gilt an dem Tag
+  als erledigt, seine nächste Fälligkeit verschiebt sich. 🗑 an der Inspektion löscht sie samt ihren
+  Punkten, nach einer Bestätigung.
+- **Sommer- und Winterreifen**: Die 🛞-Karte erscheint mit dem ersten Reifeneintrag des Fahrtenbuchs.
+  Sie zeigt den montierten Satz, die Kilometer dieser Saison und die Summe jedes Satzes. Jeder Satz
+  zählt ab dem Tag, an dem er laut seinem Eintrag montiert wurde; vor dem ersten Eintrag ist kein Satz
+  bekannt und nichts wird gezählt. Tage ohne Messwert werden nicht geschätzt: Die Strecke geht an den Tag
+  des nächsten Messwerts. *Kilometer jedes Satzes vor Mate* addiert, was jeder Satz vor dem ersten
+  Messwert von Mate gefahren ist. Wenn Sie die zwei festen Tage der 5.0.0 benutzt haben, hat Mate sie
+  einmal in Einträge umgewandelt, mit denselben Summen.
 
 ---
 
