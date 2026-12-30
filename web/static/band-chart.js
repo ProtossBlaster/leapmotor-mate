@@ -92,6 +92,7 @@
     var C = opts.lines, BANDS = opts.bands, labels = opts.labels;
     var onHover = opts.onHover || function () {}, onLeave = opts.onLeave || function () {};
     function fix(v, dec) { var s = v.toFixed(dec); return opts.decimalComma ? s.replace('.', ',') : s; }
+    if (window.mateInk) Object.keys(C).forEach(function (id) { C[id].color = mateInk(C[id].color); });     // dark enough to read on a light page
     Object.keys(C).forEach(function (id) { C[id].present = !!C[id].bar || present(C[id].data) || (!!C[id].dashed && present(C[id].dashed)); });
 
     // Which lines show is remembered in this browser; one never switched keeps its default.
@@ -125,7 +126,7 @@
             + '<span>' + esc(c.name) + ':</span><b style="margin-left:auto;padding-left:10px">' + esc(value) + '</b></div>';
         }).filter(Boolean);
         if (rows.length) {
-          html += '<div class="mate-tip-band" style="padding:4px 0;' + (n ? 'border-top:1px solid #475569' : '') + '">' + rows.join('') + '</div>';
+          html += '<div class="mate-tip-band" style="padding:4px 0;' + (n ? 'border-top:1px solid var(--line-strong)' : '') + '">' + rows.join('') + '</div>';
         }
       });
       return html;
@@ -149,9 +150,9 @@
       if (b.unnamed) return;
       b.names = names.appendChild(document.createElement('div'));
       b.bar = bars.appendChild(document.createElement('div'));
-      b.bar.style.cssText = 'position:absolute;background:#0f172a;border-radius:4px 4px 0 0';
+      b.bar.style.cssText = 'position:absolute;background:var(--page);border-radius:4px 4px 0 0';
       b.names.style.cssText = 'display:flex;flex-wrap:wrap;align-content:center;column-gap:8px;box-sizing:border-box;padding:0 6px;'
-        + 'font-size:12px;line-height:' + LINE + 'px;color:#94a3b8;border-radius:4px 4px 0 0';
+        + 'font-size:12px;line-height:' + LINE + 'px;color:var(--muted);border-radius:4px 4px 0 0';
       var sides = ['0', '0 0 0 auto'].map(function (margin) {
         var side = b.names.appendChild(document.createElement('div'));
         side.style.cssText = 'display:flex;flex-wrap:wrap;column-gap:8px;margin:' + margin;
@@ -229,7 +230,7 @@
       bands.forEach(function (b) {
         if (!b.names) return;
         b.names.style.position = any ? 'absolute' : '';
-        b.names.style.background = any ? '' : '#0f172a';
+        b.names.style.background = any ? '' : 'var(--page)';
         b.names.style.marginBottom = ROW - LINE + 'px';
         if (!any) b.names.style.width = b.names.style.height = '';
       });
@@ -276,7 +277,7 @@
         var out = [];
         for (var q = 0; q <= Q; q++) {
           var b = bandAt(q), id = b && mark(b, side, q - b.q0) ? lineOf(b, side) : null;
-          out.push(id ? C[id].color : '#94a3b8');
+          out.push(id ? C[id].color : mateColor('muted'));
         }
         return out;
       }
@@ -349,8 +350,8 @@
 
       // Grid rows from the top: a band's names, then its lines' rows as a darker box.
       var rowColors = [];
-      bands.forEach(function (b) { for (var r = 0; r < b.head + b.body; r++) rowColors.push(r < b.head ? 'transparent' : '#0f172a'); });
-      var xLabels = { style: { colors: '#64748b', fontSize: '10px' }, rotate: 0, hideOverlappingLabels: true };
+      bands.forEach(function (b) { for (var r = 0; r < b.head + b.body; r++) rowColors.push(r < b.head ? 'transparent' : mateColor('page')); });
+      var xLabels = { style: { colors: mateColor('faint'), fontSize: '10px' }, rotate: 0, hideOverlappingLabels: true };
       if (opts.labelFormat) xLabels.formatter = opts.labelFormat;
 
       el._c = new ApexCharts(plot, {
@@ -376,7 +377,7 @@
         grid: { borderColor: 'transparent', padding: { left: 8, right: 8 },
                 row: { colors: rowColors, opacity: 1 } },
         legend: { show: false },
-        tooltip: { theme: 'dark', shared: true, intersect: false, enabledOnSeries: tipSeries,
+        tooltip: { theme: document.documentElement.dataset.theme, shared: true, intersect: false, enabledOnSeries: tipSeries,
                    custom: function (o) { return hoverBox(bands, o.dataPointIndex); } },
       });
       el._c.render();

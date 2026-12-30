@@ -57,7 +57,7 @@ document.addEventListener('htmx:sendAbort', function (e) {
   if (e.detail.xhr !== cmdTimedOut) return;   // the lock is already off (htmx:afterRequest fired first)
   cmdTimedOut = null;
   var el = e.detail.target;
-  el.innerHTML = '<span data-warn="1" style="color:#fbbf24">⏱ ' + CMD_NO_ANSWER_MSG + '</span>';
+  el.innerHTML = '<span data-warn="1" style="color:var(--amber)">⏱ ' + CMD_NO_ANSWER_MSG + '</span>';
   refetchWaits = true;
   noticeGone(el);
 });

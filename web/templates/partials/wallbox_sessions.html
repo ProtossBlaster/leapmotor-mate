@@ -20,7 +20,7 @@
 {% for year in tree %}
   <!-- YEAR -->
   <details class="group">
-    <summary style="background:#1e293b;border:1px solid #334155;list-style:none"
+    <summary style="background:var(--surface);border:1px solid var(--line);list-style:none"
              class="flex items-center justify-between px-4 py-2.5 rounded-xl cursor-pointer select-none">
       <div class="flex items-center gap-3">
         <span class="group-open:rotate-90 text-slate-400" style="transition:transform .2s;display:inline-block">▶</span>
@@ -32,7 +32,7 @@
     {% for month in year.months.values() %}
       <!-- MONTH -->
       <details class="group/month">
-        <summary style="background:#0f172a;border:1px solid #1e293b;list-style:none"
+        <summary style="background:var(--page);border:1px solid var(--line);list-style:none"
                  class="flex items-center justify-between px-4 py-2 rounded-lg cursor-pointer select-none">
           <div class="flex items-center gap-3">
             <span class="group-open/month:rotate-90 text-slate-500 text-sm" style="transition:transform .2s;display:inline-block">▶</span>
@@ -44,7 +44,7 @@
         {% for day in month.days.values() %}
           <!-- DAY -->
           <details class="group/day">
-            <summary style="background:#0a1628;border:1px solid #1a2438;list-style:none"
+            <summary style="background:var(--inset);border:1px solid var(--line);list-style:none"
                      class="flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer select-none">
               <div class="flex items-center gap-2">
                 <span class="group-open/day:rotate-90 text-slate-600 text-xs" style="transition:transform .2s;display:inline-block">▶</span>
@@ -58,7 +58,7 @@
               <details class="group/sess">
                 <summary hx-get="api/wallbox/compare-chart?charge_id={{ s.id }}"
                          hx-trigger="click once" hx-target="#wbc-{{ s.id }}" hx-swap="innerHTML"
-                         style="background:#060e1a;border:1px solid #111c2e;list-style:none"
+                         style="background:var(--inset);border:1px solid var(--line);list-style:none"
                          class="flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer select-none">
                   <div class="flex items-center gap-2">
                     <span class="group-open/sess:rotate-90 text-slate-600 text-xs" style="transition:transform .2s;display:inline-block">📈</span>

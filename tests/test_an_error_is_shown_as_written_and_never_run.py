@@ -35,7 +35,7 @@ def test_a_failed_command_shows_the_message_as_text(client):
 
 
 def test_a_failed_command_still_reads_as_before(client):
-    assert main._cmd_error_html("PIN refused") == '<span style="color:#ef4444">✗ PIN refused</span>'
+    assert main._cmd_error_html("PIN refused") == '<span style="color:var(--red)">✗ PIN refused</span>'
 
 
 def test_the_mqtt_test_shows_the_reason_as_text(client, monkeypatch):

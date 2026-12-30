@@ -275,7 +275,7 @@
               <span data-eye="on">{{ ico_eye() }}</span><span data-eye="off" class="hidden">{{ ico_eye_off() }}</span></button>
           </span>
         </label>
-        <button type="submit" class="px-3 py-2 rounded-lg text-sm font-medium text-white bg-brand/80 hover:bg-brand">{{ t('save') if is_addon else t('auth_enable') }}</button>
+        <button type="submit" class="px-3 py-2 rounded-lg text-sm font-medium text-white bg-brand hover:opacity-90">{{ t('save') if is_addon else t('auth_enable') }}</button>
       </form>
       <p class="text-[11px] text-slate-500 mt-2">{{ t('auth_hint') }}</p>
       <p class="text-[11px] text-slate-500 mt-1">{{ t('auth_addon_lockout_hint') if is_addon else t('auth_lockout_hint') }}</p>

@@ -7,7 +7,7 @@
   <base href="{{ request.headers.get('x-ingress-path', '') }}/">
   <title>LeapMotor Mate — Setup</title>
   <script src="static/vendor/tailwind.js"></script>
-  <script>tailwind.config = { theme: { extend: { colors: { brand: '#14b8a6' } } } }</script>
+  {% include 'partials/_palette.html' %}
 </head>
 <body class="min-h-full bg-slate-900 text-slate-100 flex items-center justify-center p-4">
 
@@ -106,12 +106,12 @@
     <input type="hidden" name="vehicles_json" id="h-vehicles" value="">
 
     {% if error %}
-    <div style="background:#ef444422;border:1px solid #ef444455;border-radius:10px;padding:12px 16px;color:#fca5a5;font-size:14px">
+    <div style="background:#ef444422;border:1px solid #ef444455;border-radius:10px;padding:12px 16px;color:var(--red);font-size:14px">
       {{ error }}
     </div>
     {% endif %}
 
-    <div id="acct-warn" style="background:#f59e0b18;border:1px solid #f59e0b44;border-radius:10px;padding:10px 14px;color:#fcd34d;font-size:13px;line-height:1.45">⚠️ Use a Leapmotor account dedicated to Mate only. Don't use this account in any other app, add-on, Docker or integration at the same time — they evict each other's session and you'll get missing or inconsistent data.</div>
+    <div id="acct-warn" style="background:#f59e0b18;border:1px solid #f59e0b44;border-radius:10px;padding:10px 14px;color:var(--amber);font-size:13px;line-height:1.45">⚠️ Use a Leapmotor account dedicated to Mate only. Don't use this account in any other app, add-on, Docker or integration at the same time — they evict each other's session and you'll get missing or inconsistent data.</div>
 
     <!-- Email -->
     <div>
@@ -192,7 +192,7 @@
     <!-- Detect button -->
     <button type="button" onclick="detectCar()" id="btn-detect"
             class="w-full py-3 rounded-xl font-semibold text-sm transition-all cursor-pointer"
-            style="border:1px solid #14b8a6;color:#14b8a6;background:transparent">
+            style="border:1px solid #14b8a6;color:var(--brand-ink);background:transparent">
       <span id="detect-label">🔍 Detect My Car</span>
     </button>
 
@@ -632,10 +632,10 @@ async function startDemo() {
 // works under HA ingress.
 function waitForRestart(msg, wantDemo) {
   const ov = document.createElement('div');
-  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;'
-    + 'flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#e2e8f0;'
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--page);display:flex;'
+    + 'flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--text);'
     + 'text-align:center;padding:24px';
-  ov.innerHTML = '<div style="width:42px;height:42px;border:4px solid #334155;'
+  ov.innerHTML = '<div style="width:42px;height:42px;border:4px solid var(--line);'
     + 'border-top-color:#14b8a6;border-radius:50%;animation:lmspin 1s linear infinite"></div>'
     + '<div style="font-size:15px">' + msg + '</div>'
     + '<style>@keyframes lmspin{to{transform:rotate(360deg)}}</style>';
@@ -661,11 +661,11 @@ function selectBattery(v, reev) {
   document.getElementById('h-is-reev').value = reev ? '1' : '0';
   document.querySelectorAll('.bat-opt').forEach(el => {
     const sel = el.dataset.v === v;
-    el.style.background   = sel ? '#14b8a622' : '#1e293b';
-    el.style.borderColor  = sel ? '#14b8a6'   : '#334155';
+    el.style.background   = sel ? '#14b8a622' : mateColor('surface');
+    el.style.borderColor  = sel ? 'var(--brand)' : 'var(--line)';
     const dot = el.querySelector('.bat-dot');
-    dot.style.background   = sel ? '#14b8a6' : 'transparent';
-    dot.style.borderColor  = sel ? '#14b8a6' : '#475569';
+    dot.style.background   = sel ? 'var(--brand)' : 'transparent';
+    dot.style.borderColor  = sel ? 'var(--brand)' : 'var(--line-strong)';
   });
 }
 
@@ -681,11 +681,11 @@ function selectCarBattery(vin, v, reev) {
   CARS[vin].is_reev = reev ? '1' : '0';
   document.querySelectorAll(`[data-car="${vin}"] .bat-opt`).forEach(el => {
     const sel = el.dataset.v === String(v);
-    el.style.background  = sel ? '#14b8a622' : '#1e293b';
-    el.style.borderColor = sel ? '#14b8a6'   : '#334155';
+    el.style.background  = sel ? '#14b8a622' : mateColor('surface');
+    el.style.borderColor = sel ? 'var(--brand)' : 'var(--line)';
     const dot = el.querySelector('.bat-dot');
-    dot.style.background  = sel ? '#14b8a6' : 'transparent';
-    dot.style.borderColor = sel ? '#14b8a6' : '#475569';
+    dot.style.background  = sel ? 'var(--brand)' : 'transparent';
+    dot.style.borderColor = sel ? 'var(--brand)' : 'var(--line-strong)';
   });
   syncCars();
 }
@@ -713,20 +713,20 @@ function buildCarCards(cars) {
                      battery: options.length ? String(options[0].v) : '',
                      is_reev: options.length && options[0].reev ? '1' : '0', pin: mainPin};
     html += `
-      <div data-car="${car.vin}" style="background:#0b1220;border:1px solid #1e293b;border-radius:12px;padding:14px 16px;margin-bottom:12px">
-        <div style="color:#f1f5f9;font-size:15px;font-weight:700;margin-bottom:10px">🚗 ${s.carLine(car.car_type, car.vin)}</div>`;
+      <div data-car="${car.vin}" style="background:var(--inset);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px">
+        <div style="color:var(--text);font-size:15px;font-weight:700;margin-bottom:10px">🚗 ${s.carLine(car.car_type, car.vin)}</div>`;
     if (options.length) {
       html += `
-        <div style="font-size:13px;font-weight:500;color:#cbd5e1;margin-bottom:8px">${s.batteryLabel}</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text-2);margin-bottom:8px">${s.batteryLabel}</div>
         <div style="display:flex;flex-direction:column;gap:8px">`;
       options.forEach(opt => {
         html += `
           <div class="bat-opt" data-v="${opt.v}"
                onclick="selectCarBattery('${car.vin}', '${opt.v}', ${opt.reev ? 'true' : 'false'})"
                style="display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;
-                      border:1px solid #334155;background:#1e293b;cursor:pointer">
-            <span class="bat-dot" style="width:14px;height:14px;border-radius:50%;border:2px solid #475569;flex-shrink:0"></span>
-            <span style="color:#e2e8f0;font-size:13px">${opt.label}</span>
+                      border:1px solid var(--line);background:var(--surface);cursor:pointer">
+            <span class="bat-dot" style="width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);flex-shrink:0"></span>
+            <span style="color:var(--text);font-size:13px">${opt.label}</span>
           </div>`;
       });
       html += `
@@ -737,19 +737,19 @@ function buildCarCards(cars) {
       // wizard at all. With ONE car this case already falls back to a kWh field (buildManualInput);
       // a card gets the same field and the same hint, feeding this car's own answer.
       html += `
-        <div style="font-size:13px;font-weight:500;color:#cbd5e1;margin-bottom:8px">${s.manualEntry}</div>
+        <div style="font-size:13px;font-weight:500;color:var(--text-2);margin-bottom:8px">${s.manualEntry}</div>
         <input type="number" class="manual-battery" min="10" max="200" step="0.1"
                oninput="selectCarBattery('${car.vin}', this.value, false)"
-               style="width:100%;padding:10px 12px;border-radius:10px;background:#0f172a;
-                      border:1px solid #334155;color:#fff;font-size:14px;outline:none;box-sizing:border-box">
-        <p style="font-size:11px;color:#475569;margin-top:6px">${s.manualHint}</p>`;
+               style="width:100%;padding:10px 12px;border-radius:10px;background:var(--page);
+                      border:1px solid var(--line);color:#fff;font-size:14px;outline:none;box-sizing:border-box">
+        <p style="font-size:11px;color:var(--faint);margin-top:6px">${s.manualHint}</p>`;
     }
     html += `
-        <label style="display:block;margin-top:12px;color:#94a3b8;font-size:12px">${s.pinPerCar || 'PIN'}
+        <label style="display:block;margin-top:12px;color:var(--muted);font-size:12px">${s.pinPerCar || 'PIN'}
           <input type="password" maxlength="4" inputmode="numeric" value="${mainPin}"
                  oninput="setCarPin('${car.vin}', this.value)"
                  style="display:block;margin-top:4px;width:120px;padding:8px 10px;border-radius:8px;
-                        border:1px solid #334155;background:#0f172a;color:#e2e8f0;font-size:14px">
+                        border:1px solid var(--line);background:var(--page);color:var(--text);font-size:14px">
         </label>
       </div>`;
   });
@@ -760,17 +760,17 @@ function buildCarCards(cars) {
 
 function buildBatterySelector(options) {
   const s = strings[currentLang];
-  let html = `<div style="font-size:13px;font-weight:500;color:#cbd5e1;margin-bottom:8px">${s.batteryLabel}</div>`;
+  let html = `<div style="font-size:13px;font-weight:500;color:var(--text-2);margin-bottom:8px">${s.batteryLabel}</div>`;
   html += `<div style="display:flex;flex-direction:column;gap:8px">`;
   options.forEach(opt => {
     html += `
       <div class="bat-opt" data-v="${opt.v}"
            onclick="selectBattery('${opt.v}', ${opt.reev ? 'true' : 'false'})"
            style="display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;
-                  border:1px solid #334155;background:#1e293b;cursor:pointer;transition:all .15s">
-        <div class="bat-dot" style="width:14px;height:14px;border-radius:50%;border:2px solid #475569;
+                  border:1px solid var(--line);background:var(--surface);cursor:pointer;transition:all .15s">
+        <div class="bat-dot" style="width:14px;height:14px;border-radius:50%;border:2px solid var(--line-strong);
                                     flex-shrink:0;transition:all .15s;background:transparent"></div>
-        <span style="color:#f1f5f9;font-size:14px;font-weight:500">${opt.label}</span>
+        <span style="color:var(--text);font-size:14px;font-weight:500">${opt.label}</span>
       </div>`;
   });
   html += `</div>`;
@@ -785,9 +785,9 @@ function buildAutoBattery(kwh, label) {
                 padding:12px 16px;display:flex;align-items:center;gap:12px">
       <div style="font-size:22px;line-height:1">🔋</div>
       <div>
-        <div style="color:#14b8a6;font-size:11px;font-weight:600;text-transform:uppercase;
+        <div style="color:var(--brand-ink);font-size:11px;font-weight:600;text-transform:uppercase;
                     letter-spacing:.05em">${s.batteryAutoSet}</div>
-        <div style="color:#f1f5f9;font-size:15px;font-weight:700;margin-top:2px">${label}</div>
+        <div style="color:var(--text);font-size:15px;font-weight:700;margin-top:2px">${label}</div>
       </div>
     </div>`;
 }
@@ -795,12 +795,12 @@ function buildAutoBattery(kwh, label) {
 function buildManualInput() {
   const s = strings[currentLang];
   return `
-    <div style="font-size:13px;font-weight:500;color:#cbd5e1;margin-bottom:8px">${s.manualEntry}</div>
+    <div style="font-size:13px;font-weight:500;color:var(--text-2);margin-bottom:8px">${s.manualEntry}</div>
     <input type="number" id="manual-battery" min="10" max="200" step="0.1"
            oninput="document.getElementById('h-battery').value=this.value"
-           style="width:100%;padding:12px 16px;border-radius:12px;background:#0f172a;
-                  border:1px solid #334155;color:#fff;font-size:14px;outline:none;box-sizing:border-box">
-    <p style="font-size:11px;color:#475569;margin-top:6px">${s.manualHint}</p>`;
+           style="width:100%;padding:12px 16px;border-radius:12px;background:var(--page);
+                  border:1px solid var(--line);color:#fff;font-size:14px;outline:none;box-sizing:border-box">
+    <p style="font-size:11px;color:var(--faint);margin-top:6px">${s.manualHint}</p>`;
 }
 
 // ── Detection flow ────────────────────────────────────────────────────────────
@@ -822,7 +822,7 @@ async function detectCar() {
   if (!user || !pwd || !pin) {
     showResult(`
       <div style="background:#ef444422;border:1px solid #ef444455;border-radius:10px;
-                  padding:12px 16px;color:#fca5a5;font-size:14px">
+                  padding:12px 16px;color:var(--red);font-size:14px">
         ${s.required}
       </div>`);
     return;
@@ -849,13 +849,13 @@ async function detectCar() {
       // Failure: show error + manual input
       showResult(`
         <div style="background:#ef444422;border:1px solid #ef444455;border-radius:12px;padding:14px 16px">
-          <div style="color:#fca5a5;font-size:13px;font-weight:600;margin-bottom:6px">✗ ${s.detectFail}</div>
-          <div style="color:#fca5a5;font-size:12px;opacity:.8;margin-bottom:14px">${data.error || ''}</div>
+          <div style="color:var(--red);font-size:13px;font-weight:600;margin-bottom:6px">✗ ${s.detectFail}</div>
+          <div style="color:var(--red);font-size:12px;opacity:.8;margin-bottom:14px">${data.error || ''}</div>
           ${data.no_vehicle
-            ? `<div style="color:#fbbf24;font-size:12px;margin-bottom:14px">${s.noVehicle}</div>` : ''}
+            ? `<div style="color:var(--amber);font-size:12px;margin-bottom:14px">${s.noVehicle}</div>` : ''}
           ${data.password_refused && pwd.length > APP_PASSWORD_KEEPS
-            ? `<div style="color:#fbbf24;font-size:12px;margin-bottom:14px">${s.pwdCutShort}</div>` : ''}
-          <div style="color:#fbbf24;font-size:12px;margin-bottom:14px">${s.pinNotSaved}</div>
+            ? `<div style="color:var(--amber);font-size:12px;margin-bottom:14px">${s.pwdCutShort}</div>` : ''}
+          <div style="color:var(--amber);font-size:12px;margin-bottom:14px">${s.pinNotSaved}</div>
           ${buildManualInput()}
         </div>`);
       document.getElementById('h-battery').value = '';
@@ -870,8 +870,8 @@ async function detectCar() {
       if ((data.vehicles || []).length > 1) {
         showResult(`
           <div style="background:#14b8a615;border:1px solid #14b8a640;border-radius:12px;padding:12px 16px;margin-bottom:12px">
-            <div style="color:#14b8a6;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">${s.detected}</div>
-            <div style="color:#f1f5f9;font-size:14px;margin-top:2px">${data.vehicles.length} 🚗</div>
+            <div style="color:var(--brand-ink);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em">${s.detected}</div>
+            <div style="color:var(--text);font-size:14px;margin-top:2px">${data.vehicles.length} 🚗</div>
           </div>
           ${buildCarCards(data.vehicles)}`);
         document.getElementById('btn-submit').style.display = 'block';
@@ -901,9 +901,9 @@ async function detectCar() {
                     padding:14px 16px;margin-bottom:12px;display:flex;align-items:center;gap:12px">
           <div style="font-size:28px;line-height:1">🚗</div>
           <div>
-            <div style="color:#14b8a6;font-size:12px;font-weight:600;text-transform:uppercase;
+            <div style="color:var(--brand-ink);font-size:12px;font-weight:600;text-transform:uppercase;
                         letter-spacing:.05em">${s.detected}</div>
-            <div style="color:#f1f5f9;font-size:16px;font-weight:700;margin-top:2px">
+            <div style="color:var(--text);font-size:16px;font-weight:700;margin-top:2px">
               ${s.carLine(data.car_type, data.vin)}
             </div>
           </div>
@@ -915,10 +915,10 @@ async function detectCar() {
   } catch (err) {
     showResult(`
       <div style="background:#ef444422;border:1px solid #ef444455;border-radius:12px;padding:14px 16px">
-        <div style="color:#fca5a5;font-size:13px;font-weight:600;margin-bottom:10px">
+        <div style="color:var(--red);font-size:13px;font-weight:600;margin-bottom:10px">
           ✗ ${s.detectFail}: ${err.message}
         </div>
-        <div style="color:#fbbf24;font-size:12px;margin-bottom:14px">${s.pinNotSaved}</div>
+        <div style="color:var(--amber);font-size:12px;margin-bottom:14px">${s.pinNotSaved}</div>
         ${buildManualInput()}
       </div>`);
     document.getElementById('h-battery').value = '';

@@ -1,0 +1,143 @@
+{# The colours and the theme, in the <head> of every page, right after Tailwind. #}
+  <style>
+    /* Every colour of the interface, once per theme, named for what it is used for.
+       A page takes them by name, in a style="" too: var(--surface). Tailwind's slate, amber, green… classes are pointed
+       at the same values below, so bg-slate-800 and var(--surface) are one colour and turn over together.
+       The three numbers are what Tailwind needs to write a shade of one (bg-slate-800/40). */
+    :root {
+      color-scheme: dark;     /* the browser's own parts (date icons, pickers, scrollbars) drawn for a dark page */
+      --page-rgb: 31 34 41;        /* behind everything */
+      --side-rgb: 27 29 35;        /* the menu, and a panel sunk below the page */
+      --surface-rgb: 38 41 48;     /* a card */
+      --inset-rgb: 33 36 43;       /* a row or a chart's ground inside a card */
+      --raised-rgb: 53 57 67;      /* a button, the chosen option */
+      --hover-rgb: 64 70 82;       /* the same under the pointer */
+      --line-rgb: 58 62 72;        /* between two rows */
+      --line-strong-rgb: 84 90 103;/* round a button */
+      --edge-rgb: 123 129 141;     /* round a field: 3:1 against the card */
+      --text-rgb: 239 240 242;
+      --text-2-rgb: 198 202 209;
+      --muted-rgb: 166 171 179;
+      --faint-rgb: 152 158 168;    /* the quietest text there is: still 4.5:1 on a card */
+      --ink-rgb: 255 255 255;      /* text-white: turns over on a card, stays white on a filled button (below) */
+      --brand-ink-rgb: 44 196 177; /* the accent as text or a line; a filled button keeps the brand colour */
+      --amber-rgb: 251 191 36;
+      --green-rgb: 74 222 128;
+      --red-rgb: 248 113 113;
+      --blue-rgb: 96 165 250;
+      --sky-rgb: 56 189 248;
+      --orange-rgb: 251 146 60;
+      --violet-rgb: 167 139 250;
+      --pink-rgb: 232 121 249;
+      --on-brand-rgb: 6 37 33;     /* on a button filled with the accent: white there is 2.5:1 */
+      --vivid: 100%;               /* how much of a bright colour is left when it is text: color-mix(in oklab, <colour> var(--vivid), black) */
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --page-rgb: 242 243 245;
+      --side-rgb: 233 235 239;
+      --surface-rgb: 255 255 255;
+      --inset-rgb: 246 247 249;
+      --raised-rgb: 235 236 239;
+      --hover-rgb: 224 226 231;
+      --line-rgb: 224 227 232;
+      --line-strong-rgb: 195 200 208;
+      --edge-rgb: 133 139 150;
+      --text-rgb: 26 28 32;
+      --text-2-rgb: 58 63 74;
+      --muted-rgb: 87 93 104;
+      --faint-rgb: 97 103 115;
+      --ink-rgb: 22 24 29;
+      --brand-ink-rgb: 13 100 93;
+      --amber-rgb: 122 78 0;
+      --green-rgb: 17 108 52;
+      --red-rgb: 185 28 28;
+      --blue-rgb: 29 78 216;
+      --sky-rgb: 3 105 161;
+      --orange-rgb: 154 72 11;
+      --violet-rgb: 109 40 217;
+      --pink-rgb: 162 28 175;
+      --on-brand-rgb: 255 255 255;
+      --vivid: 60%;
+    }
+    :root {
+      --page: rgb(var(--page-rgb)); --side: rgb(var(--side-rgb)); --surface: rgb(var(--surface-rgb)); --inset: rgb(var(--inset-rgb));
+      --raised: rgb(var(--raised-rgb)); --hover: rgb(var(--hover-rgb));
+      --line: rgb(var(--line-rgb)); --line-strong: rgb(var(--line-strong-rgb)); --edge: rgb(var(--edge-rgb));
+      --text: rgb(var(--text-rgb)); --text-2: rgb(var(--text-2-rgb)); --muted: rgb(var(--muted-rgb)); --faint: rgb(var(--faint-rgb)); --ink: rgb(var(--ink-rgb));
+      --brand: #14b8a6; --brand-ink: rgb(var(--brand-ink-rgb)); --on-brand: rgb(var(--on-brand-rgb));
+      --amber: rgb(var(--amber-rgb)); --green: rgb(var(--green-rgb)); --red: rgb(var(--red-rgb)); --blue: rgb(var(--blue-rgb)); --sky: rgb(var(--sky-rgb));
+      --orange: rgb(var(--orange-rgb)); --violet: rgb(var(--violet-rgb)); --pink: rgb(var(--pink-rgb));
+    }
+    /* On a filled button the text is white in both themes, and the light theme's fill is dark enough to read it on. */
+    .bg-teal-500, .bg-teal-600, .bg-red-500, .bg-red-600, .bg-green-500, .bg-green-600, .bg-emerald-600, .bg-blue-600, .bg-amber-600, .bg-orange-500 { --ink-rgb: 255 255 255; }
+    html[data-theme="light"] { --brand: #0f766e; }
+    .bg-brand { --ink-rgb: var(--on-brand-rgb); }
+    input:not([type="range"]):not([type="checkbox"]):not([type="radio"]), select, textarea { --line-strong-rgb: var(--edge-rgb); }
+  </style>
+  <script>
+    // Before anything is painted: the theme the reader chose, and Tailwind's colours pointed at the ones above.
+    (function () {
+      var KEY = 'lm_theme', root = document.documentElement, system = matchMedia('(prefers-color-scheme: light)');
+      function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+      function choice() { var c = stored(); return c === 'light' || c === 'auto' ? c : 'dark'; }     // dark until told otherwise
+      function shown() { var c = choice(); return c === 'auto' ? (system.matches ? 'light' : 'dark') : c; }
+      function paint() {
+        root.dataset.theme = shown();
+        var bar = document.querySelector('meta[name="theme-color"]');
+        if (bar) bar.content = shown() === 'light' ? '#ffffff' : '#262930';
+      }
+      paint();
+      try { root.classList.toggle('menu-folded', localStorage.getItem('lm_menu_folded') === '1'); } catch (e) { /* blocked storage */ }
+      // The charts are drawn with the colours of the moment, so a page that has some is drawn again in the new ones.
+      function repaint() {
+        var was = root.dataset.theme;
+        paint();
+        if (was !== root.dataset.theme && document.querySelector('.apexcharts-canvas, canvas, .leaflet-container')) (window.lmReload || function () { location.reload(); })();
+      }
+      system.addEventListener('change', repaint);
+      addEventListener('storage', function (e) { if (e.key === KEY) repaint(); });     // chosen in another tab
+      window.mateTheme = {
+        get: choice,
+        set: function (value) { try { localStorage.setItem(KEY, value); } catch (e) { /* blocked storage: for this page only */ } repaint(); }
+      };
+      // A colour of the palette as a chart needs it, already worked out: mateColor('muted'), mateColor('muted', 0.15).
+      window.mateColor = function (name, alpha) {
+        var v = getComputedStyle(root).getPropertyValue('--' + name + '-rgb').trim().split(/\s+/).join(', ');
+        return alpha == null ? 'rgb(' + v + ')' : 'rgba(' + v + ', ' + alpha + ')';
+      };
+
+      // A line's own colour (#rrggbb), darkened in the light theme until its name can be read in it, on a card or on the page.
+      window.mateInk = function (hex) {
+        if (root.dataset.theme !== 'light' || !/^#[0-9a-f]{6}$/i.test(hex)) return hex;
+        var rgb = [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); });
+        function light() {
+          var f = rgb.map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+          return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2];
+        }
+        while (1.05 / (light() + 0.05) < 5.5) rgb = rgb.map(function (v) { return v * 0.96; });
+        return '#' + rgb.map(function (v) { return Math.round(v).toString(16).padStart(2, '0'); }).join('');
+      };
+
+      if (!window.tailwind) return;
+      function c(name) { return 'rgb(var(--' + name + '-rgb) / <alpha-value>)'; }
+      // The lighter shades of a colour are written for text on a dark card; the light theme needs the dark end of it.
+      function shades(name) { return { 100: c(name), 200: c(name), 300: c(name), 400: c(name), 500: c(name) }; }
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: { brand: 'var(--brand)' },
+            backgroundColor: { brand: 'color-mix(in srgb, var(--brand) calc(<alpha-value> * 100%), transparent)',
+              slate: { 950: c('side'), 900: c('page'), 800: c('surface'), 700: c('raised'), 600: c('hover') } },
+            borderColor: { brand: c('brand-ink'), slate: { 900: c('page'), 800: c('line'), 700: c('line'), 600: c('line-strong'), 500: c('edge'), 400: c('edge') } },
+            divideColor: { slate: { 800: c('line'), 700: c('line') } },
+            textColor: { brand: c('brand-ink'), white: c('ink'),
+              slate: { 100: c('text'), 200: c('text'), 300: c('text-2'), 400: c('muted'), 500: c('faint'), 600: c('faint'), 700: c('edge') },
+              amber: shades('amber'), yellow: shades('amber'), green: shades('green'), emerald: shades('green'), red: shades('red'), rose: shades('red'),
+              blue: shades('blue'), sky: shades('sky'), cyan: shades('sky'), teal: shades('brand-ink'), orange: shades('orange'),
+              violet: shades('violet'), purple: shades('violet'), fuchsia: shades('pink') }
+          }
+        }
+      };
+    })();
+  </script>

@@ -58,7 +58,7 @@
      root. It remains a shortcut to a server you run: with that server off, the icon opens
      nothing. #}
   <link rel="manifest" href="static/manifest.webmanifest">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#262930">
   <link rel="apple-touch-icon" href="static/mate-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -68,17 +68,9 @@
   <script src="static/vendor/htmx.min.js"></script>
   <script src="static/vendor/apexcharts.min.js"></script>
   {# The grid of every chart: faint on a card and on a chart's darker bands alike. #}
-  <script>window.mateChartGrid = 'rgba(148, 163, 184, 0.15)';</script>
   <script src="{{ script('band-chart.js') }}"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: { brand: '#14b8a6' }
-        }
-      }
-    }
-  </script>
+  {% include 'partials/_palette.html' %}
+  <script>window.mateChartGrid = mateColor('muted', 0.15);</script>
   <style>
     .soc-bar { transition: width 0.6s ease; }
 
@@ -90,22 +82,22 @@
       border-radius: 0.5rem;
       font-size: 0.875rem;
       font-weight: 500;
-      color: rgb(148 163 184);
+      color: var(--muted);
       text-decoration: none;
       transition: background 0.15s, color 0.15s;
     }
-    .nav-link:hover { color: white; background: rgb(51 65 85); }
-    .nav-link.active { color: white; background: rgb(51 65 85); }
+    .nav-link:hover { color: var(--ink); background: var(--raised); }
+    .nav-link.active { color: var(--ink); background: var(--raised); }
 
     .card {
-      background: rgb(30 41 59);
+      background: var(--surface);
       border-radius: 0.75rem;
       padding: 1.25rem;
-      border: 1px solid rgb(51 65 85);
+      border: 1px solid var(--line);
     }
     .stat-label {
       font-size: 0.75rem;
-      color: rgb(148 163 184);
+      color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
       margin-bottom: 0.25rem;
@@ -113,7 +105,7 @@
     .stat-value {
       font-size: 1.5rem;
       font-weight: 700;
-      color: white;
+      color: var(--ink);
     }
     /* A fixed 3-up row of counters leaves each tile about 100px on a phone, and the label inside
        is one uppercase word that cannot wrap. Dutch BINNENKORT measures 83px there, so it touches
@@ -124,7 +116,7 @@
     @media (max-width: 480px) {
       .stat-tiles .stat-label { font-size: 0.7rem; letter-spacing: 0; }
     }
-    .bg-slate-750 { background: rgb(36 49 65); }
+    .bg-slate-750 { background: var(--raised); }
 
     /* ── Trips tree ─────────────────────────────────────────────── */
     .tree-summary {
@@ -132,20 +124,20 @@
       cursor: pointer; user-select: none; list-style: none;
     }
     .tree-summary::-webkit-details-marker { display: none; }
-    .tree-year  { padding: .75rem 1rem;   border-radius: .75rem; background: #1e293b; border: 1px solid #334155; }
-    .tree-month { padding: .625rem 1rem;  border-radius: .5rem;  background: #0f172a; border: 1px solid #1e293b; }
-    .tree-day   { padding: .5rem .75rem;  border-radius: .5rem;  background: #0a1628; border: 1px solid #1a2438; }
-    .chevron { transition: transform .2s; display: inline-block; color: rgb(100 116 139); }
+    .tree-year  { padding: .75rem 1rem;   border-radius: .75rem; background: var(--surface); border: 1px solid var(--line); }
+    .tree-month { padding: .625rem 1rem;  border-radius: .5rem;  background: var(--page); border: 1px solid var(--line); }
+    .tree-day   { padding: .5rem .75rem;  border-radius: .5rem;  background: var(--inset); border: 1px solid var(--line); }
+    .chevron { transition: transform .2s; display: inline-block; color: var(--faint); }
     details[open] > .tree-summary .chevron { transform: rotate(90deg); }
 
     /* ── Trip row, and the charge row that reads like it ────────── */
     .trip-row {
       display: flex; align-items: center; gap: .75rem;
       padding: .5rem .75rem; border-radius: .5rem;
-      background: #060e1a; border: 1px solid #111c2e;
+      background: var(--inset); border: 1px solid var(--line);
       text-decoration: none; transition: background .15s, border-color .15s;
     }
-    .trip-row:hover { background: rgba(51,65,85,.4); border-color: #334155; }
+    .trip-row:hover { background: rgb(var(--raised-rgb) / .4); border-color: var(--line); }
     @media (max-width: 639px) { .trip-row { column-gap: .5rem; } }   /* a phone's middle column needs the room */
     /* A trip row lays out by its own width, not the window's: a sidebar, or the Overview's card, leaves it far less.
        Narrow, the places and the battery take lines of their own; wider, the energy's source goes under the figures;
@@ -160,19 +152,19 @@
     }
     @container (min-width: 800px) { .trip-row .trip-source { width: auto; margin-top: 0; margin-left: .5rem; text-align: left; } }
     /* A charge row is a <summary>: the click opens the body under it, its buttons keep their own click. */
-    .charge-row { cursor: pointer; list-style: none; border-color: #1e293b; }   /* four lines a row: a border a shade lighter than a trip's keeps them apart */
+    .charge-row { cursor: pointer; list-style: none; border-color: var(--line); }   /* four lines a row: a border a shade lighter than a trip's keeps them apart */
     .charge-row::-webkit-details-marker { display: none; }
     /* An opened card stands out from the rows around it: a lighter border on the row and the body, more room after it. */
     .charge-card[open] { margin-bottom: 1rem; }
-    .charge-card[open] > .charge-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-color: #334155; }
-    .charge-body { background: #0b1526; border: 1px solid #1e293b; border-top: 0; border-radius: 0 0 .5rem .5rem; padding: .75rem; }
-    .charge-card[open] > .charge-body { border-color: #334155; }
+    .charge-card[open] > .charge-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-color: var(--line); }
+    .charge-body { background: var(--inset); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 .5rem .5rem; padding: .75rem; }
+    .charge-card[open] > .charge-body { border-color: var(--line); }
     .charge-note-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .charge-actions > button { white-space: nowrap; }
     /* The curve's thumbnail draws its own two frames; a charge without a curve (✎, ✨) gets one box instead. */
     .charge-thumb { width: 84px; height: 64px; flex-shrink: 0; }
     @media (min-width: 640px) { .charge-thumb { width: 120px; } }   /* a computer's row: proportions nearer the big chart's */
-    .charge-thumb-box { border-radius: .375rem; background: #0a1424; border: 1px solid #1a2438; }
+    .charge-thumb-box { border-radius: .375rem; background: var(--inset); border: 1px solid var(--line); }
     /* On a phone the middle column dissolves: the times and type stay beside the kWh, and the lines after
        them (where it happened, the note) take the row's whole width, as a trip row's places do. One
        element each, since the routes that redraw them address them by id. */
@@ -188,7 +180,7 @@
     .trip-places > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .trip-thumb {
       width: 84px; height: 48px; flex-shrink: 0; border-radius: .375rem;
-      background: #0a1424; border: 1px solid #1a2438; object-fit: cover;
+      background: var(--inset); border: 1px solid var(--line); object-fit: cover;
     }
 
     /* ── Charge card: where it happened ─────────────────────────── */
@@ -202,20 +194,20 @@
       font-size: .72rem; font-weight: 600; line-height: 1; white-space: nowrap;
     }
     .eff-pill .unit { font-weight: 400; opacity: .7; font-size: .65rem; }
-    .eff-good { color: #4ade80; background: rgba(34,197,94,.12); }
-    .eff-mid  { color: #facc15; background: rgba(234,179,8,.12); }
-    .eff-bad  { color: #f87171; background: rgba(239,68,68,.12); }
+    .eff-good { color: var(--green); background: rgba(34,197,94,.12); }
+    .eff-mid  { color: var(--amber); background: rgba(234,179,8,.12); }
+    .eff-bad  { color: var(--red); background: rgba(239,68,68,.12); }
 
     /* ── SOC mini gauge (remaining vs used) ─────────────────────── */
     .soc-mini {
       position: relative; width: 64px; height: 7px; flex-shrink: 0;
-      border-radius: 999px; background: #1e293b; overflow: hidden;
+      border-radius: 999px; background: var(--surface); overflow: hidden;
     }
     .soc-mini i { position: absolute; top: 0; height: 100%; display: block; }
     .soc-rem  { left: 0; background: #22c55e; }
     .soc-used { background: linear-gradient(90deg, #f59e0b, #ef4444); }
 
-    /* ── Trips dashboard: hero tiles (Mushroom-gradient) ────────── */
+    /* ── Trips dashboard: hero tiles (a surface, so its figures keep the page's colours) ────────── */
     .hero-wrap { container-type: inline-size; }
     .hero-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
     /* All the tiles in one row where five fit, measured on the page beside Mate's and HA's sidebars, not the window;
@@ -226,33 +218,28 @@
     .hero-tile {
       position: relative; overflow: hidden; border-radius: 1rem;
       padding: 1rem 1.1rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .5rem;
-      border: 1px solid rgba(148,163,184,.12);
+      border: 1px solid var(--line); background: var(--surface);
     }
     .hero-ico {
       width: 42px; height: 42px; flex-shrink: 0; border-radius: .75rem;
       display: flex; align-items: center; justify-content: center;
-      font-size: 1.25rem; background: rgba(255,255,255,.10);
+      font-size: 1.25rem; background: var(--raised);
     }
-    .hero-val   { font-size: 1.5rem; font-weight: 700; color: #fff; line-height: 1.1; }
-    .hero-val .u { font-size: .8rem; font-weight: 400; color: rgba(255,255,255,.65); margin-left: .15rem; }
+    .hero-val   { font-size: 1.5rem; font-weight: 700; color: var(--ink); line-height: 1.1; }
+    .hero-val .u { font-size: .8rem; font-weight: 400; color: var(--muted); margin-left: .15rem; }
     .hero-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em;
-                  color: rgba(255,255,255,.6); margin-top: .15rem; }
-    .t-dist  { background: linear-gradient(135deg, #0d9488 0%, #115e59 100%); }
-    .t-trips { background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); }
-    .t-eff   { background: linear-gradient(135deg, #334155 0%, #1e293b 100%); }
-    .t-regen { background: linear-gradient(135deg, #16a34a 0%, #14532d 100%); }
-    .t-energy { background: linear-gradient(135deg, #0284c7 0%, #0c4a6e 100%); }
+                  color: var(--muted); margin-top: .15rem; }
 
     /* ── Inline collapse button (inside year/month summaries) ─────── */
     .collapse-btn {
       display: none; align-items: center; justify-content: center;
       width: 20px; height: 20px; flex-shrink: 0;
       border-radius: 4px; border: 1px solid transparent;
-      background: transparent; color: #64748b;
+      background: transparent; color: var(--faint);
       font-size: 13px; cursor: pointer; line-height: 1;
       transition: background .12s, color .12s, border-color .12s;
     }
-    .collapse-btn:hover { background: rgba(51,65,85,.6); border-color: #475569; color: #e2e8f0; }
+    .collapse-btn:hover { background: rgb(var(--raised-rgb) / .6); border-color: var(--line-strong); color: var(--text); }
     details[open] > summary .collapse-btn { display: inline-flex; }
 
     /* ── Hero tiles: compact on small phones ───────── */
@@ -266,7 +253,6 @@
       .hero-label { font-size: .62rem; letter-spacing: .03em; white-space: normal; line-height: 1.3; }
     }
 
-    :root { color-scheme: dark; }     /* the browser's own parts (date icons, pickers, scrollbars) drawn for a dark page */
     .htmx-indicator { display: none; }
     .htmx-request .htmx-indicator { display: inline; }
     .htmx-request.htmx-indicator { display: inline; }
@@ -541,7 +527,7 @@
          padding:8px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3)">
       <span>🧪 {{ t('demo_banner') }}</span>
       <button type="button" id="demo-exit-btn" onclick="exitDemo()"
-              style="background:#0f172a;color:#fff;border:0;border-radius:8px;padding:6px 12px;
+              style="background:var(--page);color:#fff;border:0;border-radius:8px;padding:6px 12px;
                      font-size:12px;font-weight:700;cursor:pointer">{{ t('demo_exit') }}</button>
     </div>
     {% endif %}
@@ -579,7 +565,7 @@
          box-shadow:0 2px 10px rgba(0,0,0,.3)">
       <span>⚠ {{ t('unconfigured_banner').format(cars=unconfigured_cars) }}</span>
       <a href="{{ request.headers.get('x-ingress-path', '') }}/setup"
-         style="background:#0f172a;color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;
+         style="background:var(--page);color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;
                 font-weight:700;text-decoration:none;white-space:nowrap">{{ t('unconfigured_banner_btn') }}</a>
     </div>
     {% endif %}
@@ -760,7 +746,7 @@
           title="{{ t('back_to_top') }}"
           style="display:none;position:fixed;bottom:1.25rem;right:1.25rem;z-index:900;
                  width:40px;height:40px;border-radius:50%;
-                 border:1px solid #475569;background:#1e293b;color:#94a3b8;
+                 border:1px solid var(--line-strong);background:var(--surface);color:var(--muted);
                  font-size:1.15rem;line-height:1;cursor:pointer;
                  align-items:center;justify-content:center;
                  box-shadow:0 2px 10px rgba(0,0,0,.45);
@@ -775,8 +761,8 @@
       btn.style.display = show ? 'flex' : 'none';
       if (show) { btn.style.alignItems = 'center'; btn.style.justifyContent = 'center'; }
     }, { passive: true });
-    btn.addEventListener('mouseenter', function () { btn.style.background = '#334155'; btn.style.color = '#e2e8f0'; });
-    btn.addEventListener('mouseleave', function () { btn.style.background = '#1e293b'; btn.style.color = '#94a3b8'; });
+    btn.addEventListener('mouseenter', function () { btn.style.background = 'var(--raised)'; btn.style.color = 'var(--text)'; });
+    btn.addEventListener('mouseleave', function () { btn.style.background = 'var(--surface)'; btn.style.color = 'var(--muted)'; });
   })();
   </script>
   <script>
@@ -1064,10 +1050,10 @@
     }
     function demoWaitRestart(msg) {
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;'
-        + 'flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#e2e8f0;'
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--page);display:flex;'
+        + 'flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--text);'
         + 'text-align:center;padding:24px';
-      ov.innerHTML = '<div style="width:42px;height:42px;border:4px solid #334155;'
+      ov.innerHTML = '<div style="width:42px;height:42px;border:4px solid var(--line);'
         + 'border-top-color:#14b8a6;border-radius:50%;animation:lmspin 1s linear infinite"></div>'
         + '<div style="font-size:15px">' + msg + '</div>'
         + '<style>@keyframes lmspin{to{transform:rotate(360deg)}}</style>';
@@ -1103,7 +1089,7 @@
   <div id="mate-confirm" role="dialog" aria-modal="true" aria-labelledby="mate-confirm-text"
        style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(2,6,23,.72);
               align-items:center;justify-content:center;padding:16px">
-    <div style="background:#0b1220;border:1px solid #334155;border-radius:12px;padding:18px;
+    <div style="background:var(--inset);border:1px solid var(--line);border-radius:12px;padding:18px;
                 max-width:380px;width:100%">
       <div id="mate-confirm-text" class="text-sm text-slate-200" style="line-height:1.5"></div>
       <div class="flex gap-2 mt-4 justify-end">
@@ -1198,7 +1184,7 @@
       if (old) old.remove();
       var box = document.createElement('div');
       box.className = 'lm-load-error mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-xs';
-      box.style.cssText = 'background:#f8717114;border:1px solid #f8717144;color:#fca5a5';
+      box.style.cssText = 'background:#f8717114;border:1px solid #f8717144;color:var(--red)';
       var msg = document.createElement('span');
       var code = d.xhr && d.xhr.status ? ' (' + d.xhr.status + ')' : '';
       msg.textContent = {{ t('load_failed') | tojson }} + code;

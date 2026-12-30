@@ -1,8 +1,8 @@
-<div style="background:#0b1220;border:1px solid #ca8a04;border-radius:10px;padding:12px" class="my-3">
+<div style="background:var(--inset);border:1px solid #ca8a04;border-radius:10px;padding:12px" class="my-3">
   <div class="text-sm font-semibold text-yellow-400 mb-2">{{ t('merge_preview_title') }}</div>
   <div class="flex gap-3 items-center">
     <img src="api/trips/merge-route.svg?a={{ a }}&b={{ b }}" alt="route"
-         style="width:140px;height:64px;background:#0f172a;border-radius:6px" class="shrink-0">
+         style="width:140px;height:64px;background:var(--page);border-radius:6px" class="shrink-0">
     <div style="font-size:12px" class="text-slate-300 space-y-0.5 flex-1">
       <div>🛣️ {{ (g.distance_km or 0) | dist(1) }}</div>
       <div>⏱ {{ (g.duration_min or 0)|int }} min <span class="text-slate-500">({{ t('driving_only') }})</span>{% if g.stop_min %} · ☕ {{ g.stop_min }} min {{ t('merge_stop') }}{% endif %}</div>

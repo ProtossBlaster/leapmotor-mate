@@ -38,7 +38,7 @@ sync_api = pytest.importorskip(
 )
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-FOOTNOTE_GREY = "rgb(100, 116, 139)"      # slate-500, what the sidebar prints the version in
+FOOTNOTE_GREY = "rgb(152, 158, 168)"      # slate-500 (--faint in the dark theme), what the sidebar prints the version in
 VIN = "LREEVC10TEST00001"
 T0 = datetime(2026, 8, 20, 8, 0, 0, tzinfo=timezone.utc)
 TANK_L = 47.5

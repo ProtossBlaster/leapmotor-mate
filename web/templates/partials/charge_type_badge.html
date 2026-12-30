@@ -11,7 +11,7 @@
   <div style="position:relative;display:inline-block">
     {% if ct %}
     <button onclick="document.getElementById('ct-menu-{{ charge.id }}').classList.toggle('hidden')"
-            style="background:{{ ct.color }}22;color:{{ ct.color }};border:1px solid {{ ct.color }}55;
+            style="background:{{ ct.color }}22;color:color-mix(in oklab, {{ ct.color }} var(--vivid), black);border:1px solid {{ ct.color }}55;
                    padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;
                    display:flex;align-items:center;gap:5px;white-space:nowrap">
       {{ ct.icon }} {{ ct.label }} <span style="font-size:9px;opacity:.7">▼</span>
@@ -21,14 +21,14 @@
        with the price, so this is not a charge waiting to be confirmed (db_reader.is_manual_charge;
        add-on #2). #}
     <button onclick="document.getElementById('ct-menu-{{ charge.id }}').classList.toggle('hidden')"
-            style="background:#94a3b822;color:#94a3b8;border:1px solid #94a3b855;
+            style="background:var(--raised);color:var(--muted);border:1px solid var(--line-strong);
                    padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;
                    display:flex;align-items:center;gap:5px;white-space:nowrap">
       ✎ {{ t('charge_manual') }} <span style="font-size:9px;opacity:.7">▼</span>
     </button>
     {% else %}
     <button onclick="document.getElementById('ct-menu-{{ charge.id }}').classList.toggle('hidden')"
-            style="background:#f59e0b22;color:#f59e0b;border:1px solid #f59e0b88;
+            style="background:#f59e0b22;color:var(--amber);border:1px solid #f59e0b88;
                    padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;
                    display:flex;align-items:center;gap:5px;white-space:nowrap">
       ❓ {{ t('charge_unconfirmed') }} <span style="font-size:9px;opacity:.7">▼</span>
@@ -37,11 +37,11 @@
 
     <div id="ct-menu-{{ charge.id }}" class="hidden" data-row-editor
          style="position:absolute;right:0;top:calc(100% + 4px);z-index:50;
-                background:#1e293b;border:1px solid #334155;border-radius:10px;
+                background:var(--surface);border:1px solid var(--line);border-radius:10px;
                 padding:4px;min-width:150px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
       {% if not ct and not charge.cost_manual %}
       <div style="padding:5px 10px 7px;margin-bottom:3px;font-size:11px;font-weight:700;
-                  color:#fbbf24;border-bottom:1px solid #334155">{{ t('charge_confirm_q') }}</div>
+                  color:var(--amber);border-bottom:1px solid var(--line)">{{ t('charge_confirm_q') }}</div>
       {% endif %}
       {% for key, info in charge_types.items() %}
       <form hx-post="api/charges/{{ charge.id }}/type"
@@ -53,7 +53,7 @@
                 onclick="document.getElementById('ct-menu-{{ charge.id }}').classList.add('hidden')"
                 style="width:100%;text-align:left;padding:7px 12px;border-radius:7px;font-size:13px;
                        cursor:pointer;background:{% if charge.location_type == key %}{{ info.color }}22{% else %}transparent{% endif %};
-                       color:{{ info.color }};border:none;display:flex;align-items:center;gap:8px">
+                       color:color-mix(in oklab, {{ info.color }} var(--vivid), black);border:none;display:flex;align-items:center;gap:8px">
           {{ info.icon }} {{ info.label }}
           {% if charge.location_type == key %}<span style="margin-left:auto;font-size:10px">✓</span>{% endif %}
         </button>
@@ -70,15 +70,15 @@
       <form hx-post="api/charges/{{ charge.id }}/cost"
             hx-target="#charge-type-{{ charge.id }}"
             hx-swap="outerHTML"
-            style="margin:0;border-top:1px solid #334155;margin-top:3px;padding-top:4px">
+            style="margin:0;border-top:1px solid var(--line);margin-top:3px;padding-top:4px">
         <div style="display:flex;align-items:center;gap:6px;padding:5px 10px">
-          <span style="color:#94a3b8;font-size:13px;white-space:nowrap">✎ {{ t('charge_manual') }}</span>
+          <span style="color:var(--muted);font-size:13px;white-space:nowrap">✎ {{ t('charge_manual') }}</span>
           <input type="number" name="cost" step="0.01" min="0" required placeholder="{{ currency.symbol }}"
                  value="{% if charge.cost_manual and charge.cost is not none %}{{ '%.2f'|format(charge.cost) }}{% endif %}"
                  onclick="event.stopPropagation()" autocomplete="off" inputmode="decimal"
-                 style="width:72px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#fff;padding:4px 6px;font-size:13px">
+                 style="width:72px;background:var(--page);border:1px solid var(--line);border-radius:6px;color:#fff;padding:4px 6px;font-size:13px">
           <button type="submit"
-                  style="margin-left:auto;background:#94a3b822;color:#94a3b8;border:1px solid #94a3b855;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">OK</button>
+                  style="margin-left:auto;background:var(--raised);color:var(--muted);border:1px solid var(--line-strong);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">OK</button>
         </div>
       </form>
     </div>
@@ -90,8 +90,8 @@
     <input type="hidden" name="is_free" value="{% if charge.is_free %}0{% else %}1{% endif %}">
     <button type="submit" title="{{ t('charge_free_hint') }}"
             style="background:{% if charge.is_free %}#a3e63522{% else %}transparent{% endif %};
-                   color:{% if charge.is_free %}#a3e635{% else %}#64748b{% endif %};
-                   border:1px solid {% if charge.is_free %}#a3e63566{% else %}#334155{% endif %};
+                   color:{% if charge.is_free %}var(--green){% else %}var(--faint){% endif %};
+                   border:1px solid {% if charge.is_free %}rgb(var(--green-rgb) / .4){% else %}var(--line-strong){% endif %};
                    padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;
                    display:inline-flex;align-items:center;gap:5px;white-space:nowrap">
       🆓 {{ t('charge_free') }}{% if charge.is_free %} ✓{% endif %}

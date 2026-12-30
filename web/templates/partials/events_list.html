@@ -15,7 +15,7 @@
   </span>
 </div>
 {% if not ev.live.caught_up %}
-<div class="mb-3 rounded-lg px-3 py-2 text-xs" style="background:#f59e0b14;border:1px solid #f59e0b44;color:#fbbf24">
+<div class="mb-3 rounded-lg px-3 py-2 text-xs" style="background:#f59e0b14;border:1px solid #f59e0b44;color:var(--amber)">
   ⏳ {{ t('events_history_loading').format(pct=ev.live.pct) }}
 </div>
 {% endif %}

@@ -3,8 +3,8 @@
    page's map already has them), `pauses` the stops inside a joined journey, `map_cursor` marks the hovered point on
    the page's Leaflet `map`. -#}
     <!-- Trip data: one chart in bands — driving (speed, power), battery (SoC, temperature, range), altitude -->
-    <div id="trip-profile-panel" style="padding:12px 16px 16px; background:#1e293b; border-top:1px solid #334155">
-      <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em">{{ t('trip_profile') }}</div>
+    <div id="trip-profile-panel" style="padding:12px 16px 16px; background:var(--surface); border-top:1px solid var(--line)">
+      <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">{{ t('trip_profile') }}</div>
       <div id="trip-profile"></div>
     </div>
     <script>
@@ -58,9 +58,9 @@
           if (ia < 0 || ib < 0 || ia === ib) return;
           pauseAnns.push({
             x: ia, x2: ib,
-            fillColor: '#64748b', opacity: 0.14, borderColor: '#64748b',
-            label: { text: '⏸ ' + p.minutes + ' min', borderColor: '#64748b',
-                     style: { background: '#334155', color: '#e2e8f0', fontSize: '10px' } }
+            fillColor: mateColor('faint'), opacity: 0.14, borderColor: mateColor('faint'),
+            label: { text: '⏸ ' + p.minutes + ' min', borderColor: mateColor('faint'),
+                     style: { background: mateColor('line'), color: mateColor('text'), fontSize: '10px' } }
           });
         });
       }

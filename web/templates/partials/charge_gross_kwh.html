@@ -22,11 +22,11 @@
   {# ── closed: what was typed, and the way in ─────────────────────────────────────────────── #}
   <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
     {% if _g > 0 %}
-    <span style="font-size:10px;color:#94a3b8" title="{{ t('gross_kwh_help') }}">🔌 {{ _g|dec(2) }} kWh {{ t('gross_kwh_short') }}{% if _e.gross_eff is not none %} · {{ t('efficiency') }} {{ _e.gross_eff|dec(0) }}% ({{ t('gross_kwh_lost') }} {{ _e.gross_lost_kwh|dec(1) }} kWh){% endif %}</span>
+    <span style="font-size:10px;color:var(--muted)" title="{{ t('gross_kwh_help') }}">🔌 {{ _g|dec(2) }} kWh {{ t('gross_kwh_short') }}{% if _e.gross_eff is not none %} · {{ t('efficiency') }} {{ _e.gross_eff|dec(0) }}% ({{ t('gross_kwh_lost') }} {{ _e.gross_lost_kwh|dec(1) }} kWh){% endif %}</span>
     {% endif %}
     <button type="button" title="{{ t('gross_kwh_help') }}"
             onclick="var f=document.getElementById('gk-form-{{ charge.id }}');f.classList.toggle('hidden');if(!f.classList.contains('hidden'))document.getElementById('gk-in-{{ charge.id }}').focus()"
-            style="background:transparent;border:1px dashed #33415599;border-radius:6px;color:#64748b;
+            style="background:transparent;border:1px dashed var(--line-strong);border-radius:6px;color:var(--faint);
                    padding:1px 7px;font-size:10px;cursor:pointer;white-space:nowrap">
       ✎{% if _g <= 0 %} kWh {{ t('gross_kwh_short') }}{% endif %}
     </button>
@@ -34,28 +34,28 @@
 
   {# ── open: only after that click ────────────────────────────────────────────────────────── #}
   <div id="gk-form-{{ charge.id }}" class="hidden"
-       style="margin-top:5px;background:#0b1220;border:1px solid #1e293b;border-radius:7px;padding:6px 7px">
+       style="margin-top:5px;background:var(--inset);border:1px solid var(--line);border-radius:7px;padding:6px 7px">
     <form hx-post="api/charges/{{ charge.id }}/gross-kwh" hx-target="#gk-{{ charge.id }}" hx-swap="outerHTML"
           style="margin:0;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
       {# deliberately no value= — see the note above #}
       <input type="number" id="gk-in-{{ charge.id }}" name="gross_kwh" step="0.01" min="0" max="500"
              placeholder="—" autocomplete="off" inputmode="decimal"
-             style="width:70px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;padding:2px 5px;font-size:11px">
-      <span style="font-size:10px;color:#94a3b8">kWh</span>
+             style="width:70px;background:var(--page);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:2px 5px;font-size:11px">
+      <span style="font-size:10px;color:var(--muted)">kWh</span>
       <button type="submit"
-              style="background:#33415555;color:#cbd5e1;border:1px solid #47556955;border-radius:5px;padding:1px 7px;font-size:10px;cursor:pointer">OK</button>
+              style="background:var(--raised);color:var(--text-2);border:1px solid var(--line-strong);border-radius:5px;padding:1px 7px;font-size:10px;cursor:pointer">OK</button>
       <button type="button"
               onclick="this.form.reset();document.getElementById('gk-form-{{ charge.id }}').classList.add('hidden')"
-              style="background:transparent;color:#64748b;border:none;padding:1px 4px;font-size:10px;cursor:pointer">{{ t('cancel') }}</button>
+              style="background:transparent;color:var(--faint);border:none;padding:1px 4px;font-size:10px;cursor:pointer">{{ t('cancel') }}</button>
       {% if _g > 0 %}
       {# Its own request, not a second field with the same name: two gross_kwh in one form and the
          empty box would win the submit. #}
       <button type="button" hx-post="api/charges/{{ charge.id }}/gross-kwh" hx-vals='{"gross_kwh": "0"}'
               hx-target="#gk-{{ charge.id }}" hx-swap="outerHTML"
-              style="background:transparent;color:#64748b;border:none;padding:1px 4px;font-size:10px;cursor:pointer;margin-left:auto">{{ t('band_remove') }}</button>
+              style="background:transparent;color:var(--faint);border:none;padding:1px 4px;font-size:10px;cursor:pointer;margin-left:auto">{{ t('band_remove') }}</button>
       {% endif %}
     </form>
-    <div style="font-size:9px;color:#475569;margin-top:4px;line-height:1.3">{{ t('gross_kwh_help') }}</div>
+    <div style="font-size:9px;color:var(--faint);margin-top:4px;line-height:1.3">{{ t('gross_kwh_help') }}</div>
   </div>
 </div>
 {% if cost_oob %}

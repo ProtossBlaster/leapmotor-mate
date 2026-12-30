@@ -29,11 +29,11 @@
   </div>
   {% if data_link.red %}
   <div class="mt-1 font-semibold text-red-200" data-link-banner="{{ data_link.state }}">{{ t('link_banner_' + ('bad_creds' if data_link.bad_creds else data_link.state)) }}</div>
-  <div class="text-xs text-red-200/70 space-y-0.5">
+  <div class="text-xs text-red-200 space-y-0.5">
     <div>{{ t('link_banner_last').replace('{when}', frame_when()) }}</div>
     {% if data_link.retry_min %}{% set _r = t('link_retry').replace('{when}', data_link.retry_local or '—').replace('{n}', data_link.retry_min|string) %}<div>{{ _r[0]|upper }}{{ _r[1:] }}.</div>{% endif %}
     {% if data_link.last_error %}<div>{{ t('link_last_error_' + data_link.last_error)|capitalize }}.</div>{% endif %}
-    {% if data_link.reason %}<div class="font-mono break-all text-red-200/60" data-link-error>{{ data_link.reason }}</div>{% endif %}
+    {% if data_link.reason %}<div class="font-mono break-all text-red-200" data-link-error>{{ data_link.reason }}</div>{% endif %}
     {% if data_link.bad_creds %}<div>{{ t('link_banner_password_hint') }}</div>{% endif %}
   </div>
   {% elif data_link.amber %}
