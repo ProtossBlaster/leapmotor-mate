@@ -307,7 +307,7 @@
 {% if track %}
 <div class="card p-0 overflow-hidden mb-6">
   <div class="px-4 pt-3 pb-2 text-xs text-slate-500 uppercase tracking-wide">
-    🗺 {{ t('report_map_title') }} <span class="text-slate-600 normal-case">({{ track|length }})</span>
+    🗺 {{ t('report_map_title') }} <span class="text-slate-600 normal-case">({{ c.trip_count }})</span>
   </div>
   <div id="report-map" style="height:420px"></div>
   <link rel="stylesheet" href="static/vendor/leaflet/leaflet.css"/>
