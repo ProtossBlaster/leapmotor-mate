@@ -3,6 +3,17 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.16.1] — 2026-12-31
+
+See [the notes](docs/releases/v5.16.1.md). All of it is the work of @arekm ([#563](https://github.com/ProtossBlaster/leapmotor-mate/pull/563)).
+
+- **Charges: after an edit the card shows the new kWh at once.** A home charge changed to a public type, or a joined
+  charge after typing the charger's kWh, kept the old ones until the day was opened again.
+- **Statistics counts a joined charge once**, as Charges does, and the Wallbox's last home charge shows its whole cost.
+- **Report: the map says how many trips the month has**, the same number as the tile above it.
+- **Decimals follow the language** on Overview, Battery health, Charges and Settings.
+- **Two edits that ended in an error 500 no longer do**: "No place tariff" on a charge with no type, and a charge deleted elsewhere.
+
 ## [5.16.0] — 2026-12-31
 
 See [the notes](docs/releases/v5.16.0.md).

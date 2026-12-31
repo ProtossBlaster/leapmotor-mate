@@ -1,8 +1,16 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.16.0 · **Langue :** Français
+> **Version de Mate :** v5.16.1 · **Langue :** Français
 
-## Nouveautés de la version 5.16.0
+## Nouveautés de la version 5.16.1
+
+- **Recharges** (#563, @arekm) : après une modification, la ligne montre tout de suite les nouveaux kWh. Avant, une recharge à domicile passée à un type public, ou une recharge fusionnée après la saisie des kWh de la borne, gardait les anciens jusqu'à ce que le jour soit rouvert. La case du prix suit aussi le coût.
+- **Statistiques** (#563) : une recharge fusionnée compte une seule fois, comme dans Recharges. Avant, elle comptait une fois par morceau.
+- **Wallbox** (#563) : **Dernière recharge à domicile** montre le coût de la recharge entière. Avant, pour une recharge fusionnée, c'était celui de son dernier morceau.
+- **Rapports** (#563) : le nombre au-dessus de la carte, **Trajets du mois**, est le même que dans *Trajets totaux*. Avant, c'était le nombre de lignes dessinées sur la carte.
+- **Décimales** (#563) : Aperçu, Santé de la batterie, Recharges et Paramètres les écrivent dans la langue de l'interface : 96,1 et non 96.1.
+
+### Nouveautés de la version 5.16.0
 
 - **Thème** (#562, @m4rt0s) : les trois boutons en bas du menu choisissent *Clair*, *Sombre* ou *Comme l'appareil*. Mate démarre toujours en sombre. Une page avec des graphiques se recharge pour les dessiner dans les nouvelles couleurs, et attend si vous avez saisi quelque chose sans l'envoyer.
 - **Menu** (#562, @m4rt0s) : d'abord les pages les plus ouvertes (Aperçu, Trajets, Recharges, Statistiques, Commandes, Véhicule), puis les autres sous *Activité*, *Analyse* et *Voiture*. Sur un écran large, le bouton à côté du thème réduit le menu à ses icônes ; sur téléphone, le bouton du menu est maintenant à gauche. Les adresses des pages sont les mêmes.

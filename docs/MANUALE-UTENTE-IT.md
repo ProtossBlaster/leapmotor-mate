@@ -1,8 +1,16 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.16.0 · **Lingua:** Italiano
+> **Versione di Mate:** v5.16.1 · **Lingua:** Italiano
 
-## Novità della 5.16.0
+## Novità della 5.16.1
+
+- **Ricariche** (#563, @arekm): dopo una modifica la riga mostra subito i kWh nuovi. Prima una ricarica di casa cambiata in un tipo pubblico, o una ricarica unita dopo aver scritto i kWh della colonnina, teneva quelli vecchi finché non si riapriva il giorno. Anche la casella del prezzo segue il costo.
+- **Statistiche** (#563): una ricarica unita conta una volta sola, come in Ricariche. Prima contava una volta per ogni pezzo.
+- **Wallbox** (#563): **Ultima ricarica di casa** mostra il costo della ricarica intera. Prima, per una ricarica unita, era quello del suo ultimo pezzo.
+- **Report** (#563): il numero sopra la mappa, **Viaggi del mese**, è lo stesso di *Viaggi totali*. Prima era il numero di linee disegnate sulla mappa.
+- **Decimali** (#563): Panoramica, Salute batteria, Ricariche e Impostazioni li scrivono nella lingua dell'interfaccia: 96,1 e non 96.1.
+
+### Novità della 5.16.0
 
 - **Tema** (#562, @m4rt0s): i tre pulsanti in fondo al menu scelgono *Chiaro*, *Scuro* o *Come il dispositivo*. Mate parte ancora scuro. Una pagina con i grafici si ricarica per disegnarli nei colori nuovi, e aspetta se hai scritto qualcosa che non hai ancora inviato.
 - **Menu** (#562, @m4rt0s): prima le pagine che si aprono di più (Panoramica, Viaggi, Ricariche, Statistiche, Comandi, Veicolo), poi le altre sotto *Attività*, *Analisi* e *Auto*. Su uno schermo largo il pulsante accanto al tema riduce il menu alle icone; sul telefono il pulsante del menu ora è a sinistra. Gli indirizzi delle pagine sono gli stessi.

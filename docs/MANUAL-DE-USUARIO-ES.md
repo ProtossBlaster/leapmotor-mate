@@ -1,8 +1,16 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.16.0 · **Idioma:** Español
+> **Versión de Mate:** v5.16.1 · **Idioma:** Español
 
-## Novedades de la versión 5.16.0
+## Novedades de la versión 5.16.1
+
+- **Cargas** (#563, @arekm): después de un cambio la fila muestra enseguida los kWh nuevos. Antes, una carga en casa cambiada a un tipo público, o una carga unida después de escribir los kWh del cargador, conservaba los viejos hasta que se volvía a abrir el día. La casilla del precio también sigue al coste.
+- **Estadísticas** (#563): una carga unida cuenta una sola vez, como en Cargas. Antes contaba una vez por cada trozo.
+- **Wallbox** (#563): **Última carga en casa** muestra el coste de la carga entera. Antes, en una carga unida, era el de su último trozo.
+- **Informes** (#563): el número sobre el mapa, **Trayectos de este mes**, es el mismo que en *Trayectos totales*. Antes era el número de líneas dibujadas en el mapa.
+- **Decimales** (#563): Resumen, Salud de la batería, Cargas y Ajustes los escriben en el idioma de la interfaz: 96,1 y no 96.1.
+
+### Novedades de la versión 5.16.0
 
 - **Tema** (#562, @m4rt0s): los tres botones del final del menú eligen *Claro*, *Oscuro* o *Como el dispositivo*. Mate sigue arrancando en oscuro. Una página con gráficos se recarga para dibujarlos con los colores nuevos, y espera si has escrito algo que aún no has enviado.
 - **Menú** (#562, @m4rt0s): primero las páginas que más se abren (Resumen, Trayectos, Cargas, Estadísticas, Comandos, Vehículo) y después las demás bajo *Actividad*, *Análisis* y *Coche*. En una pantalla ancha, el botón junto al tema pliega el menú y deja los iconos; en el teléfono, el botón del menú está ahora a la izquierda. Las direcciones de las páginas son las mismas.

@@ -1,8 +1,16 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.16.0 · **Sprache:** Deutsch
+> **Mate-Version:** v5.16.1 · **Sprache:** Deutsch
 
-## Neu in Version 5.16.0
+## Neu in Version 5.16.1
+
+- **Ladevorgänge** (#563, @arekm): Nach einer Änderung zeigt die Zeile sofort die neuen kWh. Vorher behielt ein Ladevorgang zuhause, der auf einen öffentlichen Typ geändert wurde, oder ein zusammengeführter nach der Eingabe der kWh der Ladesäule die alten, bis der Tag neu geöffnet wurde. Auch das Preisfeld folgt den Kosten.
+- **Statistik** (#563): Ein zusammengeführter Ladevorgang zählt einmal, wie unter Ladevorgänge. Vorher zählte er einmal je Teil.
+- **Wallbox** (#563): **Letzter Ladevorgang zuhause** zeigt die Kosten des ganzen Ladevorgangs. Vorher waren es bei einem zusammengeführten die seines letzten Teils.
+- **Berichte** (#563): Die Zahl über der Karte, **Fahrten des Monats**, ist dieselbe wie bei *Fahrten gesamt*. Vorher war es die Zahl der auf der Karte gezeichneten Linien.
+- **Dezimalzahlen** (#563): Übersicht, Batteriezustand, Ladevorgänge und Einstellungen schreiben sie in der Sprache der Oberfläche: 96,1 und nicht 96.1.
+
+### Neu in Version 5.16.0
 
 - **Design** (#562, @m4rt0s): Die drei Schaltflächen am Ende des Menüs wählen *Hell*, *Dunkel* oder *Wie das Gerät*. Mate startet weiterhin dunkel. Eine Seite mit Diagrammen lädt neu, um sie in den neuen Farben zu zeichnen, und wartet, solange Sie etwas eingegeben und nicht gesendet haben.
 - **Menü** (#562, @m4rt0s): Zuerst kommen die meistgeöffneten Seiten (Übersicht, Fahrten, Ladevorgänge, Statistik, Befehle, Fahrzeug), dann die anderen unter *Aktivität*, *Auswertung* und *Auto*. Auf einem breiten Bildschirm klappt die Schaltfläche neben dem Design das Menü auf seine Symbole ein; auf dem Telefon ist die Menü-Schaltfläche jetzt links. Die Adressen der Seiten sind dieselben.

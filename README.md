@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.16.0:** a light theme beside the dark one, chosen at the bottom of the menu, and the menu in groups, which folds to its icons on a wide screen ([#562](https://github.com/ProtossBlaster/leapmotor-mate/pull/562), @m4rt0s).
-See [release notes and upgrade impact](docs/releases/v5.16.0.md).
+**v5.16.1:** after an edit a charge shows its new kWh at once; Statistics counts a joined charge once and the Wallbox shows its whole cost; the Report's map says the month's trips; decimals follow the language on more pages ([#563](https://github.com/ProtossBlaster/leapmotor-mate/pull/563), @arekm). In 5.16.0, a light theme and the menu in groups.
+See [release notes and upgrade impact](docs/releases/v5.16.1.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -384,8 +384,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.16.0:** un tema chiaro accanto a quello scuro, scelto in fondo al menu, e il menu a gruppi, che su uno schermo largo si riduce alle icone ([#562](https://github.com/ProtossBlaster/leapmotor-mate/pull/562), @m4rt0s).
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.16.0.md#italiano).
+**v5.16.1:** dopo una modifica una ricarica mostra subito i kWh nuovi; Statistiche conta una volta sola una ricarica unita e la Wallbox ne mostra il costo intero; la mappa del Report dice i viaggi del mese; i decimali seguono la lingua su più pagine ([#563](https://github.com/ProtossBlaster/leapmotor-mate/pull/563), @arekm). Nella 5.16.0, il tema chiaro e il menu a gruppi.
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.16.1.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

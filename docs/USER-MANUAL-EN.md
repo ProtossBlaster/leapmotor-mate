@@ -1,8 +1,16 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.16.0 · **Language:** English
+> **Mate version:** v5.16.1 · **Language:** English
 
-## New in 5.16.0
+## New in 5.16.1
+
+- **Charges** (#563, @arekm): after an edit the card shows the new kWh at once. Before, a home charge changed to a public type, or a joined charge after typing the charger's kWh, kept the old ones until the day was opened again. The box a price is typed in follows the cost too.
+- **Statistics** (#563): a joined charge counts once, as on Charges. Before, it counted once for each piece.
+- **Wallbox** (#563): **Last home charge** shows the cost of the whole charge. Before, for a joined one, it was the cost of its last piece.
+- **Reports** (#563): the number over the map, **Trips this month**, is the same as in *Total Trips*. Before, it was the number of lines drawn on the map.
+- **Decimals** (#563): Overview, Battery health, Charges and Settings write them in the interface's language.
+
+### New in 5.16.0
 
 - **Theme** (#562, @m4rt0s): the three buttons at the bottom of the menu choose *Light*, *Dark* or *As the device*. Mate still starts dark. A page with charts loads again to draw them in the new colours, and waits while you have something typed and not sent.
 - **Menu** (#562, @m4rt0s): the pages opened most come first (Overview, Trips, Charges, Statistics, Commands, Vehicle), the others under *Activity*, *Analysis* and *Car*. On a wide screen the button beside the theme folds the menu to its icons; on a phone the menu button is now on the left. The addresses of the pages are the same.
