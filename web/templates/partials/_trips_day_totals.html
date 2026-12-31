@@ -28,7 +28,7 @@
      by all the day's kilometres, the ones the litres next to it use. See trips_calendar_month. #}
   {% set eff_all = day_totals.kwh_100km if is_reev else None %}
   {% if eff_all %}
-  <span class="eff-pill" style="color:#38bdf8" tabindex="0" data-tip="{{ t('avg_efficiency') }}">{{ eff_all | eff }}</span>
+  <span class="eff-pill" style="color:var(--sky)" tabindex="0" data-tip="{{ t('avg_efficiency') }}">{{ eff_all | eff }}</span>
   {# Which kilometres the figure speaks for — same rule and same wording as the month strip above,
      and for the same reason: the litres next to it divide by all of them. See trips_calendar_month. #}
   {% if day_totals.kwh_100km_km and day_totals.km and (day_totals.km - day_totals.kwh_100km_km) > 0.5 %}

@@ -9,7 +9,7 @@
   {% for p in place_ends if p.fix %}
   <div class="flex items-start gap-2 min-w-0" data-trip-place="{{ p.end }}">
     <span aria-hidden="true" class="relative inline-block flex-shrink-0 mt-0.5" style="width:12px;height:16px">
-      <span class="absolute bottom-0" style="left:1px;width:2px;height:16px;border-radius:1px;background:{{ '#22c55e' if p.end == 'start' else '#94a3b8' }}"></span>
+      <span class="absolute bottom-0" style="left:1px;width:2px;height:16px;border-radius:1px;background:{{ 'var(--green)' if p.end == 'start' else 'var(--muted)' }}"></span>
       {% if p.end == 'start' %}<span class="absolute top-0" style="left:3px;width:0;height:0;border-top:4px solid #22c55e;border-bottom:4px solid transparent;border-left:9px solid #22c55e"></span>
       {% else %}<span class="absolute top-0" style="left:3px;width:9px;height:7px;background:repeating-conic-gradient(#111 0% 25%,#fff 0% 50%) 0 0/3px 3px;border:1px solid #333"></span>{% endif %}
     </span>

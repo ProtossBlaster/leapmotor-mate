@@ -53,7 +53,7 @@
             <div class="flex items-center gap-3 flex-1">
               <span class="text-xl w-8 text-center">{{ icon }}</span>
               <div>
-                <div class="text-sm font-semibold" style="color:{{ color }}">{{ label }}</div>
+                <div class="text-sm font-semibold" style="color:color-mix(in oklab, {{ color }} var(--vivid), black)">{{ label }}</div>
                 <div class="text-[11px] text-slate-500">
                   {% if key == 'HOME' %}{{ t('home_desc') }}
                   {% elif key == 'AC' %}{{ t('ac_desc') }}
@@ -155,11 +155,11 @@
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px">
         <div class="flex items-center gap-3">
-          <div id="prices-feedback" style="font-size:13px;color:#64748b"></div>
+          <div id="prices-feedback" style="font-size:13px;color:var(--faint)"></div>
           <div id="mode-feedback" class="text-xs"></div>
         </div>
         <button type="submit"
-                style="background:#14b8a6;color:white;border:none;border-radius:8px;
+                style="background:var(--brand);color:var(--on-brand);border:none;border-radius:8px;
                        padding:8px 20px;font-size:13px;font-weight:600;cursor:pointer">
           {{ t('save_prices') }}
         </button>
@@ -424,7 +424,7 @@
       lab.className = "band-price-row flex items-center gap-1.5 text-sm";
       lab.dataset.type = t;
       const name = document.createElement('span');
-      name.className = "font-semibold w-16"; name.style.color = meta.color;
+      name.className = "font-semibold w-16"; name.style.color = mateInk(meta.color);
       name.textContent = meta.icon + " " + meta.label;
       const eur = document.createElement('span');
       eur.className = "text-slate-500 text-xs"; eur.textContent = CURRENCY_SYMBOL;

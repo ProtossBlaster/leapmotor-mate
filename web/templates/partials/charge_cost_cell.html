@@ -30,7 +30,7 @@
      here (not threaded through cost_title, which only two routes ever set and never on a plain
      page load) so it is correct on every render, not just right after an htmx action. #}
   {% if charge.cost is not none %}
-  <span style="font-size:10px;font-weight:400;color:{% if charge.cost_manual %}#cbd5e1{% else %}#64748b{% endif %}"
+  <span style="font-size:10px;font-weight:400;color:{% if charge.cost_manual %}var(--text-2){% else %}var(--faint){% endif %}"
         title="{{ t('cost_basis_billed_help') if charge.cost_manual else t('cost_basis_default_help') }}">
     {{ t('cost_basis_billed') if charge.cost_manual else t('cost_basis_default') }}</span>
   {% endif %}
@@ -46,7 +46,7 @@
      wrong word under a right number, which is this defect mirrored. #}
   {% if charge.cost is not none and _billed > 0 %}
   {% set _basis = billed_basis(charge) %}
-  <div style="font-size:10px;color:#94a3b8;font-weight:400"><span class="whitespace-nowrap">{{ (charge.cost / _billed) | money }}/kWh</span>
-    <span class="whitespace-nowrap" style="font-size:10px;color:#64748b" title="{{ t('rate_basis_help') }}">{{
+  <div style="font-size:10px;color:var(--muted);font-weight:400"><span class="whitespace-nowrap">{{ (charge.cost / _billed) | money }}/kWh</span>
+    <span class="whitespace-nowrap" style="font-size:10px;color:var(--faint)" title="{{ t('rate_basis_help') }}">{{
       t('energy_in_battery') if _basis == 'battery' else t('cal_kwh_delivered') }}</span>
   </div>{% endif %}</div>

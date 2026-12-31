@@ -25,7 +25,7 @@
   <details class="group/sess">
     <summary hx-get="api/wallbox/compare-chart?charge_id={{ s.id }}"
              hx-trigger="click once" hx-target="#wbc-{{ s.id }}" hx-swap="innerHTML"
-             style="background:#060e1a;border:1px solid #111c2e;list-style:none"
+             style="background:var(--inset);border:1px solid var(--line);list-style:none"
              class="flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer select-none">
       <div class="flex items-center gap-2">
         <span class="group-open/sess:rotate-90 text-slate-600 text-xs" style="transition:transform .2s;display:inline-block">📈</span>

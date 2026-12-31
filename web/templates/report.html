@@ -211,7 +211,7 @@
     <div class="flex h-2.5 rounded-full overflow-hidden bg-slate-800 mb-4">
       <div style="width: {{ (c.home.kwh / split_kwh * 100) }}%; background:#22c55e"></div>
       <div style="width: {{ (c.public.kwh / split_kwh * 100) }}%; background:#60a5fa"></div>
-      <div style="width: {{ (c.manual.kwh / split_kwh * 100) }}%; background:#94a3b8"></div>
+      <div style="width: {{ (c.manual.kwh / split_kwh * 100) }}%; background:var(--muted)"></div>
     </div>
     {% endif %}
     <div class="space-y-2">
@@ -225,7 +225,7 @@
       </div>
       {% if c.manual.count %}
       <div class="flex items-center justify-between text-sm">
-        <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:#94a3b8"></span><span class="text-slate-200">✎ {{ t('charge_manual') }}</span></span>
+        <span class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:var(--muted)"></span><span class="text-slate-200">✎ {{ t('charge_manual') }}</span></span>
         <span class="text-slate-400">{{ c.manual.count }} · {{ c.manual.kwh | nice }} kWh · <span class="text-white font-medium">{{ c.manual.cost | money }}</span></span>
       </div>
       {% endif %}
@@ -276,7 +276,7 @@
   const labels   = [{% for d in r.daily %}{{ d.day }}{{ "," if not loop.last }}{% endfor %}];
   const kmData   = [{% for d in r.daily %}{{ dist_val(d.km) }}{{ "," if not loop.last }}{% endfor %}];
   const costData = [{% for d in r.daily %}{{ d.cost }}{{ "," if not loop.last }}{% endfor %}];
-  const tick = { color: '#64748b', font: { size: 9 } };
+  const tick = { color: mateColor('faint'), font: { size: 9 } };
   const grid = { color: mateChartGrid };
   const baseOpts = (unit) => ({
     responsive: true,
@@ -284,7 +284,7 @@
     scales: {
       x: { ticks: tick, grid: { display: false } },
       y: { beginAtZero: true, ticks: tick, grid,
-           title: { display: true, text: unit, color: '#475569', font: { size: 9 } } },
+           title: { display: true, text: unit, color: mateColor('faint'), font: { size: 9 } } },
     }
   });
 

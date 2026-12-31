@@ -118,7 +118,7 @@
   D.folds.forEach(function (f, k) {
     var places = [];
     D.fold_of.forEach(function (x, i) { if (x === k) places.push(i); });
-    if (places.length) annotations.push({ x: places[Math.floor(places.length / 2)], borderColor: '#94a3b8', strokeDashArray: 3 });
+    if (places.length) annotations.push({ x: places[Math.floor(places.length / 2)], borderColor: mateColor('muted'), strokeDashArray: 3 });
   });
 
   mateBandChart(el, {

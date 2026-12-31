@@ -4,10 +4,10 @@
 <!-- Headline tiles -->
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
   {% macro tile(label, value, unit, color='text-white') %}
-  <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px 16px">
-    <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">{{ label }}</div>
+  <div style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px">
+    <div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">{{ label }}</div>
     <div style="font-size:1.6rem;font-weight:700" class="{{ color }}">
-      {{ value }}<span style="font-size:0.85rem;font-weight:400;color:#94a3b8"> {{ unit }}</span>
+      {{ value }}<span style="font-size:0.85rem;font-weight:400;color:var(--muted)"> {{ unit }}</span>
     </div>
   </div>
   {% endmacro %}
@@ -41,7 +41,7 @@
   <div id="soh-chart" style="height:340px"></div>
   {# What the dashed line is, said under the drawing instead of on top of it (#268, @pdifeo). #}
   <div class="flex items-center gap-2 text-xs text-slate-400 mt-1" id="soh-nominal-key">
-    <span style="display:inline-block;width:20px;border-top:2px dashed #475569"></span>
+    <span style="display:inline-block;width:20px;border-top:2px dashed var(--line-strong)"></span>
     {{ t('battery_nominal') }} {{ health.nominal_kwh }} kWh
   </div>
 </div>
@@ -82,11 +82,11 @@
   function build() {
     curData = dataFor(mode);
     var xaxis = (mode === 'dist')
-      ? { type: 'numeric', labels: { style: { colors: '#94a3b8' },
+      ? { type: 'numeric', labels: { style: { colors: mateColor('muted') },
             formatter: function (v) { return Math.round(v).toLocaleString() + ' km'; } },
-          axisBorder: { color: '#334155' }, axisTicks: { color: '#334155' } }
-      : { type: 'datetime', labels: { style: { colors: '#94a3b8' } },
-          axisBorder: { color: '#334155' }, axisTicks: { color: '#334155' } };
+          axisBorder: { color: mateColor('line') }, axisTicks: { color: mateColor('line') } }
+      : { type: 'datetime', labels: { style: { colors: mateColor('muted') } },
+          axisBorder: { color: mateColor('line') }, axisTicks: { color: mateColor('line') } };
     if (el._c) { el._c.destroy(); }
     // The scale's numbers are whole, so its step is too: a line stands at the number printed beside it.
     var step = Math.max(1, Math.ceil(nominal / 16));
@@ -105,8 +105,8 @@
       xaxis: xaxis,
       yaxis: { min: Math.floor(nominal * 0.6 / step) * step, max: Math.ceil(nominal * 1.1 / step) * step,
                tickAmount: Math.ceil(nominal * 1.1 / step) - Math.floor(nominal * 0.6 / step),
-               labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v.toFixed(0); } },
-               title: { text: 'kWh', style: { color: '#64748b' } } },
+               labels: { style: { colors: mateColor('muted') }, formatter: function (v) { return v.toFixed(0); } },
+               title: { text: 'kWh', style: { color: mateColor('faint') } } },
       grid: { borderColor: mateChartGrid },
       // The line, with NO label on it. ApexCharts pins a y-annotation label to the right edge of the
       // plot — exactly where the newest charges sit, and those are the ones you open this chart to
@@ -116,8 +116,8 @@
       // next. The name of the line moved out of the drawing instead, into the caption below it,
       // where it cannot overlap anything by construction.
       // → tests/test_the_charts_do_not_hide_what_they_draw.py
-      annotations: { yaxis: [{ y: nominal, borderColor: '#475569', strokeDashArray: 5 }] },
-      tooltip: { theme: 'dark',
+      annotations: { yaxis: [{ y: nominal, borderColor: mateColor('line-strong'), strokeDashArray: 5 }] },
+      tooltip: { theme: document.documentElement.dataset.theme,
                  x: (mode === 'dist')
                     ? { formatter: function (v) { return Math.round(v).toLocaleString() + ' km'; } }
                     : { format: 'dd MMM yyyy' },

@@ -40,8 +40,8 @@ def test_the_page_opens_in_every_language(tmp_path, monkeypatch, lang):
 
 def test_the_menu_entry_sits_between_statistics_and_reports():
     nav = BASE.read_text()
-    assert nav.index("t('nav_statistics')") < nav.index("t('nav_events')") < nav.index("t('nav_report')")
-    assert nav.count("t('nav_events')") == 1
+    assert nav.index("'nav_statistics'") < nav.index("'nav_events'") < nav.index("'nav_report'")
+    assert nav.count("'nav_events'") == 1
 
 
 def test_the_page_does_not_reload_itself():

@@ -167,11 +167,11 @@ def _energy_tile(html):
 # tile of the old card used, and the same figures lead for the same reasons.
 _TILE_HOME_METER = (
     '<div class="charge-body"> <div class="text-xs text-slate-400"> '
-    '<span><b style="color:#fbbf24">+14.9 kWh</b> '
-    '<span style="font-size:10px;color:#60a5fa" title="Home charges are billed on the '
+    '<span><b style="color:var(--amber)">+14.9 kWh</b> '
+    '<span style="font-size:10px;color:var(--blue)" title="Home charges are billed on the '
     'energy the wallbox drew (AC, conversion losses included), never less than what reached the '
     'battery.">🔌 wallbox (billed)</span></span> '
-    '<div style="font-size:10px;color:#94a3b8" title="Home charges are billed on the '
+    '<div style="font-size:10px;color:var(--muted)" title="Home charges are billed on the '
     'energy the wallbox drew (AC, conversion losses included), never less than what reached the '
     'battery.">🔋 12.6 kWh In battery (DC) · efficiency 85%</div> </div>')
 _BATTERY_HELP = ('The energy that actually entered the battery (DC). What you draw from the grid is '
@@ -179,11 +179,11 @@ _BATTERY_HELP = ('The energy that actually entered the battery (DC). What you dr
                  'show this figure.')
 _TILE_BATTERY = (
     '<div class="charge-body"> <div class="text-xs text-slate-400"> '
-    '<span><b style="color:#fbbf24">+{kwh} kWh</b> '
-    '<span style="font-size:10px;color:#94a3b8" title="' + _BATTERY_HELP + '">'
+    '<span><b style="color:var(--amber)">+{kwh} kWh</b> '
+    '<span style="font-size:10px;color:var(--muted)" title="' + _BATTERY_HELP + '">'
     '🔋 In battery (DC)</span></span> </div>')
 _GROSS_LINE = (
-    '<span style="font-size:10px;color:#94a3b8" title="What the charger&#39;s display said: the gross '
+    '<span style="font-size:10px;color:var(--muted)" title="What the charger&#39;s display said: the gross '
     'kWh, conversion losses included. You type it, because Mate has no meter on a public charger. It '
     'becomes the charge&#39;s energy, and the cost is computed on it.">🔌 41.50 kWh delivered by the '
     'charger · efficiency 91% (lost 3.9 kWh)</span>')

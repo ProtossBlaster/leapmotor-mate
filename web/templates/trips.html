@@ -70,13 +70,13 @@
          BATTERY drove you, which is not what this number answers. A BEV is untouched. #}
       {% set eff_all = reev_total.kwh_100km if (is_reev and reev_total) else None %}
       {% if eff_all %}
-      <div class="hero-val" style="color:#38bdf8">
+      <div class="hero-val" style="color:var(--sky)">
         {{ eff_val(eff_all)|nice }}<span class="u">{{ eff_unit() }}</span>
       </div>
       {% elif summary.avg_eff %}
       {# number big + unit small, like the distance tile — the full "16.9 kWh/100km"
          at hero size overflowed the tile on phones #}
-      <div class="hero-val" style="color:{{ eff_hex(summary.avg_eff) }}">
+      <div class="hero-val" style="color:color-mix(in oklab, {{ eff_hex(summary.avg_eff) }} var(--vivid), black)">
         {{ eff_val(summary.avg_eff)|nice }}<span class="u">{{ eff_unit() }}</span>
       </div>
       {% else %}<div class="hero-val">—</div>{% endif %}
@@ -98,7 +98,7 @@
   <div class="hero-tile t-regen">
     <div class="hero-ico">⛽</div>
     <div>
-      <div class="hero-val" style="color:#fbbf24">{{ reev_summary.total_l|nice }}<span class="u">L</span></div>
+      <div class="hero-val" style="color:var(--amber)">{{ reev_summary.total_l|nice }}<span class="u">L</span></div>
       <div class="hero-label">{{ t('report_fuel_burned') }}{% if reev_summary.avg_l_100km %} · {{ reev_summary.avg_l_100km|nice }} L/100km{% endif %}</div>
     </div>
   </div>
@@ -236,7 +236,7 @@ if (HIGHLIGHT) {
       for (let parent = row.parentElement; parent; parent = parent.parentElement) {
         if (parent.tagName === 'DETAILS') parent.open = true;
       }
-      row.style.background = '#1a2e1a';
+      row.style.background = mateColor('green', 0.12);
       row.style.border     = '1px solid #22c55e55';
       row.style.boxShadow  = 'inset 3px 0 0 #22c55e';
       requestAnimationFrame(() => row.scrollIntoView({ behavior: 'smooth', block: 'center' }));

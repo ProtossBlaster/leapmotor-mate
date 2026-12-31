@@ -296,7 +296,7 @@ def test_the_monthly_report_prints_the_manual_line(tmp_path, monkeypatch):
     assert line, "the report has no Manual line"
     assert " ".join(re.sub(r"<[^>]+>", " ", line.group(1)).split()) == "3 · 30 kWh · 39.40 €"
     bar = re.search(r'<div class="flex h-2\.5[^>]*>(.*?)</div>\s*</div>', split, re.S)
-    assert bar and "#94a3b8" in bar.group(1), "the split bar leaves the Manual charges out"
+    assert bar and "var(--muted)" in bar.group(1), "the split bar leaves the Manual charges out"
 
 
 # ── the route, as the page calls it ────────────────────────────────────────────

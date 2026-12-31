@@ -27,7 +27,7 @@
    which day of the calendar to click — which is what #240 was actually about. It keeps the page's "←". #}
 <a href="charges{% if unconfirmed_id %}?highlight={{ unconfirmed_id }}{% endif %}{% if back_link %}{{ '&' if unconfirmed_id else '?' }}back={{ back_link.href|urlencode }}{% endif %}"
    class="mb-6 flex items-center gap-2 rounded-xl px-4 py-3 text-sm hover:brightness-125 transition-all"
-   style="background:#f59e0b14;border:1px solid #f59e0b44;color:#fbbf24">
+   style="background:#f59e0b14;border:1px solid #f59e0b44;color:var(--amber)">
   <span>❓</span>
   <span><b>{{ unconfirmed }}</b> {{ t('charge_to_confirm_one') if unconfirmed == 1 else t('charges_to_confirm') }}</span>
   {% if unconfirmed_id %}<span class="ml-auto text-xs">→</span>{% endif %}
@@ -240,7 +240,7 @@ document.body.addEventListener('htmx:afterSwap', function (e) {
    tile, so a card never grows with the number of tiles it holds the way the big ones did: the
    pair, stretched to one height, left one half empty. #}
 {% macro legend_tile(color, label, count, kwh_text, total) %}
-<div class="min-w-0" style="background:#0f172a;border:1px solid #1e293b;border-radius:10px;padding:5px 12px">
+<div class="min-w-0" style="background:var(--page);border:1px solid var(--line);border-radius:10px;padding:5px 12px">
   <div class="flex items-center gap-2">
     <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:{{ color }}"></span>
     <span class="text-xl font-bold text-white leading-tight">{{ count }}</span>
@@ -285,7 +285,7 @@ document.body.addEventListener('htmx:afterSwap', function (e) {
         {{ legend_tile('#22c55e', t('report_home'), ac_dc.home_count, (ac_dc.home_kwh | nice), ac_dc.total) }}
         {{ legend_tile('#7dd3fc', t('ac_charge_public'), ac_dc.public_count, (ac_dc.public_kwh | nice), ac_dc.total) }}
         {% if ac_dc.free_count %}{{ legend_tile('#a3e635', '🆓 ' ~ t('charge_free'), ac_dc.free_count, (ac_dc.free_kwh | nice), ac_dc.total) }}{% endif %}
-        {% if ac_dc.manual_count %}{{ legend_tile('#94a3b8', '✎ ' ~ t('charge_manual'), ac_dc.manual_count, (ac_dc.manual_kwh | nice), ac_dc.total) }}{% endif %}
+        {% if ac_dc.manual_count %}{{ legend_tile('var(--muted)', '✎ ' ~ t('charge_manual'), ac_dc.manual_count, (ac_dc.manual_kwh | nice), ac_dc.total) }}{% endif %}
         {% if ac_dc.unconfirmed_count %}{{ legend_tile('#f59e0b', t('charge_unconfirmed'), ac_dc.unconfirmed_count, (ac_dc.unconfirmed_kwh | nice), ac_dc.total) }}{% endif %}
       </div>
     </div>
@@ -311,10 +311,10 @@ document.body.addEventListener('htmx:afterSwap', function (e) {
        the 100% and both side tiles readable, and the count in the centre all but invisible (#269).
        → tests/test_the_charges_donut_prints_a_legible_total.py #}
     plotOptions: { pie: { donut: { size: '62%', labels: { show: true,
-      value: { color: '#f1f5f9', fontSize: '22px', fontWeight: 700 },
-      total: { show: true, label: '{{ t('charges_title') }}', color: '#94a3b8',
+      value: { color: mateColor('text'), fontSize: '22px', fontWeight: 700 },
+      total: { show: true, label: '{{ t('charges_title') }}', color: mateColor('muted'),
                formatter: function (w) { return w.globals.seriesTotals.reduce(function (a, b) { return a + b; }, 0); } } } } } },
-    tooltip: { theme: 'dark', y: { formatter: function (v) { return v + ' ⚡'; } } }
+    tooltip: { theme: document.documentElement.dataset.theme, y: { formatter: function (v) { return v + ' ⚡'; } } }
   });
   el._c.render();
 })();
@@ -330,16 +330,16 @@ document.body.addEventListener('htmx:afterSwap', function (e) {
     chart: { type: 'donut', height: 200, fontFamily: 'inherit', background: 'transparent' },
     series: [{{ ac_dc.home_count }}, {{ ac_dc.public_count }}, {{ ac_dc.free_count or 0 }}, {{ ac_dc.manual_count }}, {{ ac_dc.unconfirmed_count }}],
     labels: ['{{ t('report_home') }}', '{{ t('ac_charge_public') }}', '🆓 {{ t('charge_free') }}', '✎ {{ t('charge_manual') }}', '{{ t('charge_unconfirmed') }}'],
-    colors: ['#22c55e', '#7dd3fc', '#a3e635', '#94a3b8', '#f59e0b'],
+    colors: ['#22c55e', '#7dd3fc', '#a3e635', mateColor('muted'), '#f59e0b'],
     legend: { show: false },
     stroke: { width: 0 },
     dataLabels: { enabled: true, formatter: function (v) { return Math.round(v) + '%'; },
                   style: { fontSize: '12px' } },
     plotOptions: { pie: { donut: { size: '62%', labels: { show: true,
-      value: { color: '#f1f5f9', fontSize: '22px', fontWeight: 700 },
-      total: { show: true, label: '{{ t('charges_title') }}', color: '#94a3b8',
+      value: { color: mateColor('text'), fontSize: '22px', fontWeight: 700 },
+      total: { show: true, label: '{{ t('charges_title') }}', color: mateColor('muted'),
                formatter: function (w) { return w.globals.seriesTotals.reduce(function (a, b) { return a + b; }, 0); } } } } } },
-    tooltip: { theme: 'dark', y: { formatter: function (v) { return v + ' ⚡'; } } }
+    tooltip: { theme: document.documentElement.dataset.theme, y: { formatter: function (v) { return v + ' ⚡'; } } }
   });
   el._c.render();
 })();
@@ -351,13 +351,13 @@ document.body.addEventListener('htmx:afterSwap', function (e) {
 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
 
   {% macro scard(label, value, unit, color='text-white', note='', help='') %}
-  <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:12px 14px;text-align:center"
+  <div style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;text-align:center"
        {% if help %}title="{{ help }}"{% endif %}>
-    <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">{{ label }}</div>
+    <div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px">{{ label }}</div>
     <div style="font-size:1.4rem;font-weight:700" class="{{ color }}">
-      {{ value }}<span style="font-size:0.8rem;font-weight:400;color:#94a3b8"> {{ unit }}</span>
+      {{ value }}<span style="font-size:0.8rem;font-weight:400;color:var(--muted)"> {{ unit }}</span>
     </div>
-    {% if note %}<div style="font-size:10px;color:#64748b;margin-top:2px">{{ note }}</div>{% endif %}
+    {% if note %}<div style="font-size:10px;color:var(--faint);margin-top:2px">{{ note }}</div>{% endif %}
   </div>
   {% endmacro %}
 

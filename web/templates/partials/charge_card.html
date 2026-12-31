@@ -74,7 +74,7 @@
     <div class="text-slate-500 text-xs">
       ⏱ {{ fmt_dur(c.duration_min) }}
       {% if c.max_power_kw %}· {{ c.max_power_kw|dec(1) }} kW peak{% endif %}
-      · <span style="color:{% if is_dc %}#fb923c{% else %}#38bdf8{% endif %};font-weight:700">{% if is_dc %}DC{% else %}AC{% endif %}</span>
+      · <span style="color:{% if is_dc %}var(--orange){% else %}var(--sky){% endif %};font-weight:700">{% if is_dc %}DC{% else %}AC{% endif %}</span>
       {# #237 — the distance covered since the previous charge, from the car's own odometer. Only
          where both readings exist and only where the car actually moved: two sessions the same
          afternoon give 0, and a zero here says nothing worth a word. #}
@@ -91,7 +91,7 @@
   <div class="hidden sm:flex flex-col items-end gap-1 flex-shrink-0">
     {% if has_soc %}
     <div class="soc-mini">
-      <i style="left:0;width:{{ soc_start }}%;background:#334155"></i>
+      <i style="left:0;width:{{ soc_start }}%;background:var(--raised)"></i>
       <i class="soc-bar" style="left:{{ soc_start }}%;width:{{ soc_delta }}%;background:linear-gradient(90deg,#fbbf24,#f59e0b)"></i>
     </div>
     <div class="text-slate-500 text-[11px] whitespace-nowrap">
@@ -111,13 +111,13 @@
      it with the efficiency. The typed-kWh editors keep their own lines under them, since the routes
      redraw them by id. #}
   <div class="text-xs text-slate-400">
-    <span><b style="color:#fbbf24">+{{ e.headline_kwh|dec(1) }} kWh</b>
-    {% if show_wb %}<span style="font-size:10px;color:#60a5fa" title="{{ t('wallbox_billed_help') }}">🔌 {{ t('wallbox_billed') }}</span>{% elif e.headline == 'delivered' %}<span style="font-size:10px;color:#60a5fa" title="{{ t('cal_kwh_delivered_help') }}">🔌 {{ t('cal_kwh_delivered') }}</span>{% else %}<span style="font-size:10px;color:#94a3b8" title="{{ t('energy_in_battery_help') }}">🔋 {{ t('energy_in_battery') }} (DC)</span>{% endif %}</span>
+    <span><b style="color:var(--amber)">+{{ e.headline_kwh|dec(1) }} kWh</b>
+    {% if show_wb %}<span style="font-size:10px;color:var(--blue)" title="{{ t('wallbox_billed_help') }}">🔌 {{ t('wallbox_billed') }}</span>{% elif e.headline == 'delivered' %}<span style="font-size:10px;color:var(--blue)" title="{{ t('cal_kwh_delivered_help') }}">🔌 {{ t('cal_kwh_delivered') }}</span>{% else %}<span style="font-size:10px;color:var(--muted)" title="{{ t('energy_in_battery_help') }}">🔋 {{ t('energy_in_battery') }} (DC)</span>{% endif %}</span>
     {% if e.headline != 'battery' %}
     {# Efficiency >100% is physically impossible: e.wallbox_eff comes from
        db_reader.charge_efficiency (#295), which returns nothing rather than a number no page
        may claim. #}
-    <div style="font-size:10px;color:#94a3b8" title="{{ t('wallbox_billed_help') if show_wb else t('energy_in_battery_help') }}">🔋 {{ e.battery_kwh|dec(1) }} kWh {{ t('energy_in_battery') }} (DC){% if e.wallbox_eff is not none %} · {{ t('efficiency') }} {{ e.wallbox_eff|dec(0) }}%{% endif %}</div>
+    <div style="font-size:10px;color:var(--muted)" title="{{ t('wallbox_billed_help') if show_wb else t('energy_in_battery_help') }}">🔋 {{ e.battery_kwh|dec(1) }} kWh {{ t('energy_in_battery') }} (DC){% if e.wallbox_eff is not none %} · {{ t('efficiency') }} {{ e.wallbox_eff|dec(0) }}%{% endif %}</div>
     {% endif %}
   </div>
 
@@ -135,13 +135,13 @@
   {# The foot: the note on one line with the way to edit it (#107), the actions on the right, or under
      the note and wrapping where they do not fit beside it (a phone, a long language). The note's field
      opens on purpose, as the typed-kWh editors do, so a day of opened rows is not a column of empty boxes. #}
-  <div class="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 mt-3 pt-2" style="border-top:1px solid #111c2e">
+  <div class="flex flex-wrap justify-between items-center gap-x-3 gap-y-1 mt-3 pt-2" style="border-top:1px solid var(--line)">
     <div class="flex items-center gap-2 min-w-0">
       <div id="cnote-line-{{ c.id }}" class="charge-note-line text-[11px] text-slate-400 italic" data-charge-note{% if not c.note %} hidden{% endif %}>📝 <span>{{ c.note or '' }}</span></div>
       <button type="button" id="cnote-edit-{{ c.id }}" data-label-add="📝 {{ t('note_add') }}" data-label-edit="✏️"
               onclick="var f=document.getElementById('cnote-form-{{ c.id }}');f.classList.toggle('hidden');if(!f.classList.contains('hidden'))document.getElementById('cnote-{{ c.id }}').focus()"
-              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:#64748b;white-space:nowrap;padding:0"
-              onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#64748b'">{% if c.note %}✏️{% else %}📝 {{ t('note_add') }}{% endif %}</button>
+              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:var(--faint);white-space:nowrap;padding:0"
+              onmouseover="this.style.color='var(--sky)'" onmouseout="this.style.color='var(--faint)'">{% if c.note %}✏️{% else %}📝 {{ t('note_add') }}{% endif %}</button>
     </div>
     <div class="charge-actions flex flex-wrap items-center gap-x-3 gap-y-1">
       {# Join / split. The car reports the cable as gone the moment the current stops, so one plug-in
@@ -155,15 +155,15 @@
               hx-get="api/charges/merge-preview?a={{ c.id }}&b={{ c.prev_charge_id }}{% if station %}&station={{ station }}{% endif %}{% if calendar_context %}&calendar=1{{ drawer_q|default('')|safe }}{% endif %}"
               hx-target="#charge-merge-modal-body" hx-swap="innerHTML"
               onclick="document.getElementById('charge-merge-modal').style.display='flex'"
-              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:#64748b"
-              onmouseover="this.style.color='#fbbf24'" onmouseout="this.style.color='#64748b'">
+              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:var(--faint)"
+              onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--faint)'">
         🔗 {{ t('charge_merge_btn') }}</button>
       {% endif %}
       {% if c.is_merged %}
       <button type="button" hx-post="api/charges/unmerge?parent={{ c.id }}{% if station %}&station={{ station }}{% endif %}{% if calendar_context %}&calendar=1{{ drawer_q|default('')|safe }}{% endif %}"
               hx-confirm="{{ t('charge_unmerge_confirm') }}" hx-swap="none"
-              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:#64748b"
-              onmouseover="this.style.color='#fbbf24'" onmouseout="this.style.color='#64748b'">
+              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:var(--faint)"
+              onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--faint)'">
         ↩️ {{ t('charge_unmerge_btn') }}</button>
       {% endif %}
       {# #188: a TYPED-IN charge can be corrected — times, SoC, energy, cost. A measured one cannot:
@@ -171,21 +171,21 @@
          doubles as the cost basis a user picks on a real charge. #}
       {% if c.manual_entry %}
       <button type="button" onclick="document.getElementById('cedit-{{ c.id }}').classList.toggle('hidden')"
-              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:#64748b"
-              onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#64748b'">
+              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:var(--faint)"
+              onmouseover="this.style.color='var(--sky)'" onmouseout="this.style.color='var(--faint)'">
         ✏️ {{ t('charge_edit') }}</button>
       {% endif %}
       {# #501: a RECONSTRUCTED charge spans the whole gap the car was quiet for; its owner may know
          when it really ran. Only the two times — its SoC and energy are readings. #}
       {% if c.reconstructed and not c.manual_entry and not c.is_merged %}
       <button type="button" onclick="document.getElementById('ctimes-{{ c.id }}').classList.toggle('hidden')"
-              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:#64748b"
-              onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#64748b'">
+              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:var(--faint)"
+              onmouseover="this.style.color='var(--sky)'" onmouseout="this.style.color='var(--faint)'">
         ✏️ {{ t('charge_times_edit') }}</button>
       {% endif %}
       <button hx-delete="api/charges/{{ c.id }}" hx-confirm="{{ t('charge_delete_confirm') }}"
-              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:#64748b"
-              onmouseover="this.style.color='#f87171'" onmouseout="this.style.color='#64748b'">
+              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:var(--faint)"
+              onmouseover="this.style.color='var(--red)'" onmouseout="this.style.color='var(--faint)'">
         🗑 {{ t('charge_delete') }}</button>
     </div>
   </div>
@@ -197,23 +197,23 @@
         hx-on::after-request="chargeNoteSaved(this, {{ c.id }}, event.detail.successful)">
     <textarea id="cnote-{{ c.id }}" name="note" rows="2" maxlength="1000"
               placeholder="{{ t('note_ph_charge') }}"
-              style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:8px 10px;font-size:12px;color:#e2e8f0;resize:vertical">{{ c.note or '' }}</textarea>
+              style="width:100%;background:var(--page);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--text);resize:vertical">{{ c.note or '' }}</textarea>
     <div class="flex items-center gap-2 mt-1">
       <button type="submit"
-              style="background:#1e293b;border:1px solid #334155;border-radius:6px;padding:3px 12px;font-size:11px;color:#94a3b8;cursor:pointer"
-              onmouseover="this.style.borderColor='#38bdf8';this.style.color='#e2e8f0'"
-              onmouseout="this.style.borderColor='#334155';this.style.color='#94a3b8'">{{ t('note_save') }}</button>
+              style="background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px 12px;font-size:11px;color:var(--muted);cursor:pointer"
+              onmouseover="this.style.borderColor='var(--sky)';this.style.color='var(--text)'"
+              onmouseout="this.style.borderColor='var(--line-strong)';this.style.color='var(--muted)'">{{ t('note_save') }}</button>
       {# Cancel puts the saved note back into the field (what the line says) and closes it. #}
       <button type="button"
               onclick="document.getElementById('cnote-{{ c.id }}').value=document.querySelector('#cnote-line-{{ c.id }} span').textContent;this.form.classList.add('hidden')"
-              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:#64748b"
-              onmouseover="this.style.color='#e2e8f0'" onmouseout="this.style.color='#64748b'">{{ t('cancel') }}</button>
+              style="background:transparent;border:none;cursor:pointer;font-size:11px;color:var(--faint)"
+              onmouseover="this.style.color='var(--text)'" onmouseout="this.style.color='var(--faint)'">{{ t('cancel') }}</button>
       <span id="cnote-msg-{{ c.id }}" class="text-xs text-green-400"></span>
     </div>
   </form>
 
   {% if c.manual_entry %}
-  <div id="cedit-{{ c.id }}" class="hidden mt-2 pt-3" style="border-top:1px solid #1e293b">
+  <div id="cedit-{{ c.id }}" class="hidden mt-2 pt-3" style="border-top:1px solid var(--line)">
     <p class="text-[11px] text-slate-500 mb-2">{{ t('charge_edit_hint') }}</p>
     <form hx-post="api/charges/{{ c.id }}/edit" hx-target="#cedit-msg-{{ c.id }}" hx-swap="innerHTML"
           hx-on::after-request="if(event.detail.successful){setTimeout(function(){location.reload();},900);}"
@@ -284,7 +284,7 @@
   {% endif %}
 
   {% if c.reconstructed and not c.manual_entry %}
-  <div id="ctimes-{{ c.id }}" class="hidden mt-2 pt-3" style="border-top:1px solid #1e293b">
+  <div id="ctimes-{{ c.id }}" class="hidden mt-2 pt-3" style="border-top:1px solid var(--line)">
     <p class="text-[11px] text-slate-500 mb-2">{{ t('charge_times_hint') }}</p>
     <form hx-post="api/charges/{{ c.id }}/times" hx-target="#ctimes-msg-{{ c.id }}" hx-swap="innerHTML"
           hx-on::after-request="if(event.detail.successful){setTimeout(function(){location.reload();},900);}"

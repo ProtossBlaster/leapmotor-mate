@@ -76,11 +76,11 @@
 
   <div class="flex flex-wrap items-center gap-2 mt-3">
     {% for p in cv.params + cv.held %}
-    <span class="inline-flex items-center gap-1 rounded-full border border-slate-600 pl-2.5 text-sm text-slate-200"><span style="color:{{ p.color }}" aria-hidden="true">■</span> {{ t(p.label) }}
+    <span class="inline-flex items-center gap-1 rounded-full border border-slate-600 pl-2.5 text-sm text-slate-200"><span style="color:color-mix(in oklab, {{ p.color }} var(--vivid), black)" aria-hidden="true">■</span> {{ t(p.label) }}
       <a href="{{ cv.href(p=cv.pkeys|reject('eq', p.key)|list) }}" class="px-2 py-1 text-slate-400 hover:text-white" aria-label="{{ t('charts_remove').format(name=t(p.label)) }}">✕</a></span>
     {% endfor %}
     {% for s in cv.strips %}
-    <span class="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-600 pl-2.5 text-sm text-slate-200"><span style="color:{{ s.color }}" aria-hidden="true">▬</span> {{ t(s.label) }}
+    <span class="inline-flex items-center gap-1 rounded-full border border-dashed border-slate-600 pl-2.5 text-sm text-slate-200"><span style="color:color-mix(in oklab, {{ s.color }} var(--vivid), black)" aria-hidden="true">▬</span> {{ t(s.label) }}
       <a href="{{ cv.href(e=cv.ekeys|reject('eq', s.key)|list) }}" class="px-2 py-1 text-slate-400 hover:text-white" aria-label="{{ t('charts_remove').format(name=t(s.label)) }}">✕</a></span>
     {% endfor %}
   </div>
@@ -93,7 +93,7 @@
         <div class="text-xs text-slate-500 mb-1">{{ t(g) }}</div>
         {% for p in items %}
         <div class="flex items-center gap-2">
-          <a href="{{ cv.href(p=cv.pkeys + [p.key]) }}" class="py-1 text-sm text-slate-200 hover:text-white"><span style="color:{{ p.color }}" aria-hidden="true">■</span> {{ t(p.label) }}</a>
+          <a href="{{ cv.href(p=cv.pkeys + [p.key]) }}" class="py-1 text-sm text-slate-200 hover:text-white"><span style="color:color-mix(in oklab, {{ p.color }} var(--vivid), black)" aria-hidden="true">■</span> {{ t(p.label) }}</a>
           <span class="text-slate-600 cursor-help" tabindex="0" data-tip="{{ t(p.tip) }}">ⓘ</span>
         </div>
         {% endfor %}
@@ -103,7 +103,7 @@
       <div>
         <div class="text-xs text-slate-500 mb-1">{{ t('nav_events') }}</div>
         {% for s in addable_strips %}
-        <a href="{{ cv.href(e=cv.ekeys + [s.key]) }}" class="block py-1 text-sm text-slate-200 hover:text-white"><span style="color:{{ s.color }}" aria-hidden="true">▬</span> {{ t(s.label) }}</a>
+        <a href="{{ cv.href(e=cv.ekeys + [s.key]) }}" class="block py-1 text-sm text-slate-200 hover:text-white"><span style="color:color-mix(in oklab, {{ s.color }} var(--vivid), black)" aria-hidden="true">▬</span> {{ t(s.label) }}</a>
         {% endfor %}
       </div>
       {% endif %}

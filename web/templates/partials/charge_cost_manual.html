@@ -16,41 +16,41 @@
      style="display:inline-block;vertical-align:top;position:relative;margin-right:6px">
   <button type="button" title="{{ t('cost_manual_label') }}"
           onclick="var f=document.getElementById('cm-form-{{ charge.id }}');f.classList.toggle('hidden');if(!f.classList.contains('hidden'))document.getElementById('cm-in-{{ charge.id }}').focus()"
-          style="background:{% if _billed %}#94a3b822{% else %}transparent{% endif %};
-                 border:1px dashed #33415599;border-radius:6px;
-                 color:{% if _billed %}#cbd5e1{% else %}#64748b{% endif %};
+          style="background:{% if _billed %}var(--raised){% else %}transparent{% endif %};
+                 border:1px dashed var(--line-strong);border-radius:6px;
+                 color:{% if _billed %}var(--text-2){% else %}var(--faint){% endif %};
                  padding:1px 7px;font-size:10px;cursor:pointer;white-space:nowrap">
     ✎{% if _billed %} {{ t('cost_basis_billed') }}{% endif %}
   </button>
 
   <div id="cm-form-{{ charge.id }}" class="hidden" data-row-editor
        style="position:absolute;left:0;top:calc(100% + 4px);z-index:50;
-              background:#0b1220;border:1px solid #1e293b;border-radius:7px;padding:6px 7px;
+              background:var(--inset);border:1px solid var(--line);border-radius:7px;padding:6px 7px;
               min-width:170px;box-shadow:0 8px 24px rgba(0,0,0,.5)">
     {# Answered with the WHOLE type selector, not just this box: a price typed on a charge with no
        type turns its badge "✎ Manual" (add-on #2), so the badge has to be redrawn with it. #}
     <form hx-post="api/charges/{{ charge.id }}/cost" hx-target="#charge-type-{{ charge.id }}" hx-swap="outerHTML"
           onsubmit="if(this.cost.value===this.cost.defaultValue){event.stopImmediatePropagation();document.getElementById('cm-form-{{ charge.id }}').classList.add('hidden');return false}"
           style="margin:0;display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-      <span style="font-size:10px;color:#94a3b8">{{ currency.symbol }}</span>
+      <span style="font-size:10px;color:var(--muted)">{{ currency.symbol }}</span>
       {# Pre-filled with the CURRENT figure, default or billed — the whole point, see the note above. #}
       <input type="number" id="cm-in-{{ charge.id }}" name="cost" step="0.01" min="0"
              value="{% if charge.cost is not none %}{{ '%.2f'|format(charge.cost) }}{% endif %}"
              placeholder="{{ currency.symbol }}" autocomplete="off" inputmode="decimal"
-             style="width:70px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;padding:2px 5px;font-size:11px">
+             style="width:70px;background:var(--page);border:1px solid var(--line);border-radius:6px;color:var(--text);padding:2px 5px;font-size:11px">
       <button type="submit"
-              style="background:#33415555;color:#cbd5e1;border:1px solid #47556955;border-radius:5px;padding:1px 7px;font-size:10px;cursor:pointer">OK</button>
+              style="background:var(--raised);color:var(--text-2);border:1px solid var(--line-strong);border-radius:5px;padding:1px 7px;font-size:10px;cursor:pointer">OK</button>
       <button type="button"
               onclick="this.form.reset();document.getElementById('cm-form-{{ charge.id }}').classList.add('hidden')"
-              style="background:transparent;color:#64748b;border:none;padding:1px 4px;font-size:10px;cursor:pointer">{{ t('cancel') }}</button>
+              style="background:transparent;color:var(--faint);border:none;padding:1px 4px;font-size:10px;cursor:pointer">{{ t('cancel') }}</button>
       {% if _billed %}
       {# Explicit reset without having to select-all-and-delete the box first. #}
       <button type="button" hx-post="api/charges/{{ charge.id }}/cost" hx-vals='{"cost": ""}'
               hx-target="#charge-type-{{ charge.id }}" hx-swap="outerHTML"
-              style="background:transparent;color:#64748b;border:none;padding:1px 4px;font-size:10px;cursor:pointer;margin-left:auto">{{ t('cost_manual_reset') }}</button>
+              style="background:transparent;color:var(--faint);border:none;padding:1px 4px;font-size:10px;cursor:pointer;margin-left:auto">{{ t('cost_manual_reset') }}</button>
       {% endif %}
     </form>
-    <div style="font-size:9px;color:#475569;margin-top:4px;line-height:1.3">{{ t('cost_manual_label') }}</div>
+    <div style="font-size:9px;color:var(--faint);margin-top:4px;line-height:1.3">{{ t('cost_manual_label') }}</div>
   </div>
 </div>
 {% if cost_oob %}

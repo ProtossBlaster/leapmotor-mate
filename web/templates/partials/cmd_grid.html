@@ -157,7 +157,7 @@
        separate and unaffected. Pressing anyway still shows the per-control notice. #}
     {% if status and is_driving(status) %}
     <div class="mb-3 flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium"
-         style="background:#f59e0b14;border:1px solid #f59e0b44;color:#fbbf24">
+         style="background:#f59e0b14;border:1px solid #f59e0b44;color:var(--amber)">
       <span>🚗</span><span>{{ t('vehicle_driving_locked') }}</span>
     </div>
     {% endif %}

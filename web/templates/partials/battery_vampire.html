@@ -7,10 +7,10 @@
 
 {% if vampire.measurable_count %}
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-  <div style="background:#1e293b;border:1px solid #334155;border-radius:12px;padding:14px 16px">
-    <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">{{ t('battery_vampire_typical') }}</div>
+  <div style="background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px">
+    <div style="font-size:10px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px">{{ t('battery_vampire_typical') }}</div>
     <div style="font-size:1.6rem;font-weight:700" class="text-brand">
-      {{ vampire.typical_pct_per_day | nice }}<span style="font-size:0.85rem;font-weight:400;color:#94a3b8"> %/{{ t('day_unit') }}</span>
+      {{ vampire.typical_pct_per_day | nice }}<span style="font-size:0.85rem;font-weight:400;color:var(--muted)"> %/{{ t('day_unit') }}</span>
     </div>
   </div>
 </div>
@@ -107,8 +107,8 @@
     el._c.updateOptions({
       series: [{ name: unitStr(), data: cur.map(val) }],
       xaxis: { categories: cur.map(lbl) },
-      yaxis: { title: { text: unitStr(), style: { color: '#64748b' } },
-               labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } } }
+      yaxis: { title: { text: unitStr(), style: { color: mateColor('faint') } },
+               labels: { style: { colors: mateColor('muted') }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } } }
     }, false, false);
   }
 
@@ -124,12 +124,12 @@
     }],
     plotOptions: { bar: { columnWidth: '55%', borderRadius: 3 } },
     dataLabels: { enabled: false },
-    xaxis: { type: 'category', categories: [], labels: { style: { colors: '#94a3b8' } },
-             axisBorder: { color: '#334155' }, axisTicks: { color: '#334155' } },
-    yaxis: { labels: { style: { colors: '#94a3b8' }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } },
-             title: { text: '%/' + DAY, style: { color: '#64748b' } } },
+    xaxis: { type: 'category', categories: [], labels: { style: { colors: mateColor('muted') } },
+             axisBorder: { color: mateColor('line') }, axisTicks: { color: mateColor('line') } },
+    yaxis: { labels: { style: { colors: mateColor('muted') }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } },
+             title: { text: '%/' + DAY, style: { color: mateColor('faint') } } },
     grid: { borderColor: mateChartGrid },
-    tooltip: { theme: 'dark',
+    tooltip: { theme: document.documentElement.dataset.theme,
                y: { formatter: function (v, o) {
                  var d = cur[o.dataPointIndex]; if (!d) return v;
                  var s = v + ' ' + unitStr() + '  ·  −' + d.drop_pct + '% / ' + d.hours + ' h  ·  ' + d.soc_start + '→' + d.soc_end + '%';

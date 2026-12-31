@@ -211,7 +211,7 @@
          to go: where the battery and the tank started and ended, how much of the electricity was
          paid for at a plug against how much the generator supplied, how far the generator drove,
          and what the electric number does and does not measure. #}
-      <div class="mt-3 rounded-lg" style="background:#0f172a80;border:1px solid #33415580;padding:10px 14px">
+      <div class="mt-3 rounded-lg" style="background:rgb(var(--page-rgb) / .5);border:1px solid var(--line);padding:10px 14px">
         <div class="flex items-center justify-between flex-wrap gap-2 mb-1">
           <div class="text-[11px] uppercase tracking-wide text-slate-400">{{ t('reev_trip_detail') }}</div>
           <div class="text-xs text-slate-400 font-mono">🔋 {{ trip.start_soc | nice }}%→{{ trip.end_soc | nice }}% · ⛽ {{ trip.fuel_start_pct | nice }}%→{{ trip.fuel_end_pct | nice }}%</div>
@@ -225,7 +225,7 @@
            supplied is already paid for in litres, on the ⛽ side of this same block; charging for it
            here too would bill the same petrol twice. Stock empty → "0 paid", electric line 0,00 €. #}
         {% if trip.paid_kwh is not none %}
-        <div class="text-[11px] text-slate-300 mt-2 leading-snug" style="border-top:1px solid #33415560;padding-top:6px">
+        <div class="text-[11px] text-slate-300 mt-2 leading-snug" style="border-top:1px solid var(--line);padding-top:6px">
           🔋 {{ (trip.paid_kwh + trip.free_kwh) | nice }} kWh {{ t('reev_elec_drawn') }} —
           💶 {{ trip.paid_kwh | nice }} {{ t('reev_elec_paid') }}{% if trip.free_kwh %} · ⛽ {{ trip.free_kwh | nice }} {{ t('reev_elec_from_generator') }}{% endif %}
         </div>
@@ -562,8 +562,8 @@
         if (c.latitude == null || c.longitude == null) return;
         const popup = '<div style="min-width:160px">'
           + '<b>' + (c.location_name ? c.location_name.replace(/</g, '&lt;') : '{{ t('map_unnamed_station') }}') + '</b><br>'
-          + c.kwh + ' kWh' + (c.cost_fmt != null ? ' · ' + c.cost_fmt : '') + '<hr style="margin:6px 0;border-color:#334155">'
-          + '<a href="charges?highlight=' + c.id + '&amp;back=' + {{ here|urlencode|tojson }} + '" style="color:#f59e0b;font-weight:600;text-decoration:none">'
+          + c.kwh + ' kWh' + (c.cost_fmt != null ? ' · ' + c.cost_fmt : '') + '<hr style="margin:6px 0;border-color:var(--line)">'
+          + '<a href="charges?highlight=' + c.id + '&amp;back=' + {{ here|urlencode|tojson }} + '" style="color:var(--amber);font-weight:600;text-decoration:none">'
           + '{{ t('trip_charge_view') }}</a></div>';
         L.marker([c.latitude, c.longitude], {icon: chargeIcon}).addTo(map).bindPopup(popup);
       });

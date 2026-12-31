@@ -1,7 +1,7 @@
 {# The charge two rows would become, shown before committing. `g` is preview_merge_charges()'s
    group, `a`/`b` the two ids. The pause is spelled out on purpose: it is the thing the merge
    swallows, and the user is the one deciding it was a pause and not two charges. #}
-<div style="background:#0b1220;border:1px solid #ca8a04;border-radius:10px;padding:12px" class="my-3">
+<div style="background:var(--inset);border:1px solid #ca8a04;border-radius:10px;padding:12px" class="my-3">
   <div class="text-sm font-semibold text-yellow-400 mb-2">{{ t('charge_merge_preview_title') }}</div>
   <div style="font-size:12px" class="text-slate-300 space-y-0.5">
     <div>🕘 {{ g.started_at[11:16] if g.started_at else '—' }} → {{ g.ended_at|end_time(g.started_at) if g.ended_at else '—' }}

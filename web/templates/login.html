@@ -6,7 +6,7 @@
   <base href="{{ request.headers.get('x-ingress-path', '') }}/">
   <title>{{ t('login_title') }} — LeapMotor Mate</title>
   <script src="static/vendor/tailwind.js"></script>
-  <script>tailwind.config = { theme: { extend: { colors: { brand: '#14b8a6' } } } }</script>
+  {% include 'partials/_palette.html' %}
 </head>
 <body class="h-full bg-slate-900 text-white flex items-center justify-center p-4">
   <form method="post" action="login"

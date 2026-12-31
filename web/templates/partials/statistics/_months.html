@@ -19,7 +19,7 @@
 
   <!-- YEAR -->
   <details id="sy-{{ year.label }}" class="group">
-    <summary style="background:#1e293b;border:1px solid #334155;list-style:none"
+    <summary style="background:var(--surface);border:1px solid var(--line);list-style:none"
              class="flex items-center justify-between px-4 py-3 rounded-xl cursor-pointer select-none">
       <div class="flex items-center gap-3">
         <span class="group-open:rotate-90 text-slate-400" style="transition:transform .2s;display:inline-block">▶</span>
@@ -45,7 +45,7 @@
 
       <!-- MONTH -->
       <details id="sm-{{ mo_key }}" class="group/month">
-        <summary style="background:#0f172a;border:1px solid #1e293b;list-style:none"
+        <summary style="background:var(--page);border:1px solid var(--line);list-style:none"
                  class="flex items-center justify-between px-4 py-2.5 rounded-lg cursor-pointer select-none">
           <div class="flex items-center gap-3">
             <span class="group-open/month:rotate-90 text-slate-500 text-sm" style="transition:transform .2s;display:inline-block">▶</span>
@@ -65,16 +65,16 @@
 
         <!-- Per-DAY charts: Distance + Efficiency + Regen -->
         <div class="ml-4 mt-2 pb-3 px-2 grid grid-cols-1 lg:grid-cols-3 gap-3">
-          <div style="background:#0a1628;border:1px solid #1a2438;border-radius:10px;padding:12px">
+          <div style="background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:12px">
             <div class="text-xs text-slate-500 uppercase tracking-wide mb-2">{{ t('distance_per_trip') }}</div>
             <canvas id="chart-km-{{ mo_key }}" height="160"></canvas>
           </div>
-          <div style="background:#0a1628;border:1px solid #1a2438;border-radius:10px;padding:12px">
+          <div style="background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:12px">
             <div class="text-xs text-slate-500 uppercase tracking-wide mb-2">{{ t('efficiency_trend') }}</div>
             <canvas id="chart-eff-{{ mo_key }}" height="160"></canvas>
           </div>
           {% if not is_reev %}
-          <div style="background:#0a1628;border:1px solid #1a2438;border-radius:10px;padding:12px">
+          <div style="background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:12px">
             <div class="text-xs text-slate-500 uppercase tracking-wide mb-2">{{ t('regen_trend') }}</div>
             <canvas id="chart-regen-{{ mo_key }}" height="160"></canvas>
           </div>
@@ -83,7 +83,7 @@
              #35, @michapr). Same shape as the efficiency chart beside it: a consumption per day, with
              a gap on the days the generator never ran. Only drawn when the month burned something. #}
           {% elif month.total_fuel_l %}
-          <div style="background:#0a1628;border:1px solid #1a2438;border-radius:10px;padding:12px">
+          <div style="background:var(--inset);border:1px solid var(--line);border-radius:10px;padding:12px">
             <div class="text-xs text-slate-500 uppercase tracking-wide mb-2">{{ t('fuel_trend') }}</div>
             <canvas id="chart-fuel-{{ mo_key }}" height="160"></canvas>
           </div>
@@ -98,7 +98,7 @@
           const kmData   = [{% for d in month.days|reverse %}{{ dist_val(d.total_km or 0) }}{{ "," if not loop.last }}{% endfor %}];
           const effData  = [{% for d in month.days|reverse %}{{ eff_val(d.avg_efficiency) if d.avg_efficiency else 'null' }}{{ "," if not loop.last }}{% endfor %}];
           const regenData = days.map(d => d.total_regen_kwh || 0);
-          const tick = { color: '#64748b', font: { size: 9 }, maxRotation: 45 };
+          const tick = { color: mateColor('faint'), font: { size: 9 }, maxRotation: 45 };
           const grid = { color: mateChartGrid };
 
           new Chart(document.getElementById('chart-km-{{ mo_key }}'), {
@@ -114,7 +114,7 @@
               scales: {
                 x: { ticks: tick, grid: { display: false } },
                 y: { beginAtZero: true, ticks: tick, grid,
-                     title: { display: true, text: '{{ dist_unit() }}', color: '#475569', font: { size: 9 } } },
+                     title: { display: true, text: '{{ dist_unit() }}', color: mateColor('line-strong'), font: { size: 9 } } },
               }
             }
           });
@@ -133,7 +133,7 @@
               scales: {
                 x: { ticks: tick, grid: { display: false } },
                 y: { beginAtZero: false, ticks: tick, grid,
-                     title: { display: true, text: '{{ eff_unit() }}', color: '#475569', font: { size: 9 } } },
+                     title: { display: true, text: '{{ eff_unit() }}', color: mateColor('line-strong'), font: { size: 9 } } },
               }
             }
           });
@@ -152,7 +152,7 @@
               scales: {
                 x: { ticks: tick, grid: { display: false } },
                 y: { beginAtZero: true, ticks: tick, grid,
-                     title: { display: true, text: 'kWh', color: '#475569', font: { size: 9 } } },
+                     title: { display: true, text: 'kWh', color: mateColor('faint'), font: { size: 9 } } },
               }
             }
           });
@@ -176,7 +176,7 @@
               scales: {
                 x: { ticks: tick, grid: { display: false } },
                 y: { beginAtZero: true, ticks: tick, grid,
-                     title: { display: true, text: 'L/100km', color: '#475569', font: { size: 9 } } },
+                     title: { display: true, text: 'L/100km', color: mateColor('faint'), font: { size: 9 } } },
               }
             }
           });

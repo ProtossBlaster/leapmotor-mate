@@ -40,6 +40,7 @@
 <a href="{{ update.url }}" target="_blank" rel="noopener" title="{{ t('app_newer_available') }} · v{{ update.newer_app }}" class="ml-1 text-[10px] font-semibold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 rounded-full px-1.5 py-0.5">↑</a>
 {%- endif -%}
 {%- endmacro -%}
+{%- import 'partials/_line_icons.html' as line -%}
 <!DOCTYPE html>
 <html lang="en" class="h-full">
 <head>
@@ -58,27 +59,19 @@
      root. It remains a shortcut to a server you run: with that server off, the icon opens
      nothing. #}
   <link rel="manifest" href="static/manifest.webmanifest">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#262930">
   <link rel="apple-touch-icon" href="static/mate-icon-180.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Mate">
   <script src="static/vendor/tailwind.js"></script>
+  {% include 'partials/_palette.html' %}
   <script src="static/vendor/htmx.min.js"></script>
   <script src="static/vendor/apexcharts.min.js"></script>
   {# The grid of every chart: faint on a card and on a chart's darker bands alike. #}
-  <script>window.mateChartGrid = 'rgba(148, 163, 184, 0.15)';</script>
+  <script>window.mateChartGrid = mateColor('muted', 0.15);</script>
   <script src="{{ script('band-chart.js') }}"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: { brand: '#14b8a6' }
-        }
-      }
-    }
-  </script>
   <style>
     .soc-bar { transition: width 0.6s ease; }
 
@@ -90,22 +83,22 @@
       border-radius: 0.5rem;
       font-size: 0.875rem;
       font-weight: 500;
-      color: rgb(148 163 184);
+      color: var(--muted);
       text-decoration: none;
       transition: background 0.15s, color 0.15s;
     }
-    .nav-link:hover { color: white; background: rgb(51 65 85); }
-    .nav-link.active { color: white; background: rgb(51 65 85); }
+    .nav-link:hover { color: var(--ink); background: var(--raised); }
+    .nav-link.active { color: var(--ink); background: var(--raised); }
 
     .card {
-      background: rgb(30 41 59);
+      background: var(--surface);
       border-radius: 0.75rem;
       padding: 1.25rem;
-      border: 1px solid rgb(51 65 85);
+      border: 1px solid var(--line);
     }
     .stat-label {
       font-size: 0.75rem;
-      color: rgb(148 163 184);
+      color: var(--muted);
       text-transform: uppercase;
       letter-spacing: 0.05em;
       margin-bottom: 0.25rem;
@@ -113,7 +106,7 @@
     .stat-value {
       font-size: 1.5rem;
       font-weight: 700;
-      color: white;
+      color: var(--ink);
     }
     /* A fixed 3-up row of counters leaves each tile about 100px on a phone, and the label inside
        is one uppercase word that cannot wrap. Dutch BINNENKORT measures 83px there, so it touches
@@ -124,7 +117,7 @@
     @media (max-width: 480px) {
       .stat-tiles .stat-label { font-size: 0.7rem; letter-spacing: 0; }
     }
-    .bg-slate-750 { background: rgb(36 49 65); }
+    .bg-slate-750 { background: var(--raised); }
 
     /* ── Trips tree ─────────────────────────────────────────────── */
     .tree-summary {
@@ -132,20 +125,20 @@
       cursor: pointer; user-select: none; list-style: none;
     }
     .tree-summary::-webkit-details-marker { display: none; }
-    .tree-year  { padding: .75rem 1rem;   border-radius: .75rem; background: #1e293b; border: 1px solid #334155; }
-    .tree-month { padding: .625rem 1rem;  border-radius: .5rem;  background: #0f172a; border: 1px solid #1e293b; }
-    .tree-day   { padding: .5rem .75rem;  border-radius: .5rem;  background: #0a1628; border: 1px solid #1a2438; }
-    .chevron { transition: transform .2s; display: inline-block; color: rgb(100 116 139); }
+    .tree-year  { padding: .75rem 1rem;   border-radius: .75rem; background: var(--surface); border: 1px solid var(--line); }
+    .tree-month { padding: .625rem 1rem;  border-radius: .5rem;  background: var(--page); border: 1px solid var(--line); }
+    .tree-day   { padding: .5rem .75rem;  border-radius: .5rem;  background: var(--inset); border: 1px solid var(--line); }
+    .chevron { transition: transform .2s; display: inline-block; color: var(--faint); }
     details[open] > .tree-summary .chevron { transform: rotate(90deg); }
 
     /* ── Trip row, and the charge row that reads like it ────────── */
     .trip-row {
       display: flex; align-items: center; gap: .75rem;
       padding: .5rem .75rem; border-radius: .5rem;
-      background: #060e1a; border: 1px solid #111c2e;
+      background: var(--inset); border: 1px solid var(--line);
       text-decoration: none; transition: background .15s, border-color .15s;
     }
-    .trip-row:hover { background: rgba(51,65,85,.4); border-color: #334155; }
+    .trip-row:hover { background: rgb(var(--raised-rgb) / .4); border-color: var(--line); }
     @media (max-width: 639px) { .trip-row { column-gap: .5rem; } }   /* a phone's middle column needs the room */
     /* A trip row lays out by its own width, not the window's: a sidebar, or the Overview's card, leaves it far less.
        Narrow, the places and the battery take lines of their own; wider, the energy's source goes under the figures;
@@ -160,19 +153,19 @@
     }
     @container (min-width: 800px) { .trip-row .trip-source { width: auto; margin-top: 0; margin-left: .5rem; text-align: left; } }
     /* A charge row is a <summary>: the click opens the body under it, its buttons keep their own click. */
-    .charge-row { cursor: pointer; list-style: none; border-color: #1e293b; }   /* four lines a row: a border a shade lighter than a trip's keeps them apart */
+    .charge-row { cursor: pointer; list-style: none; border-color: var(--line); }   /* four lines a row: a border a shade lighter than a trip's keeps them apart */
     .charge-row::-webkit-details-marker { display: none; }
     /* An opened card stands out from the rows around it: a lighter border on the row and the body, more room after it. */
     .charge-card[open] { margin-bottom: 1rem; }
-    .charge-card[open] > .charge-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-color: #334155; }
-    .charge-body { background: #0b1526; border: 1px solid #1e293b; border-top: 0; border-radius: 0 0 .5rem .5rem; padding: .75rem; }
-    .charge-card[open] > .charge-body { border-color: #334155; }
+    .charge-card[open] > .charge-row { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-color: var(--line); }
+    .charge-body { background: var(--inset); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 .5rem .5rem; padding: .75rem; }
+    .charge-card[open] > .charge-body { border-color: var(--line); }
     .charge-note-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .charge-actions > button { white-space: nowrap; }
     /* The curve's thumbnail draws its own two frames; a charge without a curve (✎, ✨) gets one box instead. */
     .charge-thumb { width: 84px; height: 64px; flex-shrink: 0; }
     @media (min-width: 640px) { .charge-thumb { width: 120px; } }   /* a computer's row: proportions nearer the big chart's */
-    .charge-thumb-box { border-radius: .375rem; background: #0a1424; border: 1px solid #1a2438; }
+    .charge-thumb-box { border-radius: .375rem; background: var(--inset); border: 1px solid var(--line); }
     /* On a phone the middle column dissolves: the times and type stay beside the kWh, and the lines after
        them (where it happened, the note) take the row's whole width, as a trip row's places do. One
        element each, since the routes that redraw them address them by id. */
@@ -188,7 +181,7 @@
     .trip-places > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .trip-thumb {
       width: 84px; height: 48px; flex-shrink: 0; border-radius: .375rem;
-      background: #0a1424; border: 1px solid #1a2438; object-fit: cover;
+      background: var(--inset); border: 1px solid var(--line); object-fit: cover;
     }
 
     /* ── Charge card: where it happened ─────────────────────────── */
@@ -202,20 +195,20 @@
       font-size: .72rem; font-weight: 600; line-height: 1; white-space: nowrap;
     }
     .eff-pill .unit { font-weight: 400; opacity: .7; font-size: .65rem; }
-    .eff-good { color: #4ade80; background: rgba(34,197,94,.12); }
-    .eff-mid  { color: #facc15; background: rgba(234,179,8,.12); }
-    .eff-bad  { color: #f87171; background: rgba(239,68,68,.12); }
+    .eff-good { color: var(--green); background: rgba(34,197,94,.12); }
+    .eff-mid  { color: var(--amber); background: rgba(234,179,8,.12); }
+    .eff-bad  { color: var(--red); background: rgba(239,68,68,.12); }
 
     /* ── SOC mini gauge (remaining vs used) ─────────────────────── */
     .soc-mini {
       position: relative; width: 64px; height: 7px; flex-shrink: 0;
-      border-radius: 999px; background: #1e293b; overflow: hidden;
+      border-radius: 999px; background: var(--surface); overflow: hidden;
     }
     .soc-mini i { position: absolute; top: 0; height: 100%; display: block; }
     .soc-rem  { left: 0; background: #22c55e; }
     .soc-used { background: linear-gradient(90deg, #f59e0b, #ef4444); }
 
-    /* ── Trips dashboard: hero tiles (Mushroom-gradient) ────────── */
+    /* ── Trips dashboard: hero tiles (a surface, so its figures keep the page's colours) ────────── */
     .hero-wrap { container-type: inline-size; }
     .hero-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
     /* All the tiles in one row where five fit, measured on the page beside Mate's and HA's sidebars, not the window;
@@ -226,33 +219,28 @@
     .hero-tile {
       position: relative; overflow: hidden; border-radius: 1rem;
       padding: 1rem 1.1rem; display: flex; flex-direction: column; align-items: center; text-align: center; gap: .5rem;
-      border: 1px solid rgba(148,163,184,.12);
+      border: 1px solid var(--line); background: var(--surface);
     }
     .hero-ico {
       width: 42px; height: 42px; flex-shrink: 0; border-radius: .75rem;
       display: flex; align-items: center; justify-content: center;
-      font-size: 1.25rem; background: rgba(255,255,255,.10);
+      font-size: 1.25rem; background: var(--raised);
     }
-    .hero-val   { font-size: 1.5rem; font-weight: 700; color: #fff; line-height: 1.1; }
-    .hero-val .u { font-size: .8rem; font-weight: 400; color: rgba(255,255,255,.65); margin-left: .15rem; }
+    .hero-val   { font-size: 1.5rem; font-weight: 700; color: var(--ink); line-height: 1.1; }
+    .hero-val .u { font-size: .8rem; font-weight: 400; color: var(--muted); margin-left: .15rem; }
     .hero-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .05em;
-                  color: rgba(255,255,255,.6); margin-top: .15rem; }
-    .t-dist  { background: linear-gradient(135deg, #0d9488 0%, #115e59 100%); }
-    .t-trips { background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%); }
-    .t-eff   { background: linear-gradient(135deg, #334155 0%, #1e293b 100%); }
-    .t-regen { background: linear-gradient(135deg, #16a34a 0%, #14532d 100%); }
-    .t-energy { background: linear-gradient(135deg, #0284c7 0%, #0c4a6e 100%); }
+                  color: var(--muted); margin-top: .15rem; }
 
     /* ── Inline collapse button (inside year/month summaries) ─────── */
     .collapse-btn {
       display: none; align-items: center; justify-content: center;
       width: 20px; height: 20px; flex-shrink: 0;
       border-radius: 4px; border: 1px solid transparent;
-      background: transparent; color: #64748b;
+      background: transparent; color: var(--faint);
       font-size: 13px; cursor: pointer; line-height: 1;
       transition: background .12s, color .12s, border-color .12s;
     }
-    .collapse-btn:hover { background: rgba(51,65,85,.6); border-color: #475569; color: #e2e8f0; }
+    .collapse-btn:hover { background: rgb(var(--raised-rgb) / .6); border-color: var(--line-strong); color: var(--text); }
     details[open] > summary .collapse-btn { display: inline-flex; }
 
     /* ── Hero tiles: compact on small phones ───────── */
@@ -266,7 +254,6 @@
       .hero-label { font-size: .62rem; letter-spacing: .03em; white-space: normal; line-height: 1.3; }
     }
 
-    :root { color-scheme: dark; }     /* the browser's own parts (date icons, pickers, scrollbars) drawn for a dark page */
     .htmx-indicator { display: none; }
     .htmx-request .htmx-indicator { display: inline; }
     .htmx-request.htmx-indicator { display: inline; }
@@ -298,13 +285,57 @@
     [data-range] > .cal-day { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
     /* a held day waiting for the tap that ends the range */
     .cal-day[data-anchor] { outline: 2px dashed #14b8a6; outline-offset: 2px; }
+
+    /* The menu: headings between the groups, the theme and the fold under them */
+    .nav-name { flex: 1; min-width: 0; }
+    .nav-group { padding: 1rem 1rem .25rem; font-size: .75rem; color: var(--muted); }
+    .nav-tools { display: flex; align-items: center; gap: .5rem; padding: .5rem .75rem; }
+    .nav-tools button { display: grid; place-items: center; min-height: 2.25rem; border-radius: 999px; color: var(--muted); }
+    .nav-tools button:hover { color: var(--ink); }
+    .nav-theme { display: flex; flex: 1; gap: 2px; padding: 3px; border-radius: 999px; background: var(--page); }
+    .nav-theme button { flex: 1; }
+    .nav-theme button[aria-pressed="true"] { background: var(--raised); color: var(--ink); }
+    #nav-fold { width: 2.25rem; flex: none; }
+    @media (max-width: 767px) { #nav-fold { display: none; } .nav-tools button { min-height: 2.75rem; } }
+    @media (min-width: 768px) {
+      .menu-folded #sidebar { width: 4.5rem; }
+      .menu-folded #sidebar nav { scrollbar-width: none; }
+      .menu-folded #sidebar .nav-link { justify-content: center; padding-left: 0; padding-right: 0; }
+      .menu-folded #sidebar .nav-name, .menu-folded #sidebar .nav-group span, .menu-folded #sidebar .menu-head > :not(:first-child),
+      .menu-folded #sidebar .menu-head .menu-name > :not(a), .menu-folded #sidebar .menu-name a > span { display: none; }
+      .menu-folded #sidebar .menu-name { justify-content: center; }
+      .menu-folded #sidebar .nav-group { height: 1px; padding: 0; margin: .625rem .5rem; background: var(--line); }
+      .menu-folded .nav-tools { flex-direction: column; }
+      .menu-folded .nav-theme { padding: 0; background: none; }
+      .menu-folded .nav-theme button { width: 2.25rem; }
+      .menu-folded .nav-theme button[aria-pressed="false"] { display: none; }     /* room for one: it steps through the three */
+      .menu-folded #nav-fold svg { transform: scaleX(-1); }
+    }
+    @keyframes refresh-turn { to { transform: rotate(360deg); } }
+    .htmx-request .refresh-icon { animation: refresh-turn 1s linear infinite; }
+    @media (prefers-reduced-motion: reduce) { .htmx-request .refresh-icon { animation: none; opacity: .5; } }
+
+    /* A notice at the top of the page */
+    .notice {
+      display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem;
+      max-width: 72rem; margin: 0 auto; padding: .625rem 1rem;
+      background: var(--surface); border-bottom: 1px solid var(--line); color: var(--text); font-size: .8125rem; line-height: 1.45;
+    }
+    .notice > svg { color: var(--tone); }
+    .notice > span { flex: 1; min-width: 12rem; }
+    .notice-action { padding: .5rem .875rem; border-radius: 999px; background: var(--raised); color: var(--text); font-size: .75rem; font-weight: 600; max-width: 100%; text-align: center; }
+    .notice-action:hover { background: var(--hover); }
+    :focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
   </style>
 </head>
 <body class="h-full bg-slate-900 text-slate-100 flex flex-col md:flex-row" data-autorefresh="{% block autorefresh %}30{% endblock %}">
 
   <!-- Mobile Header -->
   <header class="md:hidden flex items-center justify-between px-4 py-3 bg-slate-800 border-b border-slate-700 sticky top-0 z-[1001]">
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="mobile-menu-btn" class="p-2.5 -ml-2.5 text-slate-300 hover:text-white" aria-label="{{ t('menu_label') }}" aria-controls="sidebar">
+        {{ line.icon('menu', 'w-6 h-6') }}
+      </button>
       {# #342, @matttiaromano: on a phone the menu is behind the hamburger, so getting back to
          Overview took two taps on the one control every other app makes a one-tap shortcut.
          `href="."` and not "/": under the Home Assistant ingress the page lives below a prefix
@@ -312,28 +343,25 @@
          The mark and the name only — the version chip beside them renders an anchor of its own
          when an update is waiting, and an anchor inside an anchor is closed at the inner one.
          → tests/test_the_logo_goes_home.py #}
-      <a href="." aria-label="{{ t('nav_overview') }}"
-         class="flex items-center gap-2 rounded-md hover:opacity-80 focus:outline-none">
-        <img src="static/mate-icon.svg" alt="LeapMotor Mate" class="h-6 w-6">
-        <span class="text-sm font-medium text-slate-100">LeapMotor <span class="text-brand">Mate</span></span>
-      </a>
-      {% if version %}<span title="{{ ("MateDesktop " ~ shell_version) if shell_version else "" }}" class="text-[10px] text-slate-500 font-normal self-end mb-0.5 whitespace-nowrap">v{{ version }}{% if shell_version %}<span class="opacity-50"> · D{{ shell_version }}</span>{{ app_badge(update, t) }}{% endif %}</span>{% endif %}
-      {% if demo %}<span title="Sample data — no real car" class="text-[10px] font-bold text-slate-900 bg-amber-400 rounded px-1.5 py-0.5 self-center ml-1 tracking-wide">DEMO</span>{% endif %}{% if research %}{{ beta_badge() }}{% endif %}
-      {{ version_badge(update, t) }}
+      <div class="flex items-center gap-2 min-w-0">      {# as tall as the name, not as the button: the version sits on its line #}
+        <a href="." aria-label="{{ t('nav_overview') }}"
+           class="flex items-center gap-2 rounded-md hover:opacity-80 focus:outline-none">
+          <img src="static/mate-icon.svg" alt="LeapMotor Mate" class="h-6 w-6">
+          <span class="text-sm font-medium text-slate-100">LeapMotor <span class="text-brand">Mate</span></span>
+        </a>
+        {% if version %}<span title="{{ ("MateDesktop " ~ shell_version) if shell_version else "" }}" class="text-[10px] text-slate-500 font-normal self-end mb-0.5 whitespace-nowrap">v{{ version }}{% if shell_version %}<span class="opacity-50"> · D{{ shell_version }}</span>{{ app_badge(update, t) }}{% endif %}</span>{% endif %}
+        {% if demo %}<span title="Sample data — no real car" class="text-[10px] font-bold text-slate-900 bg-amber-400 rounded px-1.5 py-0.5 self-center ml-1 tracking-wide">DEMO</span>{% endif %}{% if research %}{{ beta_badge() }}{% endif %}
+        {{ version_badge(update, t) }}
+      </div>
     </div>
     <div class="flex items-center gap-1">
       {% if vehicle %}
       <button type="button" title="{{ t('refresh_help') }}" aria-label="{{ t('refresh_now') }}"
               class="p-2 text-lg leading-none text-slate-300 hover:text-white focus:outline-none disabled:opacity-40"
               hx-post="api/refresh" hx-swap="none" hx-disabled-elt="this">
-        <span class="htmx-indicator">⏳</span><span>🔄</span>
+        {{ line.icon('refresh', 'w-5 h-5 refresh-icon') }}
       </button>
       {% endif %}
-      <button id="mobile-menu-btn" class="p-2 text-slate-400 hover:text-white focus:outline-none">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path>
-        </svg>
-      </button>
     </div>
   </header>
 
@@ -343,8 +371,8 @@
   <!-- Sidebar -->
   <aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-slate-800 border-r border-slate-700 flex flex-col h-screen z-[1003] transform -translate-x-full transition-transform duration-300 md:relative md:translate-x-0 md:w-56 md:flex-shrink-0 md:sticky md:top-0">
     <!-- Logo (hidden on mobile, shown in header) -->
-    <div class="hidden md:block px-5 py-5 border-b border-slate-700">
-      <div class="flex items-center gap-2">
+    <div class="menu-head hidden md:block px-5 py-5 border-b border-slate-700">
+      <div class="menu-name flex flex-wrap items-center gap-x-2 gap-y-0.5">
         <a href="." aria-label="{{ t('nav_overview') }}"
            class="flex items-center gap-2 rounded-md hover:opacity-80 focus:outline-none">
           <img src="static/mate-icon.svg" alt="LeapMotor Mate" class="h-6 w-6">
@@ -377,7 +405,7 @@
         <button type="button" title="{{ t('refresh_help') }}"
                 class="inline-flex items-center gap-1 rounded-md border border-slate-600 px-2 py-1 text-[11px] font-medium text-slate-300 hover:border-brand hover:text-white disabled:opacity-50"
                 hx-post="api/refresh" hx-swap="none" hx-disabled-elt="this">
-          <span class="htmx-indicator">⏳</span><span>🔄 {{ t('refresh_now') }}</span>
+          {{ line.icon('refresh', 'w-3.5 h-3.5 refresh-icon') }}<span>{{ t('refresh_now') }}</span>
         </button>
       </div>
       {% endif %}
@@ -392,7 +420,7 @@
     <div class="md:hidden px-5 py-5 border-b border-slate-700">
       <div class="flex items-center justify-between">
         <span class="text-sm font-medium text-brand">{{ t('menu_label') }}</span>
-        <button id="close-sidebar" class="text-slate-400">
+        <button id="close-sidebar" class="p-2.5 -mr-2.5 text-slate-400 hover:text-white" aria-label="{{ t('btn_close') }}">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
@@ -413,83 +441,49 @@
     </div>
 
     <!-- Nav -->
+    {# The pages opened most, then the rest under what they are about. A page that is not for this install is left
+       out, and so is a heading with nothing under it. #}
+    {% set menu = [
+      ('', [('.', 'overview', 'nav_overview', true), ('trips', 'trips', 'nav_trips', true), ('charges', 'charges', 'nav_charges', true),
+            ('statistics', 'statistics', 'nav_statistics', true), ('commands', 'commands', 'nav_commands', true), ('vehicle', 'vehicle', 'nav_vehicle', true)]),
+      ('nav_group_activity', [('map', 'map', 'nav_map', true), ('events', 'events', 'nav_events', true), ('wallbox', 'wallbox', 'nav_wallbox', wallbox_enabled),
+            ('reev', 'reev', 'nav_reev', is_reev), ('fuel', 'fuel', 'nav_fuel', is_reev)]),
+      ('nav_group_analysis', [('battery', 'battery', 'nav_battery', true), ('report', 'report', 'nav_report', true), ('costs', 'costs', 'nav_costs', true)]),
+      ('nav_group_car', [('scheduling', 'scheduling', 'nav_scheduling', true), ('prepare-car', 'prepare_car', 'nav_prepare_car', prepare_car_shown),
+            ('navigation', 'navigation', 'nav_navigation', true), ('maintenance', 'maintenance', 'nav_maintenance', true)]),
+    ] %}
     <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
-      <a href="."           class="nav-link {% if page=='overview'    %}active{% endif %}">
-        <span class="text-lg">⚡</span> {{ t('nav_overview') }}
-      </a>
-      <a href="trips"       class="nav-link {% if page=='trips'       %}active{% endif %}">
-        <span class="text-lg">🗺</span> {{ t('nav_trips') }}
-      </a>
-      <a href="map"         class="nav-link {% if page=='map'         %}active{% endif %}">
-        <span class="text-lg">🌍</span> {{ t('nav_map') }}
-      </a>
-      <a href="charges"     class="nav-link {% if page=='charges'     %}active{% endif %}">
-        <span class="text-lg">🔌</span> {{ t('nav_charges') }}
-      </a>
-      {% if is_reev %}
-      <a href="reev"        class="nav-link {% if page=='reev'        %}active{% endif %}">
-        <span class="text-lg">⛽</span> {{ t('nav_reev') }}
-      </a>
-      <a href="fuel"        class="nav-link {% if page=='fuel'        %}active{% endif %}">
-        <span class="text-lg">🛢️</span> {{ t('nav_fuel') }}
-      </a>
-      {% endif %}
-      <a href="costs"       class="nav-link {% if page=='costs'       %}active{% endif %}">
-        <span class="text-lg">💰</span> {{ t('nav_costs') }}
-      </a>
-      <a href="statistics"  class="nav-link {% if page=='statistics'  %}active{% endif %}">
-        <span class="text-lg">📊</span> {{ t('nav_statistics') }}
-      </a>
-      <a href="events"      class="nav-link {% if page=='events'      %}active{% endif %}">
-        <span class="text-lg">🕒</span> {{ t('nav_events') }}
-      </a>
-      <a href="report"      class="nav-link {% if page=='report'      %}active{% endif %}">
-        <span class="text-lg">📆</span> {{ t('nav_report') }}
-      </a>
-      <a href="battery"     class="nav-link {% if page=='battery'     %}active{% endif %}">
-        <span class="text-lg">🩺</span> {{ t('nav_battery') }}
-      </a>
-      <a href="maintenance" class="nav-link {% if page=='maintenance' %}active{% endif %}">
-        <span class="text-lg">🧰</span> {{ t('nav_maintenance') }}
-      </a>
-      <a href="commands"    class="nav-link {% if page=='commands'    %}active{% endif %}">
-        <span class="text-lg">🎮</span> {{ t('nav_commands') }}
-      </a>
-      <a href="scheduling"  class="nav-link {% if page=='scheduling'  %}active{% endif %}">
-        <span class="text-lg">📅</span> {{ t('nav_scheduling') }}
-      </a>
-      {% if prepare_car_shown %}
-      <a href="prepare-car" class="nav-link {% if page=='prepare_car' %}active{% endif %}">
-        <span class="text-lg">🔧</span> {{ t('nav_prepare_car') }}
-      </a>
-      {% endif %}
-      <a href="navigation"  class="nav-link {% if page=='navigation'  %}active{% endif %}">
-        <span class="text-lg">🧭</span> {{ t('nav_navigation') }}
-      </a>
-      <a href="vehicle"     class="nav-link {% if page=='vehicle'     %}active{% endif %}">
-        <span class="text-lg">🚗</span> {{ t('nav_vehicle') }}
-      </a>
-      {% if wallbox_enabled %}
-      <a href="wallbox"     class="nav-link {% if page=='wallbox'     %}active{% endif %}">
-        <span class="text-lg">🔋</span>
-        <span class="flex-1 min-w-0">
-          {{ t('nav_wallbox') }}
-          {% if wb_active_profile_name %}
-          <span class="block text-[10px] text-slate-400 truncate leading-tight">{{ wb_active_profile_name }}</span>
-          {% endif %}
+      {% for heading, links in menu %}
+      {% if heading %}<div class="nav-group"><span>{{ t(heading) }}</span></div>{% endif %}
+      {% for href, name, label, shown in links if shown %}
+      <a href="{{ href }}" class="nav-link {% if page==name %}active{% endif %}"{% if page==name %} aria-current="location"{% endif %}>
+        {{ line.icon('overview' if href == '.' else href) }}
+        <span class="nav-name">{{ t(label) }}
+          {%- if href == 'wallbox' and wb_active_profile_name %}<span class="block text-xs text-slate-400 truncate leading-tight">{{ wb_active_profile_name }}</span>{% endif -%}
         </span>
       </a>
-      {% endif %}
+      {% endfor %}
+      {% endfor %}
     </nav>
+
+    <!-- Theme, and the menu folded to its icons -->
+    <div class="nav-tools">
+      <div class="nav-theme" role="group" aria-label="{{ t('theme_label') }}">
+        {% for mode in ('light', 'dark', 'auto') %}
+        <button type="button" data-theme-choice="{{ mode }}" title="{{ t('theme_' ~ mode) }}" aria-label="{{ t('theme_' ~ mode) }}">{{ line.icon(mode, 'w-4 h-4') }}</button>
+        {% endfor %}
+      </div>
+      <button type="button" id="nav-fold" data-fold="{{ t('nav_fold') }}" data-unfold="{{ t('nav_unfold') }}">{{ line.icon('fold', 'w-4 h-4') }}</button>
+    </div>
 
     <!-- Settings at bottom -->
     <div class="px-3 py-4 border-t border-slate-700">
-      <a href="settings" class="nav-link {% if page=='settings' %}active{% endif %}">
-        <span class="text-lg">⚙️</span> {{ t('nav_settings') }}
+      <a href="settings" class="nav-link {% if page=='settings' %}active{% endif %}"{% if page=='settings' %} aria-current="location"{% endif %}>
+        {{ line.icon('settings') }}<span class="nav-name">{{ t('nav_settings') }}</span>
       </a>
       {% if auth_enabled and not via_ingress(request) %}
       <a href="logout" class="nav-link">
-        <span class="text-lg">🚪</span> {{ t('logout') }}
+        {{ line.icon('logout') }}<span class="nav-name">{{ t('logout') }}</span>
       </a>
       {% endif %}
     </div>
@@ -504,7 +498,7 @@
     <div id="auth-bar" style="position:sticky;top:0;z-index:1000;background:#7f1d1d;color:#fee2e2;
          display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
          padding:8px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>🔓 {{ t('auth_warning_banner') }}</span>
+      <span style="display:flex;align-items:center;gap:8px">{{ line.icon('warn') }}<span>{{ t('auth_warning_banner') }}</span></span>
       <a href="settings#security"
          style="background:#fee2e2;color:#7f1d1d;border-radius:8px;padding:6px 12px;
                 font-size:12px;font-weight:700;text-decoration:none">{{ t('auth_warning_cta') }}</a>
@@ -519,30 +513,24 @@
        bedtime records none of them. Blue, not red: this is how the app works, not a danger.
        Dismissible, and it stays dismissed. #}
     {% if shell_version and not desktop_notice_dismissed and not demo %}
-    <div id="desktop-bar" style="position:sticky;top:0;z-index:1000;background:#1e3a5f;color:#dbeafe;
-         display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
-         padding:8px 14px;font-size:13px;font-weight:500;box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>💤 {{ t('desktop_open_notice') }}</span>
+    <div id="desktop-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--blue)">
+      {{ line.icon('info') }}
+      <span>{{ t('desktop_open_notice') }}</span>
       {# The strip is removed by htmx AFTER the server confirms, not by an onclick. An onclick
          detached it from the DOM in the same event, and htmx — whose request had not gone out
          yet — dropped the call on the floor: the bar vanished and came straight back on the next
          load. Letting the swap do it keeps the two in step. #}
       <button type="button" hx-post="api/settings/dismiss-desktop-notice"
-              hx-target="#desktop-bar" hx-swap="delete"
-              style="background:transparent;color:#bfdbfe;border:1px solid #3b6ea5;border-radius:8px;
-                     padding:6px 10px;font-size:12px;cursor:pointer">{{ t('desktop_open_notice_ok') }}</button>
+              hx-target="#desktop-bar" hx-swap="delete" class="notice-action">{{ t('desktop_open_notice_ok') }}</button>
     </div>
     {% endif %}
     {% if demo %}
     <!-- Demo banner — sticky at the TOP of the content so it never covers the sidebar nav
          (the old fixed bottom bar hid Settings/Logout). Stays visible while scrolling. -->
-    <div id="demo-bar" style="position:sticky;top:0;z-index:1000;background:#f59e0b;
-         color:#0f172a;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
-         padding:8px 14px;font-size:13px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>🧪 {{ t('demo_banner') }}</span>
-      <button type="button" id="demo-exit-btn" onclick="exitDemo()"
-              style="background:#0f172a;color:#fff;border:0;border-radius:8px;padding:6px 12px;
-                     font-size:12px;font-weight:700;cursor:pointer">{{ t('demo_exit') }}</button>
+    <div id="demo-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--amber)">
+      {{ line.icon('info') }}
+      <span>{{ t('demo_banner') }}</span>
+      <button type="button" id="demo-exit-btn" onclick="exitDemo()" class="notice-action">{{ t('demo_exit') }}</button>
     </div>
     {% endif %}
     {% if research and not beta_notice_dismissed %}
@@ -553,18 +541,14 @@
          painted over the open menu on a phone and swallowed its top entries — @ebagnoli, beta #13:
          "ci sono voci del menù alle quali non puoi accedere". A notice must never outrank the
          navigation; the same applies to the auth and demo bars above. -->
-    <div id="beta-bar" style="position:sticky;top:0;z-index:1000;background:#7c3aed;color:#fff;
-         display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;
-         padding:8px 14px;font-size:12.5px;font-weight:600;line-height:1.4;text-align:center;
-         box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>🔬 {{ t('beta_banner') }}</span>
+    <div id="beta-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--violet)">
+      {{ line.icon('info') }}
+      <span>{{ t('beta_banner') }}</span>
       {# Removed by htmx AFTER the server confirms, not by an onclick — same reason as the desktop
          notice above: detaching the node in the same event drops htmx's request on the floor and
          the strip comes straight back on the next load. #}
       <button type="button" hx-post="api/settings/dismiss-beta-notice"
-              hx-target="#beta-bar" hx-swap="delete"
-              style="background:transparent;color:#e9d5ff;border:1px solid #a78bfa;border-radius:8px;
-                     padding:5px 10px;font-size:12px;cursor:pointer">{{ t('btn_close') }}</button>
+              hx-target="#beta-bar" hx-swap="delete" class="notice-action">{{ t('btn_close') }}</button>
     </div>
     {% endif %}
     {% if unconfigured_cars %}
@@ -573,14 +557,10 @@
          the figures that default bends — kWh, €/kWh, consumption — are on every page.
          Same z-index rule as the bars above: BELOW the mobile drawer (1003), so it can never
          swallow the navigation (beta #13, @ebagnoli). -->
-    <div id="unconfigured-bar" style="position:sticky;top:0;z-index:1000;background:#b45309;
-         color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;
-         padding:8px 14px;font-size:12.5px;font-weight:600;line-height:1.4;text-align:center;
-         box-shadow:0 2px 10px rgba(0,0,0,.3)">
-      <span>⚠ {{ t('unconfigured_banner').format(cars=unconfigured_cars) }}</span>
-      <a href="{{ request.headers.get('x-ingress-path', '') }}/setup"
-         style="background:#0f172a;color:#fff;border-radius:8px;padding:6px 12px;font-size:12px;
-                font-weight:700;text-decoration:none;white-space:nowrap">{{ t('unconfigured_banner_btn') }}</a>
+    <div id="unconfigured-bar" class="notice" style="position:sticky;top:0;z-index:1000;--tone:var(--amber)">
+      {{ line.icon('warn') }}
+      <span>{{ t('unconfigured_banner').format(cars=unconfigured_cars) }}</span>
+      <a href="{{ request.headers.get('x-ingress-path', '') }}/setup" class="notice-action">{{ t('unconfigured_banner_btn') }}</a>
     </div>
     {% endif %}
     {# The pages' column. The Map empties it: on a wide screen the map is the page (D#438). #}
@@ -634,6 +614,38 @@
   </script>
 
   <script>
+    // The theme's three buttons, and the menu folded to its icons (a window wide enough for the menu only).
+    (function () {
+      const root = document.documentElement, theme = document.querySelector('.nav-theme'), fold = document.getElementById('nav-fold');
+      const modes = [...theme.children], links = document.querySelectorAll('#sidebar .nav-link');
+      function mark() { modes.forEach(b => b.setAttribute('aria-pressed', b.dataset.themeChoice === mateTheme.get())); }
+      function label() {
+        const folded = root.classList.contains('menu-folded');
+        fold.title = folded ? fold.dataset.unfold : fold.dataset.fold;
+        fold.setAttribute('aria-label', fold.title);
+        fold.setAttribute('aria-expanded', !folded);
+        links.forEach(a => { a.title = folded ? a.textContent.trim().replace(/\s+/g, ' ') : ''; });
+      }
+      theme.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        const one = root.classList.contains('menu-folded') && mqDesktop.matches;
+        mateTheme.set((one ? modes[(modes.indexOf(b) + 1) % modes.length] : b).dataset.themeChoice);
+        mark();
+      });
+      fold.addEventListener('click', () => {
+        const folded = root.classList.toggle('menu-folded');
+        try { localStorage.setItem('lm_menu_folded', folded ? '1' : ''); } catch (e) { /* blocked storage: for this page only */ }
+        label();
+        dispatchEvent(new Event('resize'));     // charts and maps take the new width
+      });
+      addEventListener('storage', mark);     // chosen in another tab
+      mark();
+      label();
+    })();
+  </script>
+
+  <script>
     // The menu keeps its place across a page. Seventeen items are taller than the window they sit
     // in (measured: 822 px of nav in 524 px at 1280x800), every page is a full load, and the
     // sidebar was rebuilt scrolled to the top — so the item you had just used was off screen again
@@ -657,13 +669,14 @@
   </script>
 
   <script>
-  // Whether a reload now takes nothing from the reader: no edits left unsent, no form field focused, no interaction
-  // in the last 20s, no HTMX request in flight, the tab shown, no choice part-way through.
+  // Whether a reload now takes nothing from the reader: nothing unfinished (lmUnfinished), no form field focused, no
+  // interaction in the last 20s, the tab shown.
   var lmLastInteraction = Date.now();
   ['input', 'change', 'focusin', 'keydown', 'submit', 'pointerdown', 'touchstart', 'scroll']
     .forEach(ev => document.addEventListener(ev, () => { lmLastInteraction = Date.now(); }, true));
   // Edits not sent yet: a field of a form that saves, holding something other than it was drawn with or last saved.
-  function lmUnsentEdits() {
+  // With `any`, of a form that only asks too: a search typed over the list.
+  function lmUnsentEdits(any) {
     const saves = f => ['hx-post', 'hx-put', 'hx-patch', 'hx-delete'].some(a => f.hasAttribute(a)) || f.method === 'post';
     // A list with one choice and none marked as drawn shows its first option.
     const drawn = el => { const d = [...el.options].map(o => o.defaultSelected); if (!el.multiple && d.length && !d.includes(true)) d[0] = true; return d; };
@@ -672,7 +685,7 @@
       : el.type === 'checkbox' || el.type === 'radio' ? el.checked !== el.defaultChecked
       : el.tagName === 'SELECT' ? drawn(el).some((d, i) => el.options[i].selected !== d)
       : (el.value || '').trim() !== (el.tagName === 'INPUT' ? Object.assign(el.cloneNode(), { value: el.defaultValue }).value : el.defaultValue || '').trim();   // drawn as the field holds it: a slider reads 10.0 as 10
-    return [...document.forms].some(f => saves(f) && [...f.elements].some(edited));
+    return [...document.forms].some(f => (any || saves(f)) && [...f.elements].some(edited));
   }
   // The values a form sent (an htmx request's parameters) are stored: its fields were last saved with them, so only
   // what the reader changed since then is still unsent. A box not ticked, or a list with nothing chosen, is not among them.
@@ -688,20 +701,24 @@
     });
   }
   function lmMayReload() {
-    if (lmUnsentEdits()) return false;
+    if (lmUnfinished()) return false;
     const ae = document.activeElement;
     if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable)) return false;
     if (document.hidden) return false;
     if (Date.now() - lmLastInteraction < 20000) return false;
-    if (document.querySelector('.htmx-request')) return false;
+    return true;
+  }
+  // What a reload would take whenever it came: edits left unsent, an HTMX request in flight, a choice part-way through.
+  function lmUnfinished() {
+    if (lmUnsentEdits() || document.querySelector('.htmx-request')) return true;
     // Thinking is not idling. The guards above protect a field you are typing in, but not a
     // choice you are part-way through: @pdifeo (beta #22) sat in merge mode weighing which
     // trips to join, said nothing for twenty seconds, and the reload took the whole view with
     // it — "se si pensa troppo la pagina fa refresh e bisogna ripensare di nuovo". A mode the
     // user switched on, or an open dialog, means unfinished business: leave it alone.
-    if (document.querySelector('[data-holds-selection]')) return false;
+    if (document.querySelector('[data-holds-selection]')) return true;
     const dlg = document.getElementById('merge-modal') || document.getElementById('charge-merge-modal');
-    return !(dlg && getComputedStyle(dlg).display !== 'none');
+    return !!dlg && getComputedStyle(dlg).display !== 'none';
   }
   // A reload that keeps the reader's place: the <main> scroll position it stores is put back as the page is drawn again.
   function lmReload() {
@@ -760,7 +777,7 @@
           title="{{ t('back_to_top') }}"
           style="display:none;position:fixed;bottom:1.25rem;right:1.25rem;z-index:900;
                  width:40px;height:40px;border-radius:50%;
-                 border:1px solid #475569;background:#1e293b;color:#94a3b8;
+                 border:1px solid var(--line-strong);background:var(--surface);color:var(--muted);
                  font-size:1.15rem;line-height:1;cursor:pointer;
                  align-items:center;justify-content:center;
                  box-shadow:0 2px 10px rgba(0,0,0,.45);
@@ -775,8 +792,8 @@
       btn.style.display = show ? 'flex' : 'none';
       if (show) { btn.style.alignItems = 'center'; btn.style.justifyContent = 'center'; }
     }, { passive: true });
-    btn.addEventListener('mouseenter', function () { btn.style.background = '#334155'; btn.style.color = '#e2e8f0'; });
-    btn.addEventListener('mouseleave', function () { btn.style.background = '#1e293b'; btn.style.color = '#94a3b8'; });
+    btn.addEventListener('mouseenter', function () { btn.style.background = 'var(--raised)'; btn.style.color = 'var(--text)'; });
+    btn.addEventListener('mouseleave', function () { btn.style.background = 'var(--surface)'; btn.style.color = 'var(--muted)'; });
   })();
   </script>
   <script>
@@ -1064,10 +1081,10 @@
     }
     function demoWaitRestart(msg) {
       const ov = document.createElement('div');
-      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#0f172a;display:flex;'
-        + 'flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#e2e8f0;'
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--page);display:flex;'
+        + 'flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--text);'
         + 'text-align:center;padding:24px';
-      ov.innerHTML = '<div style="width:42px;height:42px;border:4px solid #334155;'
+      ov.innerHTML = '<div style="width:42px;height:42px;border:4px solid var(--line);'
         + 'border-top-color:#14b8a6;border-radius:50%;animation:lmspin 1s linear infinite"></div>'
         + '<div style="font-size:15px">' + msg + '</div>'
         + '<style>@keyframes lmspin{to{transform:rotate(360deg)}}</style>';
@@ -1103,7 +1120,7 @@
   <div id="mate-confirm" role="dialog" aria-modal="true" aria-labelledby="mate-confirm-text"
        style="display:none;position:fixed;inset:0;z-index:3000;background:rgba(2,6,23,.72);
               align-items:center;justify-content:center;padding:16px">
-    <div style="background:#0b1220;border:1px solid #334155;border-radius:12px;padding:18px;
+    <div style="background:var(--inset);border:1px solid var(--line);border-radius:12px;padding:18px;
                 max-width:380px;width:100%">
       <div id="mate-confirm-text" class="text-sm text-slate-200" style="line-height:1.5"></div>
       <div class="flex gap-2 mt-4 justify-end">
@@ -1198,7 +1215,7 @@
       if (old) old.remove();
       var box = document.createElement('div');
       box.className = 'lm-load-error mt-2 flex items-center gap-3 rounded-lg px-3 py-2 text-xs';
-      box.style.cssText = 'background:#f8717114;border:1px solid #f8717144;color:#fca5a5';
+      box.style.cssText = 'background:#f8717114;border:1px solid #f8717144;color:var(--red)';
       var msg = document.createElement('span');
       var code = d.xhr && d.xhr.status ? ' (' + d.xhr.status + ')' : '';
       msg.textContent = {{ t('load_failed') | tojson }} + code;

@@ -1,0 +1,47 @@
+{# Line icons, one stroke width, drawn in the colour of the text around them. Usage:
+   {% import 'partials/_line_icons.html' as line %} then line.icon('charges') or line.icon('trips', 'w-4 h-4'). #}
+{% macro icon(name, cls='w-5 h-5') -%}
+{%- set P = {
+  'overview': '<path d="M13 3 4 14h7l-1 7 9-11h-7z"/>',
+  'trips': '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>',
+  'map': '<path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/>',
+  'charges': '<path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/>',
+  'reev': '<path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10M14 8h3l2 2v7a1.5 1.5 0 0 1-3 0v-3h-2"/>',
+  'fuel': '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  'costs': '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M16 15h2"/>',
+  'statistics': '<path d="M5 20v-8M12 20V4M19 20v-5"/>',
+  'events': '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  'report': '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>',
+  'battery': '<rect x="3" y="7" width="16" height="10" rx="2"/><path d="M22 11v2M7 10v4M11 10v4"/>',
+  'maintenance': '<path d="M14.5 6.5a4 4 0 0 0 5 5L11 20a2.1 2.1 0 0 1-3-3l8.5-8.5a4 4 0 0 1-2-2zM14.5 6.5a4 4 0 0 1 4-3"/>',
+  'commands': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M4 16l5.5-2.5M20 16l-5.5-2.5"/>',
+  'scheduling': '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+  'prepare-car': '<path d="M12 3v18M4 7.5l16 9M20 7.5l-16 9"/>',
+  'navigation': '<path d="m12 3 7 18-7-4-7 4z"/>',
+  'vehicle': '<path d="M5 17H3v-5l2-5h14l2 5v5h-2M3 12h18M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+  'wallbox': '<rect x="6" y="3" width="12" height="18" rx="3"/><path d="m13 8-3 5h4l-3 5"/>',
+  'settings': '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  'logout': '<path d="M14 4H6v16h8M10 12h11M18 8l4 4-4 4"/>',
+  'refresh': '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>',
+  'more': '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+  'light': '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>',
+  'dark': '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+  'auto': '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  'fold': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M16 10l-2 2 2 2"/>',
+  'menu': '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  'close': '<path d="M6 18 18 6M6 6l12 12"/>',
+  'warn': '<path d="M12 3 22 20H2zM12 10v4M12 17h.01"/>',
+  'info': '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  'up': '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  'pencil': '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
+  'trash': '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  'search': '<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>',
+  'plus': '<path d="M12 5v14M5 12h14"/>',
+  'pin': '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  'filter': '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  'download': '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>',
+  'upload': '<path d="M12 16V5M7 9l5-5 5 5M5 20h14"/>',
+  'chevron': '<path d="m9 6 6 6-6 6"/>'
+} -%}
+<svg class="{{ cls }} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ P[name] | safe }}</svg>
+{%- endmacro %}

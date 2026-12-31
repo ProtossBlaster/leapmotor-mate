@@ -87,16 +87,16 @@
       let popup = '<div style="min-width:180px">'
                 + '<b>' + (s.name ? s.name.replace(/</g, '&lt;') : '{{ t('map_unnamed_station') }}') + '</b><br>'
                 + '{{ t('map_station_sessions') }}: <b>' + s.sessions + '</b> · ' + s.kwh + ' kWh'
-                + (s.cost_fmt != null ? ' · ' + s.cost_fmt : '') + '<hr style="margin:6px 0;border-color:#334155">'
+                + (s.cost_fmt != null ? ' · ' + s.cost_fmt : '') + '<hr style="margin:6px 0;border-color:var(--line)">'
                 + '<div style="max-height:150px;overflow-y:auto">';
       s.recent.forEach(function (c) {
         popup += '<div style="margin-bottom:3px"><a href="charges?highlight=' + c.id
-              + '" style="color:#60a5fa;text-decoration:none">' + (c.started_at || '').replace('T', ' ').slice(0, 16)
+              + '" style="color:var(--blue);text-decoration:none">' + (c.started_at || '').replace('T', ' ').slice(0, 16)
               + '</a> — ' + c.kwh + ' kWh' + (c.cost_fmt != null ? ' · ' + c.cost_fmt : '') + '</div>';
       });
       popup += '</div>';
       if (s.sessions > s.recent.length) {
-        popup += '<a href="charges?station=' + encodeURIComponent(s.key) + '" style="color:#f59e0b;font-weight:600;text-decoration:none">'
+        popup += '<a href="charges?station=' + encodeURIComponent(s.key) + '" style="color:var(--amber);font-weight:600;text-decoration:none">'
               + '{{ t('map_station_view_all') }} (' + s.sessions + ') →</a>';
       }
       popup += '</div>';
@@ -204,15 +204,15 @@
   {% if places %}
   <label class="inline-flex items-center gap-1.5 cursor-pointer">
     <input id="map-show-places" type="checkbox" checked style="accent-color:#14b8a6">
-    <span><span style="color:#14b8a6">●</span> {{ t('map_frequent_places') }} ({{ places|length }})</span>
+    <span><span style="color:var(--brand-ink)">●</span> {{ t('map_frequent_places') }} ({{ places|length }})</span>
   </label>
   {% endif %}
   {# The car's marker, on by default; the choice is kept like the frequent places' one (D#459). #}
   <label class="inline-flex items-center gap-1.5 cursor-pointer">
     <input id="map-show-car" type="checkbox" checked style="accent-color:#14b8a6">
-    <span><span style="color:#14b8a6">◉</span> {{ t('last_position') }} <span id="map-car-when">{% if last_position and last_position.ago %}({{ last_position.ago }}){% endif %}</span></span>
+    <span><span style="color:var(--brand-ink)">◉</span> {{ t('last_position') }} <span id="map-car-when">{% if last_position and last_position.ago %}({{ last_position.ago }}){% endif %}</span></span>
   </label>
-  {% if stations %}<span><span style="color:#f59e0b">●</span> {{ t('map_charging_stations') }} ({{ stations|length }})</span>{% endif %}
+  {% if stations %}<span><span style="color:var(--amber)">●</span> {{ t('map_charging_stations') }} ({{ stations|length }})</span>{% endif %}
   {# Counted here rather than by the map script: that line ran while the page was still being
      parsed and looked for `#map-pts`, an element that appears further DOWN this same document,
      so it found nothing and the dash stayed on every map Mate has ever drawn. This is the same
@@ -229,16 +229,16 @@
     <input id="map-trip-n" type="number" name="trips" min="0" step="1" inputmode="numeric"
            value="{{ trips_shown }}" title="{{ t('map_trip_count_hint') }}"
            onchange="this.value = this.value === '' ? 0 : this.value; this.form.submit()"
-           style="width:52px;background:#0f172a;border:1px solid #334155;border-radius:6px;
-                  color:#e2e8f0;padding:2px 6px;font-size:11px">
+           style="width:52px;background:var(--page);border:1px solid var(--line);border-radius:6px;
+                  color:var(--text);padding:2px 6px;font-size:11px">
   </form>
   <form method="post" action="api/settings/map-station-count" class="flex items-center gap-1.5">
     <label for="map-top-n">{{ t('map_station_count_label') }}</label>
     <input id="map-top-n" type="number" name="top_n" min="0" step="1" inputmode="numeric"
            value="{{ stations_top_n }}" title="{{ t('map_station_count_hint') }}"
            onchange="this.value = this.value === '' ? 0 : this.value; this.form.submit()"
-           style="width:52px;background:#0f172a;border:1px solid #334155;border-radius:6px;
-                  color:#e2e8f0;padding:2px 6px;font-size:11px">
+           style="width:52px;background:var(--page);border:1px solid var(--line);border-radius:6px;
+                  color:var(--text);padding:2px 6px;font-size:11px">
   </form>
 </div>
 {% if track %}

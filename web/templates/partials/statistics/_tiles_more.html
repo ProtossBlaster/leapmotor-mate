@@ -15,7 +15,7 @@
     {# The reconstructed drives are out of this clock — their span is the blackout they were found
        across. Said here, because the trip count and the kilometres beside it still include them. #}
     {% if totals.drive_time_excluded %}
-    <div style="font-size:10px;color:#64748b;margin-top:2px">
+    <div style="font-size:10px;color:var(--faint);margin-top:2px">
       {{ t('drive_time_partial').format(n=totals.drive_time_excluded) }}</div>
     {% endif %}
   </div>

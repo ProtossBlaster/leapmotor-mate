@@ -124,7 +124,7 @@
       if (!on) return;
       var ctx = chart.ctx, a = chart.chartArea;
       ctx.save();
-      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
+      ctx.strokeStyle = mateColor('faint'); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(on.element.x, a.top); ctx.lineTo(on.element.x, a.bottom); ctx.stroke();
       ctx.restore();
     } };
@@ -148,7 +148,7 @@
             return Chart.defaults.plugins.legend.labels.generateLabels(chart).map(function (item) {
               var ds = chart.data.datasets[item.datasetIndex], color = ds.color;
               return Object.assign(item, { text: ds.isCurve ? '┄' : item.text, strokeStyle: color, lineWidth: 1, lineDash: [], hidden: false,
-                fillStyle: item.hidden ? 'transparent' : color, fontColor: item.hidden ? '#94a3b8' : color });
+                fillStyle: item.hidden ? 'transparent' : color, fontColor: item.hidden ? mateColor('muted') : color });
             }); } } },
           tooltip: { usePointStyle: true, bodySpacing: 6, callbacks: {
             title: function (items) { return one(items[0].raw.x) + ' °C'; },
@@ -163,15 +163,15 @@
               var col = c.dataset.isCurve ? c.dataset.borderColor : c.dataset.backgroundColor;
               return { borderColor: col, backgroundColor: col }; } } } },
         scales: {
-          x: { title: { display: true, text: '°C', color: '#64748b' },
-               ticks: { color: '#94a3b8' }, grid: { display: false } },
-          y: { position: 'left', ticks: { color: '#94a3b8' },
-               title: { display: true, text: '{{ t('stats_efftemp_y') }}', color: '#64748b' },
+          x: { title: { display: true, text: '°C', color: mateColor('faint') },
+               ticks: { color: mateColor('muted') }, grid: { display: false } },
+          y: { position: 'left', ticks: { color: mateColor('muted') },
+               title: { display: true, text: '{{ t('stats_efftemp_y') }}', color: mateColor('faint') },
                grid: { color: gridOf('y') } },
           y1: { position: 'right', display: !!(data.fuel_points && data.fuel_points.length),
-               ticks: { color: '#94a3b8' },
+               ticks: { color: mateColor('muted') },
                title: { display: !!(data.fuel_points && data.fuel_points.length),
-                        text: '{{ t('stats_efftemp_fuel_y') }}', color: '#64748b' },
+                        text: '{{ t('stats_efftemp_fuel_y') }}', color: mateColor('faint') },
                grid: { color: gridOf('y1') } }
         } }
     });
