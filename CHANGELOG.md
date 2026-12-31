@@ -3,6 +3,17 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.16.0] — 2026-12-31
+
+See [the notes](docs/releases/v5.16.0.md).
+
+- **A light theme** ([#562](https://github.com/ProtossBlaster/leapmotor-mate/pull/562), @m4rt0s). Three buttons at the bottom of the menu choose light, dark or as the device. Mate
+  still starts dark, and the choice is kept in that browser.
+- **The menu in groups** ([#562](https://github.com/ProtossBlaster/leapmotor-mate/pull/562), @m4rt0s). The pages opened most come first, the rest under *Activity*, *Analysis* and
+  *Car*. On a wide screen it folds to its icons. No address changed.
+- **The dark theme's greys are neutral**, where they were blue, and the tiles on Trips and on the Statistics months lose
+  their coloured gradients.
+
 ## [5.15.3] — 2026-12-30
 
 See [the notes](docs/releases/v5.15.3.md).

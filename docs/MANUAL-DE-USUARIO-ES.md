@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.15.3 · **Idioma:** Español
+> **Versión de Mate:** v5.16.0 · **Idioma:** Español
 
-## Novedades de la versión 5.15.3
+## Novedades de la versión 5.16.0
+
+- **Tema** (#562, @m4rt0s): los tres botones del final del menú eligen *Claro*, *Oscuro* o *Como el dispositivo*. Mate sigue arrancando en oscuro. Una página con gráficos se recarga para dibujarlos con los colores nuevos, y espera si has escrito algo que aún no has enviado.
+- **Menú** (#562, @m4rt0s): primero las páginas que más se abren (Resumen, Trayectos, Cargas, Estadísticas, Comandos, Vehículo) y después las demás bajo *Actividad*, *Análisis* y *Coche*. En una pantalla ancha, el botón junto al tema pliega el menú y deja los iconos; en el teléfono, el botón del menú está ahora a la izquierda. Las direcciones de las páginas son las mismas.
+- **Colores**: los grises del tema oscuro son neutros, antes eran azules, y las tarjetas de Trayectos y de *Estadísticas → Meses* ya no tienen degradado de color.
+
+### Novedades de la versión 5.15.3
 
 - **Cargas → ✎** (#560, @m4rt0s): **OK** o Intro sin cambiar la cifra cierran la casilla. Antes la estimación se guardaba como el total pagado, y la carga dejaba de seguir su tipo, la tarifa o los kWh escritos después. Una carga a la que le pasó sigue marcada **introducido**: Mate no puede distinguirla de un precio pagado de verdad, y *Restablecer*, en el ✎, devuelve la cifra calculada. Si la estimación es lo que pagaste, escríbela en la fila **✎ Manual** del menú del tipo.
 - **Cargas**: una carga unida muestra su coste entero en cuanto cambias su tipo, precio, lugar o kWh. Antes la fila mostraba solo el primer trozo hasta que se volvía a abrir el día; los costes guardados eran correctos.
@@ -1501,7 +1507,8 @@ La interfaz se compone de:
   demás en tres grupos, *Actividad*, *Análisis* y *Coche*. En una pantalla pequeña se abre con el icono ☰.
 - **Tema y ancho del menú 🆕** — los tres botones del final del menú eligen el tema: *Claro*, *Oscuro* (con el que
   arranca Mate) o *Como el dispositivo*, que sigue al teléfono o al ordenador. El botón de al lado, en una pantalla
-  ancha, pliega el menú y deja solo los iconos. Las dos elecciones se guardan en ese navegador.
+  ancha, pliega el menú y deja solo los iconos. Las dos elecciones se guardan en ese navegador;
+  en MateDesktop, hasta la D1.2.5, duran hasta que lo cierras.
 - **Cabecera** — el título de la página, el aviso de **actualización disponible** (↑ vX.Y.Z) si lo
   hay, y el botón **Actualizar**.
 - **Botón Actualizar** — fuerza una lectura inmediata del estado del coche sin esperar al ciclo

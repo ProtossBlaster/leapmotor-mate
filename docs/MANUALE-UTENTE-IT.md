@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.15.3 · **Lingua:** Italiano
+> **Versione di Mate:** v5.16.0 · **Lingua:** Italiano
 
-## Novità della 5.15.3
+## Novità della 5.16.0
+
+- **Tema** (#562, @m4rt0s): i tre pulsanti in fondo al menu scelgono *Chiaro*, *Scuro* o *Come il dispositivo*. Mate parte ancora scuro. Una pagina con i grafici si ricarica per disegnarli nei colori nuovi, e aspetta se hai scritto qualcosa che non hai ancora inviato.
+- **Menu** (#562, @m4rt0s): prima le pagine che si aprono di più (Panoramica, Viaggi, Ricariche, Statistiche, Comandi, Veicolo), poi le altre sotto *Attività*, *Analisi* e *Auto*. Su uno schermo largo il pulsante accanto al tema riduce il menu alle icone; sul telefono il pulsante del menu ora è a sinistra. Gli indirizzi delle pagine sono gli stessi.
+- **Colori**: i grigi del tema scuro sono neutri, prima erano blu, e i riquadri di Viaggi e di *Statistiche → Mesi* non hanno più la sfumatura colorata.
+
+### Novità della 5.15.3
 
 - **Ricariche → ✎** (#560, @m4rt0s): **OK** o Invio senza cambiare la cifra chiudono la casella. Prima la stima veniva salvata come totale pagato, e la ricarica non seguiva più il suo tipo, la tariffa o i kWh scritti dopo. Una ricarica a cui è successo porta ancora **fatturato**: Mate non può distinguerla da un prezzo pagato davvero, e *Ripristina*, nella ✎, rimette la cifra calcolata. Se la stima è quello che hai pagato, scrivila nella riga **✎ Manuale** del menu del tipo.
 - **Ricariche**: una ricarica unita mostra il costo intero appena ne cambi tipo, prezzo, luogo o kWh. Prima la riga mostrava solo il primo pezzo finché non si riapriva il giorno; i costi salvati erano giusti.
@@ -1488,7 +1494,8 @@ L'interfaccia è composta da:
   altre in tre gruppi, *Attività*, *Analisi* e *Auto*. Su schermo piccolo si apre con l'icona ☰.
 - **Tema e larghezza del menu 🆕** — i tre pulsanti in fondo al menu scelgono il tema: *Chiaro*, *Scuro* (quello
   con cui parte Mate) o *Come il dispositivo*, che segue il telefono o il computer. Il pulsante accanto, su uno
-  schermo largo, riduce il menu alle sole icone. Le due scelte restano in quel browser.
+  schermo largo, riduce il menu alle sole icone. Le due scelte restano in quel browser;
+  in MateDesktop, fino alla D1.2.5, durano finché non lo chiudi.
 - **Intestazione (header)** — titolo della pagina, eventuale **avviso di aggiornamento** disponibile
   (↑ vX.Y.Z) e il pulsante **Aggiorna ora**.
 - **Pulsante Aggiorna ora** — forza una lettura immediata dallo stato dell'auto, senza aspettare il

@@ -1,8 +1,14 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.15.3 · **Langue :** Français
+> **Version de Mate :** v5.16.0 · **Langue :** Français
 
-## Nouveautés de la version 5.15.3
+## Nouveautés de la version 5.16.0
+
+- **Thème** (#562, @m4rt0s) : les trois boutons en bas du menu choisissent *Clair*, *Sombre* ou *Comme l'appareil*. Mate démarre toujours en sombre. Une page avec des graphiques se recharge pour les dessiner dans les nouvelles couleurs, et attend si vous avez saisi quelque chose sans l'envoyer.
+- **Menu** (#562, @m4rt0s) : d'abord les pages les plus ouvertes (Aperçu, Trajets, Recharges, Statistiques, Commandes, Véhicule), puis les autres sous *Activité*, *Analyse* et *Voiture*. Sur un écran large, le bouton à côté du thème réduit le menu à ses icônes ; sur téléphone, le bouton du menu est maintenant à gauche. Les adresses des pages sont les mêmes.
+- **Couleurs** : les gris du thème sombre sont neutres, ils étaient bleus, et les tuiles de Trajets et de *Statistiques → Mois* n'ont plus de dégradé coloré.
+
+### Nouveautés de la version 5.15.3
 
 - **Recharges → ✎** (#560, @m4rt0s) : **OK** ou Entrée sans modifier le chiffre ferme la case. Avant, l'estimation était enregistrée comme le total payé, et la recharge ne suivait plus son type, le tarif ou les kWh saisis ensuite. Une recharge à qui c'est arrivé porte encore **facturé** : Mate ne peut pas la distinguer d'un prix réellement payé, et *Réinitialiser*, dans le ✎, ramène la valeur calculée. Une estimation qui est bien ce que vous avez payé se saisit dans la ligne **✎ Manuel** du menu du type.
 - **Recharges** : une recharge fusionnée montre son coût entier dès que vous changez son type, son prix, son lieu ou ses kWh. Avant, la ligne ne montrait que le premier morceau jusqu'à ce que le jour soit rouvert ; les coûts enregistrés étaient justes.
@@ -1545,7 +1551,8 @@ L'interface se compose de :
   autres en trois groupes, *Activité*, *Analyse* et *Voiture*. Sur petit écran, il s'ouvre avec l'icône ☰.
 - **Thème et largeur du menu 🆕** — les trois boutons en bas du menu choisissent le thème : *Clair*, *Sombre* (celui
   de Mate au départ) ou *Comme l'appareil*, qui suit le téléphone ou l'ordinateur. Le bouton à côté, sur un écran
-  large, réduit le menu à ses icônes. Les deux choix restent dans ce navigateur.
+  large, réduit le menu à ses icônes. Les deux choix restent dans ce navigateur ;
+  dans MateDesktop, jusqu'à la D1.2.5, ils durent jusqu'à sa fermeture.
 - **En-tête** — titre de la page, éventuel **avis de mise à jour** disponible (↑ vX.Y.Z) et le bouton
   **Actualiser**.
 - **Bouton Actualiser** — force une lecture immédiate de l'état de la voiture, sans attendre le cycle

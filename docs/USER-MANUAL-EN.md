@@ -1,8 +1,14 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.15.3 · **Language:** English
+> **Mate version:** v5.16.0 · **Language:** English
 
-## New in 5.15.3
+## New in 5.16.0
+
+- **Theme** (#562, @m4rt0s): the three buttons at the bottom of the menu choose *Light*, *Dark* or *As the device*. Mate still starts dark. A page with charts loads again to draw them in the new colours, and waits while you have something typed and not sent.
+- **Menu** (#562, @m4rt0s): the pages opened most come first (Overview, Trips, Charges, Statistics, Commands, Vehicle), the others under *Activity*, *Analysis* and *Car*. On a wide screen the button beside the theme folds the menu to its icons; on a phone the menu button is now on the left. The addresses of the pages are the same.
+- **Colours**: the dark theme's greys are neutral, where they were blue, and the tiles on Trips and on *Statistics → Months* have no coloured gradient any more.
+
+### New in 5.15.3
 
 - **Charges → ✎** (#560, @m4rt0s): **OK** or Enter without changing the figure closes the box. Before, the estimate was stored as the total you paid, and the charge no longer followed its type, the tariff or the kWh typed later. A charge this happened to still reads **billed**: Mate cannot tell it from a price really paid, and *Reset*, in the ✎, brings the computed figure back. An estimate that is what you paid goes in the **✎ Manual** row of the type menu.
 - **Charges**: a joined charge shows its whole cost as soon as you change its type, price, place or kWh. Before, the row showed the first piece alone until the day was opened again; the stored costs were right.
@@ -1432,7 +1438,8 @@ The interface is made up of:
   groups, *Activity*, *Analysis* and *Car*. On a small screen it opens with the ☰ icon.
 - **Theme and width of the menu 🆕** — the three buttons at the bottom of the menu choose the theme: *Light*,
   *Dark* (as Mate starts) or *As the device*, which follows the phone or the computer. The button beside them, on
-  a wide screen, collapses the menu to its icons. Both choices are kept in that browser.
+  a wide screen, collapses the menu to its icons. Both choices are kept in that browser;
+  in MateDesktop, up to D1.2.5, they last until you close it.
 - **Header** — the page title, any **update available** notice (↑ vX.Y.Z) and the **Refresh now**
   button.
 - **Refresh now button** — forces an immediate read of the car's status without waiting for the

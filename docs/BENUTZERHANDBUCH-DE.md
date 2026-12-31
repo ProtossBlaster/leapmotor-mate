@@ -1,8 +1,14 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.15.3 · **Sprache:** Deutsch
+> **Mate-Version:** v5.16.0 · **Sprache:** Deutsch
 
-## Neu in Version 5.15.3
+## Neu in Version 5.16.0
+
+- **Design** (#562, @m4rt0s): Die drei Schaltflächen am Ende des Menüs wählen *Hell*, *Dunkel* oder *Wie das Gerät*. Mate startet weiterhin dunkel. Eine Seite mit Diagrammen lädt neu, um sie in den neuen Farben zu zeichnen, und wartet, solange Sie etwas eingegeben und nicht gesendet haben.
+- **Menü** (#562, @m4rt0s): Zuerst kommen die meistgeöffneten Seiten (Übersicht, Fahrten, Ladevorgänge, Statistik, Befehle, Fahrzeug), dann die anderen unter *Aktivität*, *Auswertung* und *Auto*. Auf einem breiten Bildschirm klappt die Schaltfläche neben dem Design das Menü auf seine Symbole ein; auf dem Telefon ist die Menü-Schaltfläche jetzt links. Die Adressen der Seiten sind dieselben.
+- **Farben**: Die Grautöne des dunklen Designs sind neutral, vorher waren sie blau, und die Kacheln in Fahrten und *Statistik → Monate* haben keinen farbigen Verlauf mehr.
+
+### Neu in Version 5.15.3
 
 - **Ladevorgänge → ✎** (#560, @m4rt0s): **OK** oder Enter ohne Änderung des Betrags schließt das Feld. Vorher wurde die Schätzung als gezahlter Gesamtbetrag gespeichert, und der Ladevorgang folgte weder seinem Typ noch dem Tarif oder später eingetragenen kWh. Ein Ladevorgang, dem das passiert ist, trägt noch **eingegeben**: Mate kann ihn nicht von einem wirklich gezahlten Preis unterscheiden, und *Zurücksetzen* im ✎ holt den berechneten Wert zurück. Eine Schätzung, die genau dem gezahlten Betrag entspricht, gehört in die Zeile **✎ Manuell** des Typ-Menüs.
 - **Ladevorgänge**: Ein zusammengeführter Ladevorgang zeigt seine gesamten Kosten, sobald Sie Typ, Preis, Ort oder kWh ändern. Vorher zeigte die Zeile nur den ersten Teil, bis der Tag neu geöffnet wurde; die gespeicherten Kosten stimmten.
@@ -1529,7 +1535,8 @@ Die Oberfläche besteht aus:
   drei Gruppen, *Aktivität*, *Auswertung* und *Auto*. Auf kleinem Bildschirm öffnet es sich mit dem Symbol ☰.
 - **Design und Breite des Menüs 🆕** — die drei Schaltflächen am Ende des Menüs wählen das Design: *Hell*, *Dunkel*
   (damit startet Mate) oder *Wie das Gerät*, das dem Telefon oder Computer folgt. Die Schaltfläche daneben klappt
-  das Menü auf einem breiten Bildschirm auf seine Symbole ein. Beides bleibt in diesem Browser gespeichert.
+  das Menü auf einem breiten Bildschirm auf seine Symbole ein. Beides bleibt in diesem Browser gespeichert;
+  in MateDesktop bis D1.2.5 gilt es, bis Sie es schließen.
 - **Kopfzeile (Header)** — Titel der Seite, ein eventueller **Hinweis auf ein verfügbares Update** (↑ vX.Y.Z) und
   die Schaltfläche **Jetzt aktualisieren**.
 - **Schaltfläche „Jetzt aktualisieren"** — erzwingt ein sofortiges Auslesen des Fahrzeugzustands, ohne auf den
