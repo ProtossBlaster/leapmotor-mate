@@ -241,7 +241,7 @@ def test_the_notice_that_anyone_can_open_the_car_is_red(mate, browser, theme):
 def test_every_text_can_be_read(mate, browser, theme, path):
     page = _page(browser, chosen=theme)
     assert page.goto(mate + path).status == 200
-    assert page.url == mate + path, "sent to another page"
+    assert page.url.split("?")[0] == mate + path, "sent to another page"      # the Map writes its view in the address
     page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
     page.wait_for_timeout(400)          # Tailwind writes its classes in the page
     assert page.evaluate(SHOWN) == theme
