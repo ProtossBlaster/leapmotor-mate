@@ -17,7 +17,7 @@
 
 {% if vampire.count %}
 {% if vampire.below_threshold %}
-<p class="text-xs text-slate-500 mb-2">{{ t('battery_vampire_more_below').format(n=vampire.below_threshold, thr=vampire.min_drop_pct) }}</p>
+<p class="text-xs text-slate-500 mb-2">{{ t('battery_vampire_more_below').format(n=vampire.below_threshold, thr=vampire.min_drop_pct|nice) }}</p>
 {% endif %}
 {% if vampire.active_use_count %}
 <p class="text-xs text-slate-500 mb-2">{{ t('battery_vampire_active_use_note').format(n=vampire.active_use_count) }}</p>
@@ -169,7 +169,7 @@
   <div class="text-center max-w-md px-4">
     <div class="text-4xl mb-3">🦇</div>
     <div class="font-medium text-slate-400 mb-1">{{ t('battery_vampire_below_title') }}</div>
-    <div class="text-xs text-slate-500">{{ t('battery_vampire_below_hint').format(n=vampire.below_threshold, thr=vampire.min_drop_pct) }}</div>
+    <div class="text-xs text-slate-500">{{ t('battery_vampire_below_hint').format(n=vampire.below_threshold, thr=vampire.min_drop_pct|nice) }}</div>
   </div>
 </div>
 {% endif %}

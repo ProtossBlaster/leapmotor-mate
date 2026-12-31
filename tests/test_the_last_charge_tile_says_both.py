@@ -160,7 +160,7 @@ def _energy_tile(html):
     for editor in ('<div id="typed-kwh-', '<div id="gk-','<div id="sk-', '<div style="margin-top:6px;font-size:10px;color:#475569">'):
         if editor in block:
             block = block[:block.index(editor)]
-    return " ".join(block.split())
+    return re.sub(r' id="energy-\d+"', "", " ".join(block.split()))
 
 
 # The energy lines as the opened row prints them. Word for word: the words are the ones the ENERGY
@@ -309,8 +309,8 @@ def test_a_typed_figure_survives_being_re_tagged_to_home(mate):
 
 # ── the rule lives in one place ────────────────────────────────────────────────
 
-@pytest.mark.parametrize("rel", ["partials/charge_card.html", "partials/charge_gross_kwh.html",
-                                 "overview.html"])
+@pytest.mark.parametrize("rel", ["partials/charge_kwh.html", "partials/charge_energy_lines.html",
+                                 "partials/charge_gross_kwh.html", "overview.html"])
 def test_no_template_computes_the_energy_on_its_own(rel):
     """The rule (which figure leads, whether the efficiency is shown) was inline in two partials
     and drifted between them at exactly 100 %. A template that divides the two columns or tests the

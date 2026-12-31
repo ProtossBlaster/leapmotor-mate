@@ -105,7 +105,12 @@
 {% include "partials/charge_cost_cell.html" %}
 {% endif %}
 {% if typed_oob %}
-{# Which typed-kWh field the card offers depends on the type, so a route that changes the type
-   redraws that slot too, out-of-band (D#505). #}
+{# What else on the card follows the type, sent out-of-band by a route that changes it: the kWh and the
+   energy lines, the typed-kWh field it offers (D#505), and the 📍 line, which on a home charge has no lookup. #}
+{% with energy_oob=true, loc_oob=true %}
+{% include "partials/charge_kwh.html" %}
+{% include "partials/charge_energy_lines.html" %}
+{% include "partials/charge_location.html" %}
+{% endwith %}
 {% include "partials/charge_typed_kwh.html" %}
 {% endif %}

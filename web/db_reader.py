@@ -4404,10 +4404,10 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             door_driver_open, door_passenger_open, door_rear_left_open, door_rear_right_open,
             window_fl_open, window_rl_open, ac_port_mode,
             fan_level, recirculation, climate_mode,
-            fuel_level_pct, fuel_range_km, combined_range_km, frame_ts,
+            fuel_level_pct, fuel_range_km, combined_range_km, fuel_liters, frame_ts,
             tire_fl_bar, tire_fr_bar, tire_rl_bar, tire_rr_bar,
             tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             vehicle_id,
             datetime.now(timezone.utc).isoformat(),
@@ -4422,9 +4422,10 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             # temperature the car never sent as 0 °C, and on a T03, which sends no battery temperature,
             # one fresh reading during a charge made the charge cold to the SoH page (#435).
             _sf(signals, "1182"), _sf(signals, "2183"), _sf(signals, "1349"),
-            _si(signals, "1298"), sig("1938"), int(plug_connected),
+            None if (lock := _si(signals, "1298")) is None else int(lock == 1),
+            int(sig("1938") == 1), int(plug_connected),
             int(sig("2669") == 2), int(sig("2681") == 2), int(sig("1945") == 2),
-            _si(signals, "1281"), windows_open,
+            None if (tailgate := _si(signals, "1281")) is None else int(tailgate != 0), windows_open,
             _si(signals, "1724"),
             sig("1200") or None,
             sigf("1177") or None,
@@ -4446,7 +4447,8 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             # REEV dual-energy (mirror the poller's save_position): fuel level % (3235) MUST be None on a
             # BEV — sigf() would coerce absent → 0.0 and wrongly trip the "has fuel" guard at 0%.
             float(signals["3235"]) if signals.get("3235") is not None else None,
-            sigf("3259") or None, sigf("3261") or None,   # fuel range (3259) + combined range (3261)
+            _sf(signals, "3259"), _sf(signals, "3261"),   # fuel range (3259) + combined range (3261); 0 is an empty tank
+            None if (ml := _sf(signals, "3263")) is None else ml / 1000.0,   # the litres the car counts, in mL
             # The frame's own clock, read as the poller reads it: 0 or absent is no clock → NULL.
             int(signals.get("sts") or signals.get("1") or 0) or None,
             # Tyre pressures in bar, as the poller's client._bar reads them: kPa / 100, absent → NULL (D#483).
@@ -10402,13 +10404,16 @@ def latest_home_charge_cost():
     """Cost of the most recent home charge (= the wallbox) — from Mate's own charge
     records, so the Wallbox page reuses it instead of a separate HA cost sensor."""
     db = _get()
+    # Of a joined charge any piece may be the priced one.
+    priced = ("merged_into_id IS NULL AND (cost IS NOT NULL OR id IN (SELECT merged_into_id FROM charges "
+              "WHERE merged_into_id IS NOT NULL AND cost IS NOT NULL))"
+              if _charges_have_merge(db) else "cost IS NOT NULL")
     row = db.execute(
-        "SELECT cost FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
-        "AND location_type = 'HOME' AND cost IS NOT NULL "
-        "ORDER BY started_at DESC LIMIT 1",
+        "SELECT id FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
+        f"AND location_type = 'HOME' AND {priced} ORDER BY started_at DESC LIMIT 1",
         (_current_vehicle_id(),)
     ).fetchone()
-    return row["cost"] if row else None
+    return whole_charge(get_charge(row["id"]))["cost"] if row else None
 
 
 def get_stats_grouped() -> list[dict]:
@@ -11243,6 +11248,7 @@ def get_stats_summary() -> dict:
     # here, the one total in Mate computed by a rule of its own. Over the merged sessions, not the
     # stored rows, for the reason get_charge_stats gives: a typed figure covers the whole plug-in.
     groups = get_charges(limit=1_000_000)
+    c["charge_count"] = len(groups)
     c["total_kwh_charged"] = round(sum(_billed_kwh(g) for g in groups), 2) if groups else None
     total_kwh = t.get("total_kwh_used") or 0
     total_regen = t.get("total_regen_kwh") or 0
@@ -13085,7 +13091,9 @@ def assign_charging_place(charge_id, place_id):
         db.executemany('UPDATE charges SET charging_place_id=NULL, charging_place_name=NULL, '
                        'charging_place_rate=NULL, charging_place_source=NULL WHERE id=?',
                        [(gid,) for gid in group_ids])
-        return _update_charge_type(db, charge_id, row['location_type'])
+        # A charge with no type yet has no cost to work out again: the row as it is now.
+        return (_update_charge_type(db, charge_id, row['location_type'])
+                or dict(db.execute('SELECT * FROM charges WHERE id=?', (charge_id,)).fetchone()))
 
 
 # ── Events: what the car did, moment by moment ────────────────────────────────

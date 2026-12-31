@@ -3548,6 +3548,14 @@ async def tyre_history_api(request: Request, days: str = "30"):
                                       _ctx(chart=chart, period=period, shown_days=shown_days))
 
 
+def _setting_number(key: str, default: float) -> float:
+    """A stored number, or its default where what is stored is not one: Settings opens and it can be set again."""
+    try:
+        return float(db_reader.get_setting(key, ""))
+    except (TypeError, ValueError):
+        return default
+
+
 @app.get("/settings", response_class=HTMLResponse)
 async def settings_page(request: Request):
     vehicle, settings = db_reader.get_vehicle()
@@ -3580,10 +3588,12 @@ async def settings_page(request: Request):
                 "positions_retention_days": db_reader.get_setting("positions_retention_days", "0"),
                 "desktop_autostart": db_reader.get_setting("desktop_autostart", "0"),
                 "map_station_min_sessions": db_reader.get_setting("map_station_min_sessions", "1"),
-                "charge_reconstruct_min_pct": db_reader.get_setting("charge_reconstruct_min_pct", "2.0"),
-                "vampire_min_drop_pct": db_reader.get_setting("vampire_min_drop_pct", "0.2"),
-                "vampire_min_hours": db_reader.get_setting("vampire_min_hours", "1"),
-                "charge_dc_min_kw": db_reader.get_setting("charge_dc_min_kw", "11"),
+                "charge_detect_min_a": _setting_number("charge_detect_min_a", 2.0),
+                "charge_reconstruct_min_pct": _setting_number("charge_reconstruct_min_pct", 2.0),
+                "vampire_min_drop_pct": _setting_number("vampire_min_drop_pct", 0.2),
+                "vampire_min_hours": _setting_number("vampire_min_hours", 1.0),
+                "charge_dc_min_kw": _setting_number("charge_dc_min_kw", 11.0),
+                "soh_temp_min_c": _setting_number("soh_temp_min_c", 15.0),
                 "wallbox_auto_home": db_reader.get_setting("wallbox_auto_home", "0"),
                 "default_drive_mode": db_reader.get_setting("default_drive_mode", ""),
                 "default_one_pedal": db_reader.get_setting("default_one_pedal", ""),
@@ -3738,14 +3748,13 @@ async def set_charge_place(request: Request, charge_id: int):
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if (charge.get("location_type") == "HOME" and charge.get("ac_energy_kwh")) \
         else t("cost_basis_dc")
+    db_reader.charge_places([charge])
     place_html = templates.env.get_template("partials/charge_place_line.html").render(charge=charge, t=t)
     badge_html = templates.env.get_template("partials/charge_type_badge.html").render(
         charge=charge, charge_types=db_reader.charge_types_localised(),
         currency=db_reader.get_currency(), t=t, cost_oob=True, cost_title=cost_title, badge_oob=True,
-        typed_oob=True)   # a place can type the charge, and the typed-kWh field follows the type (D#505)
-    db_reader.charge_places([charge])
-    loc_html = templates.env.get_template("partials/charge_location.html").render(charge=charge, t=t, loc_oob=True)
-    return HTMLResponse(place_html + badge_html + loc_html)
+        typed_oob=True)   # a place can type the charge, and names it in the 📍 line, sent with what follows the type
+    return HTMLResponse(place_html + badge_html)
 
 
 @app.get("/wallbox", response_class=HTMLResponse)
@@ -4292,6 +4301,9 @@ async def set_charge_type(request: Request, charge_id: int):
     # The charger's own kWh (#222) is NOT read here: it has its own endpoint below, so re-tagging a
     # charge can never touch a number the owner typed, and typing that number can never re-tag it.
     charge = db_reader.whole_charge(db_reader.update_charge_type(charge_id, location_type))
+    if not charge:
+        return HTMLResponse("", status_code=404)
+    db_reader.charge_places([charge])
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if (location_type == "HOME" and charge.get("ac_energy_kwh")) \
         else t("cost_basis_dc")
@@ -4303,7 +4315,7 @@ async def set_charge_type(request: Request, charge_id: int):
         "cost_oob": True,         # also refresh the cost cell (it changes with the type/basis)
         "cost_title": cost_title,
         "badge_oob": False,       # this route's own div IS the primary target, not a passenger
-        "typed_oob": True,        # which typed-kWh field the card offers follows the type (D#505)
+        "typed_oob": True,        # and what else on the card follows the type (D#505)
     })
 
 
@@ -4331,6 +4343,8 @@ async def set_charge_cost(request: Request, charge_id: int):
         else:
             charge = db_reader.set_charge_cost(charge_id, cost)
     charge = db_reader.whole_charge(charge)
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     # The WHOLE type selector — pencil, badge and menu — not the pencil alone: a price typed on a
     # charge with no type turns it "✎ Manual" (add-on #2), and the menu's Manual row posts here too.
@@ -4362,10 +4376,13 @@ async def set_charge_gross_kwh(request: Request, charge_id: int):
         except (ValueError, TypeError):
             gross_kwh = None
     charge = db_reader.whole_charge(db_reader.set_charge_gross_kwh(charge_id, gross_kwh))
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     return templates.TemplateResponse(request, "partials/charge_gross_kwh.html", {
         "charge": charge,
         "t": t,
+        "currency": db_reader.get_currency(),   # the price box is labelled in the reader's money
         "cost_oob": True,   # the cost is billed on this figure when there is no meter — refresh it
     })
 
@@ -4390,10 +4407,13 @@ async def set_charge_solar_kwh(request: Request, charge_id: int):
         except (ValueError, TypeError):
             solar_kwh = None
     charge = db_reader.whole_charge(db_reader.set_charge_solar_kwh(charge_id, solar_kwh))
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     return templates.TemplateResponse(request, "partials/charge_solar_kwh.html", {
         "charge": charge,
         "t": t,
+        "currency": db_reader.get_currency(),   # the price box is labelled in the reader's money
         # Not on a refusal: nothing was written, so the cost cell has nothing new to say and
         # swapping it would suggest the number went in.
         "cost_oob": charge.get("error") is None,
@@ -4408,6 +4428,8 @@ async def set_charge_free(request: Request, charge_id: int):
     form = await request.form()
     free = str(form.get("is_free", "")).strip() in ("1", "on", "true")
     charge = db_reader.whole_charge(db_reader.set_charge_free(charge_id, free))
+    if not charge:
+        return HTMLResponse("", status_code=404)
     t = i18n.get_t(db_reader.get_language())
     cost_title = t("cost_basis_ac") if charge.get("ac_energy_kwh") else t("cost_basis_dc")
     return templates.TemplateResponse(request, "partials/charge_type_badge.html", {
@@ -6058,7 +6080,7 @@ def _missed_charges_preview_html(t, cands: list[dict]) -> str:
             f'<li class="flex items-center justify-between gap-2 py-1 border-b border-slate-800">'
             f'<span class="text-slate-300">{_html.escape(day)}</span>'
             f'<span class="text-slate-400">{c["start_soc"]:.0f}% → {c["end_soc"]:.0f}% '
-            f'· <span class="text-brand">{c["energy_kwh"]:.1f} kWh</span></span></li>')
+            f'· <span class="text-brand">{_dec(c["energy_kwh"])} kWh</span></span></li>')
     btn = (f'<button hx-post="api/diagnostics/missed-charges" hx-target="#missed-result" hx-swap="innerHTML" '
            f'hx-on::after-request="if(event.detail.successful)setTimeout(function(){{location.reload()}},800)" '
            f'class="mt-3 bg-brand text-white text-sm font-semibold rounded-lg px-4 py-2">'

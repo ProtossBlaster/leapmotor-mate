@@ -64,7 +64,7 @@ class _Req:
     query_params: dict = {}
 
 
-def _render(tmp_path, monkeypatch, *, plugged, home_cost):
+def _render(tmp_path, monkeypatch, *, plugged, home_cost, joined=()):
     import asyncio
 
     import db as D
@@ -81,6 +81,10 @@ def _render(tmp_path, monkeypatch, *, plugged, home_cost):
         c.execute("INSERT INTO charges (vehicle_id, started_at, ended_at, location_type, cost)"
                   " VALUES (1,'2026-08-10T20:00:00+00:00','2026-08-10T23:00:00+00:00','HOME',?)",
                   (home_cost,))
+    for n, cost in enumerate(joined):                              # one later charge, the pieces it was joined from
+        c.execute("INSERT INTO charges (id, vehicle_id, started_at, ended_at, location_type, cost, merged_into_id)"
+                  " VALUES (?,1,?,?,'HOME',?,?)", (50 + n, f"2026-08-12T2{n}:00:00+00:00", f"2026-08-12T2{n}:50:00+00:00",
+                                                   cost, 50 if n else None))
     pdb._conn.commit()
     monkeypatch.setattr(db_reader, "DB_PATH", path)
 
@@ -101,6 +105,12 @@ def test_the_figure_stays_visible_on_a_car_that_is_not_plugged_in(tmp_path, monk
     """Ng-EY's exact screen. The number is his last home charge and it is his to see — the defect
     was the word above it, so the fix must not make the figure disappear."""
     assert "17.73" in _render(tmp_path, monkeypatch, plugged=False, home_cost=17.73)
+
+
+@pytest.mark.parametrize("pieces, whole", [((3.0, 4.5), "7.50"), ((None, 4.5), "4.50"), ((3.0, None), "3.00")])
+def test_a_joined_charge_shows_its_whole_cost_whichever_piece_has_a_price(tmp_path, monkeypatch, pieces, whole):
+    body = _render(tmp_path, monkeypatch, plugged=False, home_cost=12.3, joined=pieces)
+    assert whole in body and "12.30" not in body
 
 
 def test_no_home_charge_yet_still_prints_a_dash(tmp_path, monkeypatch):

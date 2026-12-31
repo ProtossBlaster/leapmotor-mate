@@ -373,7 +373,7 @@ document.body.addEventListener('htmx:afterSwap', function (e) {
       stats.avg_duration_h|dec(1) if stats.avg_duration_h is not none else '—',
       'h' if stats.avg_duration_h is not none else '', 'text-white',
       t('avg_duration_partial').format(n=stats.duration_excluded) if stats.duration_excluded else '') }}
-  {{ scard(t('peak_power'),   stats.peak_power_kw or '—',                 'kW',  'text-blue-400')   }}
+  {{ scard(t('peak_power'),   stats.peak_power_kw|nice if stats.peak_power_kw else '—',                 'kW',  'text-blue-400')   }}
   {{ scard(t('total_cost'),
       stats.total_cost | money if stats.total_cost else '—',
       '', 'text-green-400') }}

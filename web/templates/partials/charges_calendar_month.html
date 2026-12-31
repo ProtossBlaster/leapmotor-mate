@@ -77,7 +77,7 @@
                 class="cal-day aspect-square rounded-lg border flex flex-col items-center justify-center gap-0.5 lg:gap-1 cursor-pointer hover:border-brand transition-colors"
                 style="background:var(--page);border-color:{% if is_today %}var(--amber){% else %}var(--line){% endif %}">
           <span class="text-[11px] sm:text-sm lg:text-lg {% if is_today %}text-yellow-400 font-bold{% else %}text-slate-300{% endif %}">{{ cell.day }}</span>
-          <span class="text-[9px] sm:text-[11px] lg:text-sm text-yellow-400 font-semibold leading-none">{{ cell.kwh }}</span>
+          <span class="text-[9px] sm:text-[11px] lg:text-sm text-yellow-400 font-semibold leading-none">{{ cell.kwh|nice }}</span>
           <span class="text-[8px] sm:text-[10px] lg:text-xs text-slate-500 leading-none">{{ cell.count }}⚡</span>
         </button>
         {% else %}

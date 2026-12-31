@@ -503,13 +503,13 @@
       <form hx-post="api/settings/charge-detect" hx-target="#cd-result" hx-swap="innerHTML">
         <div class="flex items-center justify-between mb-2">
           <span class="text-sm text-white">{{ t('charge_detect_label') }}</span>
-          <span class="font-bold text-brand"><span id="cd-val">{{ settings.get('charge_detect_min_a', '2.0') }}</span> A</span>
+          <span class="font-bold text-brand"><span id="cd-val">{{ settings.charge_detect_min_a|dec(1) }}</span> A</span>
         </div>
         <input type="range" name="charge_detect_min_a" min="0.5" max="16" step="0.5"
-               value="{{ settings.get('charge_detect_min_a', '2.0') }}"
-               oninput="document.getElementById('cd-val').textContent=this.value"
+               value="{{ settings.charge_detect_min_a }}"
+               oninput="document.getElementById('cd-val').textContent=Number(this.value).toFixed(1).replace('.', '{{ '.' if lang == 'en' else ',' }}')"
                class="w-full accent-brand cursor-pointer">
-        <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>0.5 A</span><span>16 A</span></div>
+        <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>{{ '0.5' if lang == 'en' else '0,5' }} A</span><span>16 A</span></div>
         {# A floor above the current the car actually draws is the detector switched off, and it
            does not read as "no charges" — it records half of one (#250 @riri19: 10.2 kWh by his own
            wallbox counter, with no charge to account for them). Measured from the polls, which keep
@@ -1046,7 +1046,7 @@
     <!-- Database / maintenance -->
     {% call scard('database', t('db_section'), card_open.get('database')) %}
       <p class="text-xs text-slate-400 mb-4">{{ t('db_size_label') }}:
-        <span class="text-slate-200 font-mono">{{ settings.get('db_size_mb', 0) }} MB</span></p>
+        <span class="text-slate-200 font-mono">{{ settings.get('db_size_mb', 0)|nice }} MB</span></p>
       <form hx-post="api/settings/retention" hx-target="#retention-feedback" hx-swap="innerHTML" class="space-y-3">
         <div>
           <label class="block text-xs text-slate-400 mb-1">{{ t('retention_label') }}</label>
@@ -1086,7 +1086,7 @@
       <div class="text-[11px] text-slate-500 mt-2">{{ t('export_db_contains') }}:
         <span class="text-slate-300">{{ diag.counts.trips }}</span> {{ t('trips_title') | lower }} ·
         <span class="text-slate-300">{{ diag.counts.charges }}</span> {{ t('charges_title') | lower }} ·
-        <span class="text-slate-300">{{ diag.counts.positions }}</span> pos · {{ diag.db_size_mb }} MB</div>
+        <span class="text-slate-300">{{ diag.counts.positions }}</span> pos · {{ diag.db_size_mb|nice }} MB</div>
 
       <!-- Restore: replace this install's DB with a backup (used to carry all data across a reinstall) -->
       <div class="mt-5 pt-4 border-t border-slate-700/60">
@@ -1181,9 +1181,9 @@
       <!-- System snapshot — read-only info (selectable text, not interactive) -->
       <div class="text-[11px] text-slate-400 leading-relaxed bg-slate-900/40 border border-slate-700/60 rounded-lg px-3 py-2 mb-4 select-text">
         <div>Mate <span class="text-slate-200">{{ diag.version }}</span> · {{ diag.model }}{% if diag.year and diag.year != '—' %} ({{ diag.year }}){% endif %} · {{ diag.vin_masked }}</div>
-        <div>DB {{ diag.db_size_mb }} MB · {{ diag.counts.trips }} {{ t('trips_title') | lower }} · {{ diag.counts.charges }} {{ t('charges_title') | lower }} · {{ diag.counts.positions }} pos</div>
+        <div>DB {{ diag.db_size_mb|nice }} MB · {{ diag.counts.trips }} {{ t('trips_title') | lower }} · {{ diag.counts.charges }} {{ t('charges_title') | lower }} · {{ diag.counts.positions }} pos</div>
         <div>{{ t('diag_last_poll') }}:
-          {% if diag.last_poll_age_min is not none %}{{ diag.last_poll_age_min }} min · SoC {{ diag.last_soc | nice }}% · {{ diag.last_gear }}{% if diag.last_charging %} · ⚡{% endif %}{% else %}{{ t('diag_never') }}{% endif %}
+          {% if diag.last_poll_age_min is not none %}{{ diag.last_poll_age_min|nice }} min · SoC {{ diag.last_soc | nice }}% · {{ diag.last_gear }}{% if diag.last_charging %} · ⚡{% endif %}{% else %}{{ t('diag_never') }}{% endif %}
         </div>
         <div>{{ t('diag_integrations') }}:
           {% for key, on in [('MQTT', diag.features.mqtt), ('Wallbox', diag.features.wallbox), ('HA', diag.features.ha), ('ABRP', diag.features.abrp), ('Add-on', diag.features.addon)] %}<span class="{% if on %}text-emerald-400{% else %}text-slate-600{% endif %}">{{ key }} {% if on %}✓{% else %}✗{% endif %}</span>{% if not loop.last %} · {% endif %}{% endfor %}
@@ -1246,15 +1246,11 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <span class="text-sm text-white">{{ t('adv_reconstruct_label') }}</span>
-            {# These three readouts stay DOT-separated on purpose: the slider's oninput
-               overwrites them with `this.value`, which is always a raw dotted number. Put a
-               comma in the server-rendered one and it would flip to a dot the moment the user
-               touched the slider — worse than being consistently dotted. #}
-            <span class="font-bold text-brand"><span id="adv-rc-val">{{ settings.get('charge_reconstruct_min_pct', '2.0') }}</span>%</span>
+            <span class="font-bold text-brand"><span id="adv-rc-val">{{ settings.charge_reconstruct_min_pct|dec(1) }}</span>%</span>
           </div>
           <input type="range" name="charge_reconstruct_min_pct" min="1" max="10" step="0.5"
-                 value="{{ settings.get('charge_reconstruct_min_pct', '2.0') }}"
-                 oninput="document.getElementById('adv-rc-val').textContent=this.value"
+                 value="{{ settings.charge_reconstruct_min_pct }}"
+                 oninput="document.getElementById('adv-rc-val').textContent=Number(this.value).toFixed(1).replace('.', '{{ '.' if lang == 'en' else ',' }}')"
                  class="w-full accent-brand cursor-pointer">
           <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>1%</span><span>10%</span></div>
           <div class="text-[11px] text-slate-500 mt-1">{{ t('adv_reconstruct_help') }}</div>
@@ -1262,22 +1258,22 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <span class="text-sm text-white">{{ t('adv_vampire_label') }}</span>
-            <span class="font-bold text-brand"><span id="adv-vp-val">{{ settings.get('vampire_min_drop_pct', '0.2') }}</span>%</span>
+            <span class="font-bold text-brand"><span id="adv-vp-val">{{ settings.vampire_min_drop_pct|dec(1) }}</span>%</span>
           </div>
           <input type="range" name="vampire_min_drop_pct" min="0.1" max="2" step="0.1"
-                 value="{{ settings.get('vampire_min_drop_pct', '0.2') }}"
-                 oninput="document.getElementById('adv-vp-val').textContent=this.value"
+                 value="{{ settings.vampire_min_drop_pct }}"
+                 oninput="document.getElementById('adv-vp-val').textContent=Number(this.value).toFixed(1).replace('.', '{{ '.' if lang == 'en' else ',' }}')"
                  class="w-full accent-brand cursor-pointer">
-          <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>0.1%</span><span>2%</span></div>
+          <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>{{ '0.1' if lang == 'en' else '0,1' }}%</span><span>2%</span></div>
           <div class="text-[11px] text-slate-500 mt-1">{{ t('adv_vampire_help') }}</div>
         </div>
         <div>
           <div class="flex items-center justify-between mb-1">
             <span class="text-sm text-white">{{ t('adv_vampire_hours_label') }}</span>
-            <span class="font-bold text-brand"><span id="adv-vph-val">{{ settings.get('vampire_min_hours', '1') }}</span> h</span>
+            <span class="font-bold text-brand"><span id="adv-vph-val">{{ settings.vampire_min_hours|nice }}</span> h</span>
           </div>
           <input type="range" name="vampire_min_hours" min="1" max="12" step="1"
-                 value="{{ settings.get('vampire_min_hours', '1') }}"
+                 value="{{ settings.vampire_min_hours }}"
                  oninput="document.getElementById('adv-vph-val').textContent=this.value"
                  class="w-full accent-brand cursor-pointer">
           <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>1 h</span><span>12 h</span></div>
@@ -1286,10 +1282,10 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <span class="text-sm text-white">{{ t('adv_dc_label') }}</span>
-            <span class="font-bold text-brand"><span id="adv-dc-val">{{ settings.get('charge_dc_min_kw', '11') }}</span> kW</span>
+            <span class="font-bold text-brand"><span id="adv-dc-val">{{ settings.charge_dc_min_kw|nice }}</span> kW</span>
           </div>
           <input type="range" name="charge_dc_min_kw" min="11" max="32" step="1"
-                 value="{{ settings.get('charge_dc_min_kw', '11') }}"
+                 value="{{ settings.charge_dc_min_kw }}"
                  oninput="document.getElementById('adv-dc-val').textContent=this.value"
                  class="w-full accent-brand cursor-pointer">
           <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>11 kW</span><span>32 kW</span></div>
@@ -1298,10 +1294,10 @@
         <div>
           <div class="flex items-center justify-between mb-1">
             <span class="text-sm text-white">{{ t('adv_soh_temp_label') }}</span>
-            <span class="font-bold text-brand"><span id="adv-soh-val">{{ settings.get('soh_temp_min_c', '15') }}</span> °C</span>
+            <span class="font-bold text-brand"><span id="adv-soh-val">{{ settings.soh_temp_min_c|nice }}</span> °C</span>
           </div>
           <input type="range" name="soh_temp_min_c" min="0" max="25" step="1"
-                 value="{{ settings.get('soh_temp_min_c', '15') }}"
+                 value="{{ settings.soh_temp_min_c }}"
                  oninput="document.getElementById('adv-soh-val').textContent=this.value"
                  class="w-full accent-brand cursor-pointer">
           <div class="flex justify-between text-[10px] text-slate-600 mt-1"><span>0 °C</span><span>25 °C</span></div>

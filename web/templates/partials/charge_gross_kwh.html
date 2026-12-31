@@ -1,5 +1,5 @@
 {# #222 @ghuaywen-ai — the kWh the CHARGER's own display said it delivered, typed by the owner where
-   Mate has no meter to read. Expects `charge` and `t`.
+   Mate has no meter to read. Expects `charge` and `t`; with `cost_oob`, `currency` too.
 
    Closed by default, and closed is not "an input you happen not to have clicked": there is no field
    on screen at all, only what was typed (if anything) and a ✎ to open. It has to be opened on
@@ -60,6 +60,12 @@
 </div>
 {% if cost_oob %}
 {# On a charger with no meter this figure IS the billing basis, so the price above changes with it.
-   Same cell as the card's, refreshed out-of-band. #}
+   Same cell as the card's, refreshed out-of-band, with the box the price is typed in, and with the kWh,
+   which on a joined charge can change too. #}
 {% include "partials/charge_cost_cell.html" %}
+{% with cost_oob=false, cm_oob=true %}{% include "partials/charge_cost_manual.html" %}{% endwith %}
+{% with energy_oob=true %}
+{% include "partials/charge_kwh.html" %}
+{% include "partials/charge_energy_lines.html" %}
+{% endwith %}
 {% endif %}
