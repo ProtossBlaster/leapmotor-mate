@@ -5417,6 +5417,13 @@ def command_outcome_text(outcome: Optional[str], latency_ms: Optional[int], t, c
     return text
 
 
+def command_action_text(action: Optional[str], t) -> str:
+    """What a command does, in the page's words; '' for one they do not name. The logged action is the name
+    of the function that sent it, never shown as it is."""
+    key = f"events_cmd_{EVENT_COMMAND_ALIASES.get(action, action)}"
+    return "" if t(key) == key else t(key)
+
+
 def command_responsiveness(last_n: int = 24, min_samples: int = 3) -> dict:
     """How reliably the car answers commands — a proxy for its cellular coverage. Window is by
     COUNT (the LAST `last_n` commands), NOT by time: it stays visible between command sessions
@@ -13502,9 +13509,8 @@ def _present_event(m: dict, zone, live: dict, t, places, lang) -> None:
     else:
         m["label"] = t("events_kind_command")
         outcome = command_outcome_text(m["outcome"], m.get("latency_ms"), t, m.get("code"))
-        # The logged action is the name of the function that sent it, never shown as it is.
-        action = t(f"events_cmd_{EVENT_COMMAND_ALIASES.get(m['action'], m['action'])}")
-        m["extra"] = outcome if action.startswith("events_cmd_") else f"{action} · {outcome}"
+        action = command_action_text(m["action"], t)
+        m["extra"] = f"{action} · {outcome}" if action else outcome
     s = m.get("session") or {}
     m["words"] = s.get("search_text", s.get("note"))      # searched, not printed: see trip_places
     m["has_fix"] = has_gps_fix(m["lat"], m["lon"])
