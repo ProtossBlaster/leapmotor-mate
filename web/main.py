@@ -7023,9 +7023,9 @@ async def save_charge_schedule_api(request: Request):
     form = await request.form()
     enabled = (form.get("enabled") or "") in ("1", "on", "true", "True")
     try:
-        soc = int(form.get("soc_limit") or 80)
+        soc = int(form.get("soc_limit"))
     except (ValueError, TypeError):
-        soc = 80
+        soc = 0          # no target is refused below, never filled in
     start = (form.get("start_time") or "").strip()
     end = (form.get("end_time") or "").strip()
     sel_days = set(form.getlist("days"))                      # Mon-first positions, e.g. {"0","1"} = Mon+Tue

@@ -70,6 +70,8 @@ def test_save_waits_until_the_schedule_has_been_read(card, which, plan, reads, a
     page.wait_for_timeout(400)
     ready, line = state()
     assert ready and reads in line
+    if which == "charge":                # a target that is not a multiple of five can be sent back as it is
+        assert page.eval_on_selector("#cs-soc", "el => [el.value, el.validity.valid]") == ["83", True]
 
 
 @pytest.mark.parametrize("which, says", [("charge", "No schedule"), ("climate", "No pre-conditioning scheduled")])

@@ -98,7 +98,7 @@
           hx-swap="innerHTML"
           hx-on::after-request="if((event.detail.xhr.response||'').includes('✓')){const sent=event.detail.requestConfig.parameters;document.getElementById('cl-badge').textContent=sent.percent+'%';window._clLimit=parseInt(sent.percent);placeBatLimitMarker();lmSaved(this,sent);}"
           class="flex gap-2 items-center flex-wrap">
-      <input id="cl-input" type="number" name="percent" min="50" max="100" step="5" value="80"
+      <input id="cl-input" type="number" name="percent" min="50" max="100" step="1" value="80" required
              class="w-20 px-2 py-1.5 rounded-lg text-sm text-white border border-slate-600 bg-slate-800 focus:outline-none focus:border-brand">
       <span class="text-slate-400 text-sm">%</span>
       <button type="submit"
