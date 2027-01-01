@@ -218,3 +218,54 @@ def test_an_open_front_left_door_is_drawn_over_the_rear_one():
         assert "carpic_leftfront_close" not in layers
         if not rear_open:
             assert door > layers.index("carpic_leftbehind_window_close")
+
+
+# ── the open charging flap (#564) ───────────────────────────────────────────────
+GREY, RED, GREEN = (90, 90, 90), (220, 0, 0), (0, 200, 0)
+FLAP, CABLE_END, CABLE = (50, 20), (58, 20), (90, 20)
+
+
+def _package_with_a_flap() -> bytes:
+    """A car that ships its charging flap as a layer, in the nose as on the T03: the bonnet covers the same
+    place, and the cable ends under the charging gun the flap's layer carries."""
+    pytest.importorskip("PIL")
+    from PIL import Image
+
+    def _png(box=None, colour=None):
+        img = Image.new("RGBA", (120, 40), (0, 0, 0, 0))
+        if box:
+            img.paste(colour + (255,), box)
+        b = io.BytesIO()
+        img.save(b, format="PNG")
+        return b.getvalue()
+
+    files = {name: _png((0, 0, 60, 40), GREY) for name in ("carpic_body", "carpic_hood_close", "carpic_for_tripsum")}
+    files["carpic_charge_open"] = _png((45, 15, 60, 25), RED)
+    for i in range(1, 8):
+        files[f"carpic_charge{i}"] = _png((56, 18, 120, 22), GREEN)
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in files.items():
+            z.writestr(f"android/xxhdpi/{name}.png", data)
+    return buf.getvalue()
+
+
+@pytest.mark.parametrize("door", [{}, {"door_rear_left_open": 1}], ids=["closed", "a-door-open"])
+@pytest.mark.parametrize("state", [{"cable_connected": 1}, {"cable_connected": 1, "charging": 1}],
+                         ids=["plugged-in", "charging"])
+def test_the_flap_is_open_while_the_cable_is_in(state, door):
+    """Over the bonnet and over the end of the cable, in every frame, as the official app stacks them (#564)."""
+    from PIL import Image, ImageSequence
+    car_image.clear_cache()
+    body, mime = car_image.compose(_package_with_a_flap(), {**state, **door})
+    assert mime == ("image/webp" if state.get("charging") else "image/png")
+    for frame in ImageSequence.Iterator(Image.open(io.BytesIO(body))):
+        seen = frame.convert("RGB")
+        assert [seen.getpixel(at) for at in (FLAP, CABLE_END, CABLE)] == [RED, RED, GREEN]
+
+
+def test_the_flap_is_not_open_without_a_cable():
+    from PIL import Image
+    car_image.clear_cache()
+    body, _ = car_image.compose(_package_with_a_flap(), {})
+    assert Image.open(io.BytesIO(body)).convert("RGB").getpixel(FLAP) == GREY

@@ -188,15 +188,15 @@ def compose(package_bytes: bytes, status: dict) -> tuple[bytes, str]:
         return pkg.compose(st), "image/png"
 
     order = _order(package_bytes)
-    layers = _build_layer_list(st)
-    # Everything except the animated frame itself; `carpic_charge_open.png` is the open flap and
-    # stays put, so it belongs to the base.
     base = pkg._composite_layers(
-        [n for n in layers if not n.startswith("carpic_charge") or n == "carpic_charge_open.png"])
+        [n for n in _build_layer_list(st) if not n.startswith("carpic_charge")])
+    # The open flap with the charging gun, in the packages that ship it (not the B10's), goes over the cable.
+    flap = pkg._images.get("carpic_charge_open.png")
     frames = []
     for n in order:
         layer = pkg._images.get(f"carpic_charge{n}.png")
-        frames.append(Image.alpha_composite(base, layer) if layer else base.copy())
+        frame = Image.alpha_composite(base, layer) if layer else base.copy()
+        frames.append(Image.alpha_composite(frame, flap) if flap else frame)
     if not frames:
         return pkg.compose(st), "image/png"
 

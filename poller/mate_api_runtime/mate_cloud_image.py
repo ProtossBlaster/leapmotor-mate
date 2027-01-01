@@ -25,7 +25,8 @@ def build_layer_list(status):
     if not front_left_open:
         layers.append('carpic_leftfront_close')
     layers.append('carpic_leftbehind' + ('_open' if getattr(doors, 'lbcm_left_rear_door_status', 0) == 1 else '_close'))
-    layers.append('carpic_charge_open' if status.is_plugged else 'carpic_charge_close')
+    if not status.is_plugged:
+        layers.append('carpic_charge_close')
     layers.append('carpic_hood_close')
     for name, field in (('leftfront', 'left_front_window_percent'),
                         ('leftbehind', 'left_rear_window_percent')):
@@ -34,8 +35,10 @@ def build_layer_list(status):
     # An open front left door swings out in front of the rear one, so it covers that door and its glass.
     if front_left_open:
         layers.append('carpic_leftfront_open')
+    # Last, as in the examined app: the open flap carries the charging gun, so it goes over the cable's end, and
+    # the bonnet never covers it (#564).
     if status.is_plugged:
-        layers.append('carpic_charge1')
+        layers += ['carpic_charge1', 'carpic_charge_open']
     return layers
 
 
