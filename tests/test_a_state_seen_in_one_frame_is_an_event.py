@@ -91,10 +91,21 @@ def test_every_kind_of_the_table_is_detected(tmp_path):
               "door_rear_left": {"1279": 1}, "door_rear_right": {"1280": 1}, "trunk": {"1281": 1},
               "window_fl": {"1693": 2}, "window_fr": {"1694": 2}, "window_rl": {"1695": 2}, "window_rr": {"1696": 2},
               "tyre_fl": {"2641": 1}, "tyre_fr": {"2648": 1}, "tyre_rl": {"2655": 1}, "tyre_rr": {"2662": 1},
-              "cable": {"1149": 1}, "v2l": {"47": 2}, "climate": {"1938": 1}, "defrost": {"1945": 2},
+              "cable": {"1149": 1}, "v2l": {"47": 2}, "battery_heat": {"1186": 4}, "climate": {"1938": 1}, "defrost": {"1945": 2},
               "rapid_heat": {"2681": 2}, "rapid_cool": {"2669": 2}, "ready": {"1258": 1}}
     for kind, sig in opened.items():
         car.frame(**sig)
         car.frame()
         car.derive()
         assert [(k, s) for k, s, _ in car.events()][-2:] == [(kind, 1), (kind, 0)], kind
+
+
+def test_only_the_request_to_heat_is_battery_heating(tmp_path):
+    """The battery asks for other things on the same signal: a 1, seen after fast charging, is not heating."""
+    car = Car(tmp_path)
+    _settle(car)
+    car.frame(**{"1186": 1})
+    on = car.frame(**{"1186": 4})
+    off = car.frame(**{"1186": 1})
+    car.derive()
+    assert car.events() == [("battery_heat", 1, on["recorded_at"]), ("battery_heat", 0, off["recorded_at"])]

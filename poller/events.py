@@ -53,6 +53,10 @@ def _v2l(r):
     return None if r["ac_port_mode"] is None else int(r["ac_port_mode"] == 2)
 
 
+def _battery_heat(r):
+    return None if r["thermal_request"] is None else int(r["thermal_request"] == 4)
+
+
 def _tyre_warning(column):
     """The car's own pressure warning for one wheel, on at 1, as the Vehicle page reads it."""
     return lambda r: None if r[column] is None else int(r[column] == 1)
@@ -84,6 +88,7 @@ RULES = {
     "tyre_rr": _tyre_warning("tire_rr_alarm"),
     "cable": _cable,
     "v2l": _v2l,
+    "battery_heat": _battery_heat,
     "climate": _climate,
     "defrost": _flag("climate_defrost"),
     "rapid_heat": _flag("climate_heating"),
@@ -103,7 +108,7 @@ _COLUMNS = ("id, recorded_at, frame_ts, latitude, longitude, soc, odometer_km, i
             "door_passenger_open, door_rear_left_open, door_rear_right_open, trunk_open, "
             "window_fl_open, window_fr_open, window_rl_open, window_rr_open, plug_connected, ac_port_mode, "
             "climate_on, climate_defrost, climate_heating, climate_cooling, ready, sunshade_pct, "
-            "tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm")
+            "tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm, thermal_request")
 
 
 def load_state(conn, vehicle_id: int) -> dict:

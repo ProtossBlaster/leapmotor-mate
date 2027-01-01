@@ -10,7 +10,7 @@ import events as E
 import pytest
 from events_fixture import Car, signal
 
-_SAID_NOTHING = ("is_locked", "door_driver_open", "trunk_open", "window_fl_open", "window_fr_open")
+_SAID_NOTHING = ("is_locked", "door_driver_open", "trunk_open", "window_fl_open", "window_fr_open", "thermal_request")
 
 
 def test_a_null_ready_is_skipped_and_the_first_reading_is_the_baseline(tmp_path):
@@ -43,8 +43,8 @@ def test_a_frame_without_the_lock_or_a_door_changes_neither(tmp_path, nothing):
     opened = car.frame(**{"1277": 1})
     car.frame(**{"1277": 1})
     for _ in range(2):
-        row = car.frame(**{"1298": nothing, "1277": nothing, "1281": nothing, "1693": nothing, "1694": nothing})
-        assert [row[c] for c in _SAID_NOTHING] == [None] * 5
+        row = car.frame(**{"1298": nothing, "1277": nothing, "1281": nothing, "1693": nothing, "1694": nothing, "1186": nothing})
+        assert [row[c] for c in _SAID_NOTHING] == [None] * 6
     car.derive()
     assert car.events() == [("door_driver", 1, opened["recorded_at"])], "still locked, the door still open"
 
@@ -54,18 +54,18 @@ def test_the_webs_row_of_such_a_frame_says_nothing_either(tmp_path, monkeypatch,
     car = Car(tmp_path)
     car.frame()
     monkeypatch.setattr(db_reader, "DB_PATH", car.path)
-    db_reader.save_fresh_signals(signal(car.t, **{"1298": nothing, "1277": nothing, "1281": nothing, "1693": nothing, "1694": nothing}))
+    db_reader.save_fresh_signals(signal(car.t, **{"1298": nothing, "1277": nothing, "1281": nothing, "1693": nothing, "1694": nothing, "1186": nothing}))
     row = car.db._conn.execute("SELECT * FROM positions ORDER BY id DESC LIMIT 1").fetchone()
-    assert [row[c] for c in _SAID_NOTHING] == [None] * 5
+    assert [row[c] for c in _SAID_NOTHING] == [None] * 6
     assert (row["door_passenger_open"], row["window_rl_open"], row["window_rr_open"]) == (0, 0, 0), "what it did say is stored"
 
 
 def test_a_zero_is_a_reading_for_both_writers(tmp_path, monkeypatch):
     car = Car(tmp_path)
-    zeros = {"1298": 0, "1277": 0, "1281": 0, "1693": 0, "1694": 0}
+    zeros = {"1298": 0, "1277": 0, "1281": 0, "1693": 0, "1694": 0, "1186": 0}
     row = car.frame(**zeros)
-    assert [row[c] for c in _SAID_NOTHING] == [0] * 5
+    assert [row[c] for c in _SAID_NOTHING] == [0] * 6
     monkeypatch.setattr(db_reader, "DB_PATH", car.path)
     db_reader.save_fresh_signals(signal(car.t, **zeros))
     row = car.db._conn.execute("SELECT * FROM positions ORDER BY id DESC LIMIT 1").fetchone()
-    assert [row[c] for c in _SAID_NOTHING] == [0] * 5
+    assert [row[c] for c in _SAID_NOTHING] == [0] * 6

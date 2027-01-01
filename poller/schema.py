@@ -508,6 +508,10 @@ def ensure_schema(conn) -> None:
     for _c in ("tire_fl_alarm", "tire_fr_alarm", "tire_rl_alarm", "tire_rr_alarm"):
         if _c not in cols:
             _add_column(conn, f"ALTER TABLE positions ADD COLUMN {_c} INTEGER DEFAULT NULL")
+    # migration: what the battery asks of its heating and cooling (signal 1186), the car's own code:
+    # 4 = heat, 0 = nothing, NULL where the car did not send it.
+    if "thermal_request" not in cols:
+        _add_column(conn, "ALTER TABLE positions ADD COLUMN thermal_request INTEGER DEFAULT NULL")
     # migration: the car's DECLARED ability codes (VehicleAbility ints, stored as a JSON list) —
     # lets the diagnostic + future capability-gating show ONLY what a model actually supports,
     # instead of assuming every car has the same commands (#67; also covers models we don't own

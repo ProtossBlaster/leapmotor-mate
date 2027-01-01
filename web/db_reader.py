@@ -4407,8 +4407,8 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             fuel_level_pct, fuel_range_km, combined_range_km, fuel_liters, frame_ts,
             tire_fl_bar, tire_fr_bar, tire_rl_bar, tire_rr_bar,
             tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm,
-            window_fr_open, window_rr_open
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            window_fr_open, window_rr_open, thermal_request
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             vehicle_id,
             datetime.now(timezone.utc).isoformat(),
@@ -4458,6 +4458,7 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             # …and the car's own pressure alarm per wheel, as the poller reads it (absent → NULL).
             *(_si(signals, k) for k in ("2641", "2648", "2655", "2662")),
             *(None if state is None else int(state) for state in (_wstates[1], _wstates[3])),   # the right windows
+            _si(signals, "1186"),            # thermal_request
         ),
     )
     db.commit()
@@ -13111,7 +13112,7 @@ EVENT_GROUPS = {
     "doors": ("door_driver", "door_passenger", "door_rear_left", "door_rear_right", "trunk"),
     "windows": ("window_fl", "window_fr", "window_rl", "window_rr", "sunshade_level"),
     "tyres": ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr"),
-    "charging": ("cable", "v2l", "charge"),
+    "charging": ("cable", "v2l", "battery_heat", "charge"),
     "climate": ("climate", "defrost", "rapid_heat", "rapid_cool"),
     "driving": ("ready", "trip"),
     "commands": ("command",),
@@ -13129,7 +13130,8 @@ EVENT_ICONS = {
     "unlocked": "🔓", "door_driver": "🚪", "door_passenger": "🚪", "door_rear_left": "🚪",
     "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_fr": "🪟", "window_rl": "🪟", "window_rr": "🪟",
     "tyre_fl": "🛞", "tyre_fr": "🛞", "tyre_rl": "🛞", "tyre_rr": "🛞",
-    "sunshade_level": "☀️", "cable": "🔌", "v2l": "💡", "charge": "⚡", "climate": "🌡️", "defrost": "🧊", "rapid_heat": "🔥",
+    "sunshade_level": "☀️", "cable": "🔌", "v2l": "💡", "battery_heat": "♨️", "charge": "⚡",
+    "climate": "🌡️", "defrost": "🧊", "rapid_heat": "🔥",
     "rapid_cool": "❄️", "ready": "🟢", "trip": "🗺", "command": "📲",
 }
 # How far back the Events list reaches, counted back from today: days as days, months to the same

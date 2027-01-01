@@ -83,6 +83,7 @@ STRIPS = (
     Strip("rapid_heat", ("rapid_heat",), "events_kind_rapid_heat", "#ef4444"),
     Strip("rapid_cool", ("rapid_cool",), "events_kind_rapid_cool", "#38bdf8"),
     Strip("v2l", ("v2l",), "events_kind_v2l", "#eab308"),
+    Strip("battery_heat", ("battery_heat",), "events_kind_battery_heat", "#fb923c"),
     Strip("unlocked", ("unlocked",), "events_kind_unlocked", "#e879f9"),
     Strip("doors", ("door_driver", "door_passenger", "door_rear_left", "door_rear_right"), "events_group_doors",
           "#60a5fa"),
@@ -126,7 +127,7 @@ def range_of(seconds) -> str:
 DEFAULT_RANGE = "7d"
 PRESETS = (
     ("charts_view_parked_drain", ("soc", "range", "battery_temp"), ("ready", "climate", "unlocked")),
-    ("events_group_charging", ("power", "wallbox", "soc", "battery_temp", "outside_temp"), ("cable",)),
+    ("events_group_charging", ("power", "wallbox", "soc", "battery_temp", "outside_temp"), ("cable", "battery_heat")),
     ("tyre_pressure", ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr", "outside_temp"), ("tyres",)),
     ("temp_cabin", ("cabin_temp", "climate_target", "outside_temp", "power"), ("climate",)),
     ("events_group_driving", ("speed", "power", "soc"), ()),

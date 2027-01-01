@@ -1711,8 +1711,8 @@ class Database:
                 frame_ts, fuel_liters,
                 tire_fl_bar, tire_fr_bar, tire_rl_bar, tire_rr_bar,
                 tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm,
-                window_fr_open, window_rr_open)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                window_fr_open, window_rr_open, thermal_request)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 vehicle_id, _now_iso(),
                 data.latitude, data.longitude,
@@ -1758,6 +1758,7 @@ class Database:
                 getattr(data, "tire_fl_alarm", None), getattr(data, "tire_fr_alarm", None),
                 getattr(data, "tire_rl_alarm", None), getattr(data, "tire_rr_alarm", None),
                 flag("window_fr_open"), flag("window_rr_open"),
+                getattr(data, "thermal_request", None),
             ),
         )
         self._conn.commit()
