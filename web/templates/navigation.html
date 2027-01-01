@@ -187,7 +187,7 @@
     div.appendChild(title);
     const meta = document.createElement('div');
     meta.style.cssText = 'font-size:12px;margin:3px 0 7px;color:var(--faint)';
-    meta.textContent = (c.dist_m >= 1000 ? (c.dist_m / 1000).toFixed(1) + ' km' : c.dist_m + ' m')
+    meta.textContent = (c.dist_m >= 1000 ? mateNumber((c.dist_m / 1000).toFixed(1)) + ' km' : c.dist_m + ' m')
                      + (c.info ? ' · ' + c.info : '');
     div.appendChild(meta);
     if (c.address) {
@@ -278,7 +278,7 @@
       nm.textContent = '⚡ ' + (c.name || {{ t("nav_charger_generic")|tojson }});
       const sub = document.createElement('div');
       sub.className = 'text-xs text-slate-400';
-      sub.textContent = (c.dist_m >= 1000 ? (c.dist_m / 1000).toFixed(1) + ' km' : c.dist_m + ' m')
+      sub.textContent = (c.dist_m >= 1000 ? mateNumber((c.dist_m / 1000).toFixed(1)) + ' km' : c.dist_m + ' m')
                       + (c.info ? ' · ' + c.info : '');
       left.append(nm, sub);
       const right = document.createElement('div');

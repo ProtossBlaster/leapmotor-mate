@@ -87,7 +87,7 @@ STRIPS = (
     Strip("doors", ("door_driver", "door_passenger", "door_rear_left", "door_rear_right"), "events_group_doors",
           "#60a5fa"),
     Strip("trunk", ("trunk",), "events_kind_trunk", "#fbbf24"),
-    Strip("windows", ("window_fl", "window_rl"), "events_group_windows", "#84cc16"),
+    Strip("windows", ("window_fl", "window_fr", "window_rl", "window_rr"), "events_group_windows", "#84cc16"),
 )
 STRIP_BY_KEY = {s.key: s for s in STRIPS}
 

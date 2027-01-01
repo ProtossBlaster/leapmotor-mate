@@ -6339,7 +6339,7 @@ async def charge_detect_settings(request: Request):
     except (ValueError, TypeError):
         return HTMLResponse('<span style="color:var(--red)">Invalid value</span>', status_code=400)
     db_reader.set_setting("charge_detect_min_a", str(amps))
-    return HTMLResponse(f'<span style="color:var(--green)">✓ {amps:g} A</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">✓ {_nice(amps)} A</span>')
 
 
 # Defaults + safe ranges for the Advanced tunables. The reconstruction floor is
@@ -6411,7 +6411,7 @@ async def capacity_settings(request: Request):
     # Before v3.14.1 only the wizard could answer it, so a car corrected properly from here went on
     # being accused — @cookingeek, on the first install with two real cars.
     db_reader.mark_vehicle_configured()
-    return HTMLResponse(f'<span style="color:var(--green)">✓ {kwh:g} kWh</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">✓ {_nice(kwh)} kWh</span>')
 
 
 _BOOST_DEFAULT_S = 300   # 5 min — covers the "got in the car → started driving" window
@@ -7308,7 +7308,7 @@ def _cmd_error_html(msg: str) -> str:
     """HTML for a FAILED command. A 'timeout_car' (cloud accepted the command but the car
     didn't confirm in time = weak coverage / standby) and a cloud-unreachable error are shown
     as AMBER notices — it's the car or the network, not a Mate bug — while genuine errors stay
-    red. data-warn keeps the message visible (no grid refetch)."""
+    red. data-warn on each tells the page that nothing is in progress and keeps the message up to be read."""
     t = i18n.get_t(db_reader.get_language())
     outcome = command_client._classify_outcome(False, msg)
     if outcome == "timeout_car":
@@ -7318,7 +7318,7 @@ def _cmd_error_html(msg: str) -> str:
     # The message is the cloud's answer or an exception's text, and htmx puts this into the page:
     # escaped, it is shown as written and never run.
     from html import escape as _esc
-    return f'<span style="color:var(--red)">✗ {_esc(str(msg))}</span>'
+    return f'<span data-warn="1" style="color:var(--red)">✗ {_esc(str(msg))}</span>'
 
 
 def _command_confirmed(expected: dict, signals: dict) -> bool:

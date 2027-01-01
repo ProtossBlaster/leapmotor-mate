@@ -107,7 +107,7 @@ def test_a_car_out_of_touch_shows_the_age_of_its_frame_instead_of_live(car):
     polled = TestClient(main.app).get("/api/charging-chart").text
     assert 'id="pc-9"' in polled, "the chart remains: the last available reading reported charging"
     card = polled.split("<script>")[0]
-    assert "LIVE" not in card and "isn’t reaching the cloud" in card
+    assert "LIVE" not in card and re.search(r'tabindex="0" data-tip="[^"]*isn’t reaching the cloud', card)
     assert re.search(r"\d+[mhd] ago</span>", card), "the frame's age, in the reader's words, where LIVE was"
 
 
