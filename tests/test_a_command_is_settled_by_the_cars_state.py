@@ -134,7 +134,8 @@ def web(tmp_path, monkeypatch):
 
 def test_the_route_hands_an_accepted_climate_command_to_the_reading(web, monkeypatch):
     client, calls = web
-    monkeypatch.setitem(main._COMMANDS, "ac_on", lambda: (True, "cloud accepted"))
+    monkeypatch.setitem(main._COMMANDS, "ac_on",
+                        lambda: (True, main.command_client.Answer("Cloud accepted", "accepted_unconfirmed")))
     assert client.post("/api/command/ac_on").status_code == 200
     [k] = calls
     assert (k["log_id"], k["deadline_s"]) == (77, 60)

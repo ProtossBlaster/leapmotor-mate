@@ -34,6 +34,20 @@ def _classify_outcome(ok: bool, msg: str) -> str:
         return "cloud_unreachable"
     return "rejected"
 
+
+class Answer(str):
+    """What came of a command, in words, with the `outcome` it is logged under."""
+
+    def __new__(cls, text: str, outcome: str):
+        answer = super().__new__(cls, text)
+        answer.outcome = outcome
+        return answer
+
+
+def outcome_of(ok: bool, msg: str) -> str:
+    """The outcome of a command's (ok, msg); a check of Mate's own answers in plain words and sends nothing."""
+    return getattr(msg, "outcome", None) or ("confirmed" if ok else "rejected")
+
 # App certificate location. The wizard writes the user-provided cert to /data/certs
 # (persistent); fall back to the image-bundled CERT_DIR for local dev. Resolved at call
 # time so certs uploaded mid-setup are picked up without a restart.
@@ -380,7 +394,7 @@ class LeapmotorSession:
         self._vehicle = None
         log.info("Session reset — will re-login on next call")
 
-    def execute(self, action_fn) -> tuple[bool, str]:
+    def execute(self, action_fn) -> tuple[bool, Answer]:
         """Run a command, then log its outcome + round-trip latency — the car-responsiveness
         signal. A command is the only time Mate reaches the car in real time (polls read the
         cloud cache), so this is our one window into how well the car answers."""
@@ -391,10 +405,11 @@ class LeapmotorSession:
         except Exception:
             action = "command"
         ok, msg = self._execute_inner(action_fn)
+        msg = Answer(msg, _classify_outcome(ok, msg))
         self.last_log_id = None
         try:
             import db_reader as _dr
-            self.last_log_id = _dr.log_command(action, _classify_outcome(ok, msg),
+            self.last_log_id = _dr.log_command(action, msg.outcome,
                                                int((time.monotonic() - t0) * 1000),
                                                vin=getattr(self._target(), "vin", "") or "")
         except Exception:
@@ -1281,8 +1296,10 @@ def prepare_car_off() -> tuple:
                 failed.append(f"{name}: {msg}")
         except Exception as e:
             failed.append(f"{name}: {e}")
-    return (False, "; ".join(failed)) if failed else (True,
-        "Cloud accepted; physical execution not confirmed")
+    if failed:
+        said = "; ".join(failed)
+        return False, Answer(said, _classify_outcome(False, said))
+    return True, "Cloud accepted; physical execution not confirmed"
 
 
 # `cycles` is the charge schedule's per-weekday mask: a 7-field comma string where field i is

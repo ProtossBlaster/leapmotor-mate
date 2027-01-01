@@ -7,6 +7,7 @@ import pytest
 pytest.importorskip("fastapi", reason="web/main.py needs fastapi (absent in the minimal CI env)")
 pytest.importorskip("httpx", reason="Starlette TestClient needs httpx")
 
+import command_client
 import db as D
 import db_reader
 import main
@@ -40,7 +41,8 @@ def test_the_page_can_tell_a_command_the_cloud_took(web, monkeypatch, outcome, t
 
 
 def test_cloud_acceptance_is_distinct_from_vehicle_confirmation(web, monkeypatch):
-    monkeypatch.setitem(main._COMMANDS, "mirror_heat_on", lambda: (True, "cloud accepted"))
+    monkeypatch.setitem(main._COMMANDS, "mirror_heat_on",
+                        lambda: (True, command_client.Answer("Cloud accepted", "accepted_unconfirmed")))
     r = web.post("/api/command/mirror_heat_on")
     assert r.status_code == 200
     assert 'data-accepted="1"' in r.text

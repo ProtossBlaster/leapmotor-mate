@@ -7310,7 +7310,7 @@ def _cmd_error_html(msg: str) -> str:
     as AMBER notices — it's the car or the network, not a Mate bug — while genuine errors stay
     red. data-warn on each tells the page that nothing is in progress and keeps the message up to be read."""
     t = i18n.get_t(db_reader.get_language())
-    outcome = command_client._classify_outcome(False, msg)
+    outcome = command_client.outcome_of(False, msg)
     if outcome == "timeout_car":
         return f'<span data-warn="1" style="color:var(--amber)">⏱️ {t("cmd_timeout_car")}</span>'
     if outcome == "cloud_unreachable":
@@ -7543,7 +7543,7 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
         refresh_delay = 2
         # A command the cloud only accepted is settled by the car's state: its row and a minute's
         # wait, as the climate state of a T03 came back 6–25 s after the command (D#511).
-        accepted_only = "cloud accepted" in msg.lower()
+        accepted_only = command_client.outcome_of(ok, msg) == "accepted_unconfirmed"
         background_tasks.add_task(_post_command_refresh, expected, epoch, refresh_delay,
                                   vin=(_veh or {}).get("vin"),
                                   **({"log_id": command_client.last_command_log_id(), "deadline_s": 60}
