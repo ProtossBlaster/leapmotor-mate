@@ -86,13 +86,13 @@
 
       let popup = '<div style="min-width:180px">'
                 + '<b>' + (s.name ? s.name.replace(/</g, '&lt;') : '{{ t('map_unnamed_station') }}') + '</b><br>'
-                + '{{ t('map_station_sessions') }}: <b>' + s.sessions + '</b> · ' + s.kwh + ' kWh'
+                + '{{ t('map_station_sessions') }}: <b>' + s.sessions + '</b> · ' + mateNumber(s.kwh) + ' kWh'
                 + (s.cost_fmt != null ? ' · ' + s.cost_fmt : '') + '<hr style="margin:6px 0;border-color:var(--line)">'
                 + '<div style="max-height:150px;overflow-y:auto">';
       s.recent.forEach(function (c) {
         popup += '<div style="margin-bottom:3px"><a href="charges?highlight=' + c.id
               + '" style="color:var(--blue);text-decoration:none">' + (c.started_at || '').replace('T', ' ').slice(0, 16)
-              + '</a> — ' + c.kwh + ' kWh' + (c.cost_fmt != null ? ' · ' + c.cost_fmt : '') + '</div>';
+              + '</a> — ' + mateNumber(c.kwh) + ' kWh' + (c.cost_fmt != null ? ' · ' + c.cost_fmt : '') + '</div>';
       });
       popup += '</div>';
       if (s.sessions > s.recent.length) {

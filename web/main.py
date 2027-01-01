@@ -6339,7 +6339,7 @@ async def charge_detect_settings(request: Request):
     except (ValueError, TypeError):
         return HTMLResponse('<span style="color:var(--red)">Invalid value</span>', status_code=400)
     db_reader.set_setting("charge_detect_min_a", str(amps))
-    return HTMLResponse(f'<span style="color:var(--green)">✓ {amps:g} A</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">✓ {_nice(amps)} A</span>')
 
 
 # Defaults + safe ranges for the Advanced tunables. The reconstruction floor is
@@ -6411,7 +6411,7 @@ async def capacity_settings(request: Request):
     # Before v3.14.1 only the wizard could answer it, so a car corrected properly from here went on
     # being accused — @cookingeek, on the first install with two real cars.
     db_reader.mark_vehicle_configured()
-    return HTMLResponse(f'<span style="color:var(--green)">✓ {kwh:g} kWh</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">✓ {_nice(kwh)} kWh</span>')
 
 
 _BOOST_DEFAULT_S = 300   # 5 min — covers the "got in the car → started driving" window

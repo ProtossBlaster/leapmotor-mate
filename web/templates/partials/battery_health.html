@@ -123,10 +123,10 @@
                     : { format: 'dd MMM yyyy' },
                  y: { formatter: function (v, o) {
                    var d = curData[o.dataPointIndex] || {};
-                   var s = v + ' kWh  ·  ' + (d.soh != null ? d.soh + '% SoH' : '') +
-                           '  ·  +' + d.delta + '% → ' + (d.end != null ? d.end + '%' : '') +
-                           ' / ' + d.energy + ' kWh (' + d.type + ')';
-                   if (d.temp != null) s += '  ·  ' + d.temp + '°C';
+                   var s = mateNumber(v) + ' kWh  ·  ' + (d.soh != null ? mateNumber(d.soh) + '% SoH' : '') +
+                           '  ·  +' + mateNumber(d.delta) + '% → ' + (d.end != null ? mateNumber(d.end) + '%' : '') +
+                           ' / ' + mateNumber(d.energy) + ' kWh (' + d.type + ')';
+                   if (d.temp != null) s += '  ·  ' + mateNumber(d.temp) + '°C';
                    if (d.excl_reason === 'cold') s += '  ·  {{ t('battery_cold_excluded') }}';
                    else if (d.excl_reason === 'active_use') s += '  ·  {{ t('battery_active_use_excluded') }}';
                    else if (d.excl_reason === 'soc_jump') s += '  ·  {{ t('battery_soc_jump_excluded') }}';

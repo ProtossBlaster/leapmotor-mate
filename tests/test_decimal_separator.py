@@ -119,3 +119,20 @@ def test_no_number_filter_ever_lands_inside_a_script_block():
             for m in re.finditer(r"\|\s*(nice|eff|dist|speed|temp|pressure|elev)\b", txt[a:b]):
                 bad.append(f"{p.name}:{txt[:a + m.start()].count(chr(10)) + 1}")
     assert not bad, "a display filter reached JavaScript:\n" + "\n".join(bad)
+
+
+def test_a_trips_own_figures_and_what_a_save_confirms_follow_the_language(tmp_path, monkeypatch):
+    import sqlite3
+    import whole_app
+    path = whole_app.demo(tmp_path)
+    con = sqlite3.connect(path)
+    trip = con.execute("SELECT MAX(id) FROM trips WHERE ended_at IS NOT NULL").fetchone()[0]
+    con.execute("UPDATE trips SET ec_kwh = 4.37, ec_stable = 1, start_soc = 82.9, end_soc = 78.4 WHERE id = ?", (trip,))
+    con.commit()
+    con.close()
+    client = whole_app.web(path, monkeypatch, lang="pl", is_reev="0")
+    page = client.get(f"/trips/{trip}").text
+    assert "4,37 <span" in page
+    assert "Start — 82,9% SOC" in page and "End — 78,4% SOC" in page, "the flags on the map"
+    assert "✓ 3,5 A" in client.post("/api/settings/charge-detect", data={"charge_detect_min_a": "3.5"}).text
+    assert "✓ 57,6 kWh" in client.post("/api/settings/capacity", data={"battery_capacity_kwh": "57.6"}).text

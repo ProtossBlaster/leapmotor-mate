@@ -108,7 +108,7 @@
       series: [{ name: unitStr(), data: cur.map(val) }],
       xaxis: { categories: cur.map(lbl) },
       yaxis: { title: { text: unitStr(), style: { color: mateColor('faint') } },
-               labels: { style: { colors: mateColor('muted') }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } } }
+               labels: { style: { colors: mateColor('muted') }, formatter: mateNumber } }
     }, false, false);
   }
 
@@ -126,13 +126,13 @@
     dataLabels: { enabled: false },
     xaxis: { type: 'category', categories: [], labels: { style: { colors: mateColor('muted') } },
              axisBorder: { color: mateColor('line') }, axisTicks: { color: mateColor('line') } },
-    yaxis: { labels: { style: { colors: mateColor('muted') }, formatter: function (v) { return v != null ? +v.toFixed(2) : v; } },
+    yaxis: { labels: { style: { colors: mateColor('muted') }, formatter: mateNumber },
              title: { text: '%/' + DAY, style: { color: mateColor('faint') } } },
     grid: { borderColor: mateChartGrid },
     tooltip: { theme: document.documentElement.dataset.theme,
                y: { formatter: function (v, o) {
                  var d = cur[o.dataPointIndex]; if (!d) return v;
-                 var s = v + ' ' + unitStr() + '  ·  −' + d.drop_pct + '% / ' + d.hours + ' h  ·  ' + d.soc_start + '→' + d.soc_end + '%';
+                 var s = mateNumber(v) + ' ' + unitStr() + '  ·  −' + mateNumber(d.drop_pct) + '% / ' + mateNumber(d.hours) + ' h  ·  ' + mateNumber(d.soc_start) + '→' + mateNumber(d.soc_end) + '%';
                  if (d.n && d.n > 1) s += '  ·  ' + d.n + '×';
                  if (d.active_use) s += '  ·  {{ t('battery_vampire_active_use') }}';
                  else if (d.ongoing) s += '  ·  {{ t('battery_vampire_ongoing') }}';

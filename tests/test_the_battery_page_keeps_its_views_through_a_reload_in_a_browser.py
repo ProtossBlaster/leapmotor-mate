@@ -6,6 +6,7 @@ On the demo database, which has both charges to estimate the capacity from and p
 """
 import itertools
 import os
+import re
 import subprocess
 import sys
 
@@ -84,3 +85,18 @@ def test_the_capacity_scale_counts_in_equal_steps(browser, mate):
     page = _open(browser, f"{mate}/battery")
     labels = page.eval_on_selector_all("#soh-chart .apexcharts-yaxis-label tspan", "ts => ts.map(t => Number(t.textContent))")
     assert len(labels) >= 3 and len({a - b for a, b in itertools.pairwise(labels)}) == 1, labels
+
+
+def test_both_charts_write_their_numbers_as_the_page_does(browser, mate):
+    """The scale of the drain and the tip over a point of each, in a language with a decimal comma."""
+    page = _open(browser, f"{mate}/battery")
+    numbers = """() => { const of = id => document.getElementById(id), drain = of('vampire-chart')._c, soh = of('soh-chart')._c;
+        const tip = c => c.opts.tooltip.y.formatter(1.5, {dataPointIndex: 0}), y = drain.opts.yaxis[0] || drain.opts.yaxis;
+        return [y.labels.formatter(1.5), tip(drain), tip(soh)]; }"""
+    assert page.evaluate(numbers)[0] == "1.5"
+    page.request.post(f"{mate}/api/settings/language", form={"language": "pl"})
+    page.reload()
+    _drawn(page)
+    scale, drain, capacity = page.evaluate(numbers)
+    assert scale == "1,5" and drain.startswith("1,5 %") and capacity.startswith("1,5 kWh"), (scale, drain, capacity)
+    assert not re.search(r"\d\.\d", drain + capacity), (drain, capacity)
