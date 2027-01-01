@@ -223,7 +223,7 @@
          lands there. Printing the age twice under one label would be two correct numbers saying
          the same thing, which reads as a defect even when both are right. -->
     <span class="{{ 'text-amber-400' if status.data_age else 'text-white' }} font-medium whitespace-nowrap"
-          {% if status.data_age %}title="{{ t('data_age_hint') }}"{% endif %}>
+          {% if status.data_age %}tabindex="0" data-tip="{{ t('data_age_hint') }}"{% endif %}>
       {{ ago(status.data_age_s if status.data_age_s is not none else status.last_seen_s) }}
     </span>
   </div>
