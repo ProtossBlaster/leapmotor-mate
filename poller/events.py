@@ -4,8 +4,9 @@ Every poll stores one row of flags (lock, doors, cable, climate, READY…); this
 the order they were written and keeps one `events` row per change, at the first frame that shows
 it: a door is open for less time than two polls are apart, so a state seen in one frame is a state
 the car was in. A repeated frame — the same `frame_ts` served again while the car sleeps — says
-nothing new. Only a level (the sunshade) waits for a second frame, which tells where it stopped
-from what it moved past.
+nothing new; it only starts a kind that has no state yet, as an update adding one finds the car
+asleep, and what it reports on waking is then a change. Only a level (the sunshade) waits for a
+second frame, which tells where it stopped from what it moved past.
 
 The reading position and the per-kind state live in one `settings` row per car, written in the same
 transaction as the events it produced, so a restart at any point neither repeats nor loses a change.
@@ -132,11 +133,12 @@ def consume(conn, vehicle_id: int, max_rows=5000, on_live=None) -> int:
     events = []
     for r in rows:
         state["cursor_id"] = r["id"]
+        repeated = r["frame_ts"] is not None and r["frame_ts"] == state["last_frame_ts"]
         if r["frame_ts"] is not None:
-            if r["frame_ts"] == state["last_frame_ts"]:
-                continue
             state["last_frame_ts"] = r["frame_ts"]
         for kind, rule in _DETECTED.items():
+            if repeated and kind in kinds:
+                continue
             value = rule(r)
             if value is None:
                 continue

@@ -5,6 +5,9 @@ showing it closed again, is somebody getting in, and makes both events. The even
 frame's, and so are the position, charge level, odometer and temperatures stored with it. Both ends
 are stored, state 1 when the state begins and 0 when it ends.
 """
+import json
+
+import events as E
 from events_fixture import Car
 
 
@@ -60,6 +63,24 @@ def test_the_first_frame_of_a_kind_is_its_baseline_not_an_event(tmp_path):
     car.frame(**{"1277": 1})
     car.derive()
     assert car.events() == []
+
+
+def test_a_kind_an_update_adds_starts_from_the_frame_a_sleeping_car_repeats(tmp_path):
+    """The update finds the car asleep and the cloud serving the frame read before it. That frame is
+    where the new kind starts, so the first thing the car reports on waking is listed."""
+    car = Car(tmp_path)
+    _settle(car)
+    key = E.STATE_KEY.format(vehicle_id=car.vid)
+    state = json.loads(car.db.get_setting(key))
+    del state["kinds"]["trunk"]                      # as the version before the kind left it
+    car.db.set_setting(key, json.dumps(state))
+    car.repeat()
+    car.derive()
+    assert car.events() == []
+    opened = car.frame(**{"1281": 1})
+    closed = car.frame()
+    car.derive()
+    assert car.events() == [("trunk", 1, opened["recorded_at"]), ("trunk", 0, closed["recorded_at"])]
 
 
 def test_every_kind_of_the_table_is_detected(tmp_path):
