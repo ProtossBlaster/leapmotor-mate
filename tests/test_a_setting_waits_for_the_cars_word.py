@@ -177,9 +177,7 @@ def test_a_refused_command_logs_the_clouds_code(monkeypatch, caplog):
     def refused(origin, path, body, **kwargs):
         if path != bridge.CONTROL_PATH:
             return {'code': 0}, None                # the PIN check passes
-        error = bridge.LeapmotorApiError('New API rejected request: HTTP 200, code [40, 40]')
-        error.api_codes = (40, 40)
-        raise error
+        raise bridge._rejection(200, [40, 40])
     api._wire = refused
     with caplog.at_level(logging.INFO, logger='mate.cloud'), pytest.raises(bridge.LeapmotorApiError):
         _send_plan(api)
@@ -241,5 +239,5 @@ def test_the_save_button_says_what_the_car_said(tmp_path, monkeypatch, ok, messa
         'enabled': '1', 'start_time': '23:30', 'end_time': '08:00', 'soc_limit': '100'}).text
     assert shown in page
     if not ok:
-        assert i18n.get_t('en')('cmd_timeout_car') in page
+        assert i18n.get_t('en')('cmd_may_have_run') in page
     assert db_reader.get_charge_schedule_window()['start'] == ('23:30' if kept else '01:50')

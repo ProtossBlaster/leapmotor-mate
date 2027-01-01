@@ -10,43 +10,40 @@ import threading
 from api_backend import LeapmotorApiClient
 from api_v2_bridge import is_refused_password
 from leapmotor_cloud import mate_compat
+from leapmotor_cloud.transport import TransportError
 
 log = logging.getLogger(__name__)
 
 
-def _classify_outcome(ok: bool, msg: str) -> str:
-    """Bucket a command result for the responsiveness log:
-      confirmed         — the car acknowledged in time
-      timeout_car       — cloud accepted ('Request successful') but the car didn't confirm in the
-                          time the cloud gave it (5 s awake, 30 s asleep)
-      cloud_unreachable — couldn't even reach the Leapmotor cloud (network)
-      rejected          — auth/PIN/other refusal (not a reachability issue)
-    """
-    if ok:
-        if "cloud accepted" in (msg or "").lower():
-            return "accepted_unconfirmed"
-        return "confirmed"
-    low = (msg or "").lower()
-    if "remote control result" in low or ("timed out" in low and "remote" in low):
-        return "timeout_car"
-    if any(k in low for k in ("timed out", "connection", "max retries", "unreachable",
-                              "remotedisconnected", "broken pipe", "ssl", "temporarily")):
-        return "cloud_unreachable"
-    return "rejected"
-
-
 class Answer(str):
-    """What came of a command, in words, with the `outcome` it is logged under."""
+    """What came of a command, in words, with the `outcome` it is logged under:
+      confirmed            the car carried it out
+      accepted_unconfirmed the cloud took it, the car has not said
+      timeout_car          the cloud took it, the car did not say it in the time the cloud gave it
+      no_answer            sent, and nothing came back: it may have been carried out
+      bad_answer           sent, and what came back cannot be read as a yes or a no: it may have been too
+      rejected             refused by the cloud, with its `code`
+      session_expired      refused with the session it was sent under
+      cloud_unreachable    never left: no connection to the cloud
+      not_sent             stopped by Mate's own checks
+    """
 
-    def __new__(cls, text: str, outcome: str):
+    def __new__(cls, text: str, outcome: str, code=None):
         answer = super().__new__(cls, text)
-        answer.outcome = outcome
+        answer.outcome, answer.code = outcome, code
         return answer
 
 
 def outcome_of(ok: bool, msg: str) -> str:
     """The outcome of a command's (ok, msg); a check of Mate's own answers in plain words and sends nothing."""
-    return getattr(msg, "outcome", None) or ("confirmed" if ok else "rejected")
+    return getattr(msg, "outcome", None) or ("confirmed" if ok else "not_sent")
+
+
+def _failure(exc: Exception) -> Answer:
+    """A command that ended in an error: what the client says came of it, else it never left."""
+    outcome = getattr(exc, "outcome", None) or (
+        "cloud_unreachable" if isinstance(exc, TransportError) else "not_sent")
+    return Answer(str(exc), outcome, getattr(exc, "code", None))
 
 # App certificate location. The wizard writes the user-provided cert to /data/certs
 # (persistent); fall back to the image-bundled CERT_DIR for local dev. Resolved at call
@@ -405,18 +402,17 @@ class LeapmotorSession:
         except Exception:
             action = "command"
         ok, msg = self._execute_inner(action_fn)
-        msg = Answer(msg, _classify_outcome(ok, msg))
         self.last_log_id = None
         try:
             import db_reader as _dr
             self.last_log_id = _dr.log_command(action, msg.outcome,
                                                int((time.monotonic() - t0) * 1000),
-                                               vin=getattr(self._target(), "vin", "") or "")
+                                               vin=getattr(self._target(), "vin", "") or "", code=msg.code)
         except Exception:
             pass
         return ok, msg
 
-    def _execute_inner(self, action_fn) -> tuple[bool, str]:
+    def _execute_inner(self, action_fn) -> tuple[bool, Answer]:
         with self._lock:
             # Before any early return: the last command's refusal would be recorded against this one.
             self.last_refusal = None
@@ -424,24 +420,29 @@ class LeapmotorSession:
                 self._connect()
                 target = self._target()
                 if target is None:
-                    return False, "No vehicle selected"
+                    return False, Answer("No vehicle selected", "not_sent")
                 if not self._use_pin_of(target.vin):
-                    return False, (f"No operation PIN for {getattr(target, 'car_type', '') or 'the car'} "
-                                   f"·{target.vin[-6:]}: set it in Settings → Vehicle")
+                    return False, Answer(
+                        f"No operation PIN for {getattr(target, 'car_type', '') or 'the car'} "
+                        f"·{target.vin[-6:]}: set it in Settings → Vehicle", "not_sent")
                 self._api.last_new_command_receipt = None
-                action_fn(self._api, target.vin)
-                receipt = self._api.last_new_command_receipt
+                try:
+                    action_fn(self._api, target.vin)
+                finally:                      # a refusal leaves as an error
+                    receipt = self._api.last_new_command_receipt
+                    if getattr(receipt, "outcome", None) == "rejected":
+                        # Keep the cloud's own code: 40 (no such permission) is the cloud saying
+                        # this car has not got this command, which the caller records per VIN.
+                        self.last_refusal = (target.vin, getattr(receipt, "api_code", None))
                 if receipt is None:
-                    return False, "New API command returned no receipt; not retried"
+                    return False, Answer("New API command returned no receipt; not retried", "not_sent")
                 if receipt.outcome == "confirmed":
-                    return True, "The car carried it out"
+                    return True, Answer("The car carried it out", "confirmed")
                 if receipt.outcome in ("accepted", "accepted_untracked"):
-                    return True, "Cloud accepted; physical execution not confirmed"
-                if receipt.outcome == "rejected":
-                    # Keep the cloud's own code: 40 (no such permission) is the cloud saying
-                    # this car has not got this command, which the caller records per VIN.
-                    self.last_refusal = (target.vin, getattr(receipt, "api_code", None))
-                return False, "Remote control result " + receipt.outcome + "; not retried"
+                    return True, Answer("Cloud accepted; physical execution not confirmed", "accepted_unconfirmed")
+                outcome = {"unconfirmed": "timeout_car", "rejected": "rejected"}.get(receipt.outcome, "bad_answer")
+                return False, Answer("Remote control result " + receipt.outcome + "; not retried", outcome,
+                                     getattr(receipt, "api_code", None) if outcome == "rejected" else None)
             except Exception as exc:
                 # Do not log exception text: upstream errors may contain secrets. A refusal Mate's
                 # own contract made is its fixed wording — "Command not sent: ability_absent for
@@ -449,7 +450,7 @@ class LeapmotorSession:
                 said = str(exc)
                 reason = said if said.startswith("Command not sent: ") else type(exc).__name__
                 log.warning("API v2 command failed or was blocked (%s); no automatic retry", reason)
-                return False, said
+                return False, _failure(exc)
 
     _STATUS_PATH_FALLBACK = "c10"
 
@@ -1293,12 +1294,13 @@ def prepare_car_off() -> tuple:
         try:
             ok, msg = fn()
             if not ok:
-                failed.append(f"{name}: {msg}")
+                failed.append((name, msg))
         except Exception as e:
-            failed.append(f"{name}: {e}")
+            failed.append((name, e))
     if failed:
-        said = "; ".join(failed)
-        return False, Answer(said, _classify_outcome(False, said))
+        said = "; ".join(f"{name}: {msg}" for name, msg in failed)
+        ends = {(getattr(msg, "outcome", None), getattr(msg, "code", None)) for _, msg in failed}
+        return False, Answer(said, *ends.pop()) if len(ends) == 1 else said
     return True, "Cloud accepted; physical execution not confirmed"
 
 

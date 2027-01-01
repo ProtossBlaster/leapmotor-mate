@@ -5313,13 +5313,15 @@ def _ensure_command_log(db: sqlite3.Connection) -> None:
     db.execute(
         "CREATE TABLE IF NOT EXISTS command_log ("
         "id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, "
-        "action TEXT, outcome TEXT NOT NULL, latency_ms INTEGER, vin TEXT)")
+        "action TEXT, outcome TEXT NOT NULL, latency_ms INTEGER, vin TEXT, code TEXT)")
     # The car was never recorded at all, so with two of them one badge answered for both: the
     # timeouts of the car in the garage pulled down the score of the one parked outside, and the
     # figure stayed plausible.
     cols = {r[1] for r in db.execute("PRAGMA table_info(command_log)").fetchall()}
     if "vin" not in cols:
         db.execute("ALTER TABLE command_log ADD COLUMN vin TEXT")
+    if "code" not in cols:
+        db.execute("ALTER TABLE command_log ADD COLUMN code TEXT")
     _recover_anonymous_commands(db)
 
 
@@ -5363,9 +5365,9 @@ def _recover_anonymous_commands(db: sqlite3.Connection) -> None:
 
 
 def log_command(action: str, outcome: str, latency_ms: Optional[int] = None,
-                vin: str = "") -> Optional[int]:
-    """Record one remote-command outcome (confirmed|timeout_car|cloud_unreachable|rejected) FOR ONE
-    CAR. Best-effort: never raises into the command path. Keeps ~90 days. Returns the row's id, so
+                vin: str = "", code=None) -> Optional[int]:
+    """Record one remote-command outcome (command_client.Answer names them), with the code the cloud refused
+    it with, FOR ONE CAR. Best-effort: never raises into the command path. Keeps ~90 days. Returns the row's id, so
     a command the cloud only accepted can be settled later by the car's own state (D#511), or None.
 
     An empty vin writes an anonymous row rather than refusing: the command must never fail because
@@ -5374,9 +5376,9 @@ def log_command(action: str, outcome: str, latency_ms: Optional[int] = None,
         db = _conn_rw()
         _ensure_command_log(db)
         row = db.execute(
-            "INSERT INTO command_log (ts, action, outcome, latency_ms, vin) VALUES (?,?,?,?,?)",
+            "INSERT INTO command_log (ts, action, outcome, latency_ms, vin, code) VALUES (?,?,?,?,?,?)",
             (datetime.now(timezone.utc).isoformat(), action, outcome, latency_ms,
-             (vin or "").strip() or None)).lastrowid
+             (vin or "").strip() or None, None if code is None else str(code))).lastrowid
         db.execute("DELETE FROM command_log WHERE ts < ?",
                    ((datetime.now(timezone.utc) - timedelta(days=90)).isoformat(),))
         db.commit()
@@ -5402,9 +5404,11 @@ def settle_command(row_id: Optional[int], outcome: str, latency_ms: Optional[int
         pass
 
 
-def command_outcome_text(outcome: Optional[str], latency_ms: Optional[int], t) -> str:
-    """A command's outcome as the Events page says it; a settled row says after how many seconds the
+def command_outcome_text(outcome: Optional[str], latency_ms: Optional[int], t, code: Optional[str] = None) -> str:
+    """A command's outcome in the page's words; a settled row says after how many seconds the
     car's state showed the change. An outcome the locale does not name is shown as it is."""
+    if outcome == "rejected" and code:
+        return t("events_outcome_rejected_code").format(code=code)
     text = t(f"events_outcome_{outcome}")
     if text.startswith("events_outcome_"):
         return outcome or ""
@@ -13361,14 +13365,15 @@ def _command_moments(db, start, end) -> list[dict]:
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'command_log'").fetchone():
         return []
     since, until = _bounds(start, end)
+    cols = {c[1] for c in db.execute("PRAGMA table_info(command_log)")}
     rows = db.execute(
-        "SELECT id, ts, action, outcome, " + ("latency_ms" if any(
-            c[1] == "latency_ms" for c in db.execute("PRAGMA table_info(command_log)")) else "NULL AS latency_ms")
+        "SELECT id, ts, action, outcome, " + ", ".join(
+            c if c in cols else f"NULL AS {c}" for c in ("latency_ms", "code"))
         + " FROM command_log WHERE vin IS NOT NULL AND lower(vin) = lower(?)"
         " AND (? IS NULL OR ts >= ?) AND ts < ? ORDER BY id",
         (_selected_vin(), since, since, until)).fetchall()
     return [_event_row("command", r["id"], "command", None, _utc(r["ts"]), action=r["action"],
-                    outcome=r["outcome"], latency_ms=r["latency_ms"]) for r in rows if _utc(r["ts"])]
+                    outcome=r["outcome"], latency_ms=r["latency_ms"], code=r["code"]) for r in rows if _utc(r["ts"])]
 
 
 def _add_context(moments: list[dict], db, vehicle_id) -> None:
@@ -13496,7 +13501,7 @@ def _present_event(m: dict, zone, live: dict, t, places, lang) -> None:
         m["label"] = t(f"events_{m['source']}_{'started' if m['on'] else 'ended'}")
     else:
         m["label"] = t("events_kind_command")
-        outcome = command_outcome_text(m["outcome"], m.get("latency_ms"), t)
+        outcome = command_outcome_text(m["outcome"], m.get("latency_ms"), t, m.get("code"))
         # The logged action is the name of the function that sent it, never shown as it is.
         action = t(f"events_cmd_{EVENT_COMMAND_ALIASES.get(m['action'], m['action'])}")
         m["extra"] = outcome if action.startswith("events_cmd_") else f"{action} · {outcome}"

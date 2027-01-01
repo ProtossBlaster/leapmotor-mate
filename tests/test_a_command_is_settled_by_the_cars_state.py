@@ -107,11 +107,11 @@ def test_without_a_row_there_is_nothing_to_settle(monkeypatch):
 
 def test_the_events_page_says_what_the_car_showed(log):
     t = __import__("i18n").get_t("en")
-    assert t("events_outcome_car_state_confirmed").format(s=12) == "seen in the car's state after 12 s"
+    assert t("events_outcome_car_state_confirmed").format(s=12) == "completed, confirmed after 12 s"
     assert t("events_outcome_car_state_not_seen") == "not seen in the car's state within 60 s"
-    assert log.command_outcome_text("car_state_confirmed", 12_400, t) == "seen in the car's state after 12 s"
+    assert log.command_outcome_text("car_state_confirmed", 12_400, t) == "completed, confirmed after 12 s"
     assert log.command_outcome_text("car_state_not_seen", 61_000, t) == "not seen in the car's state within 60 s"
-    assert log.command_outcome_text("confirmed", 900, t) == "confirmed"
+    assert log.command_outcome_text("confirmed", 900, t) == "completed"
     assert log.command_outcome_text("something_new", None, t) == "something_new"
 
 

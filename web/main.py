@@ -7304,21 +7304,30 @@ _SLOW_COMMANDS = {"open_sunshade", "close_sunshade", "open_trunk", "close_trunk"
 _command_epoch = 0
 
 
+# A failed command that may have reached the car all the same: asking again would repeat it.
+_MAY_HAVE_RUN = {"timeout_car", "no_answer", "bad_answer"}
+
+
 def _cmd_error_html(msg: str) -> str:
-    """HTML for a FAILED command. A 'timeout_car' (cloud accepted the command but the car
-    didn't confirm in time = weak coverage / standby) and a cloud-unreachable error are shown
-    as AMBER notices — it's the car or the network, not a Mate bug — while genuine errors stay
-    red. data-warn on each tells the page that nothing is in progress and keeps the message up to be read."""
-    t = i18n.get_t(db_reader.get_language())
-    outcome = command_client.outcome_of(False, msg)
-    if outcome == "timeout_car":
-        return f'<span data-warn="1" style="color:var(--amber)">⏱️ {t("cmd_timeout_car")}</span>'
-    if outcome == "cloud_unreachable":
-        return f'<span data-warn="1" style="color:var(--amber)">📡 {t("cmd_cloud_unreach")}</span>'
-    # The message is the cloud's answer or an exception's text, and htmx puts this into the page:
-    # escaped, it is shown as written and never run.
+    """HTML for a FAILED command: what came of it, in the words Events uses for it. Amber when it is the
+    car or the network, red for a refusal; where the command may have gone through all the same, a second
+    line says so. data-warn on each tells the page that nothing is in progress and keeps the message up to
+    be read."""
     from html import escape as _esc
-    return f'<span data-warn="1" style="color:var(--red)">✗ {_esc(str(msg))}</span>'
+    t = i18n.get_t(db_reader.get_language())
+    outcome, code = command_client.outcome_of(False, msg), getattr(msg, "code", None)
+    if outcome in ("not_sent", "rejected") and not code:
+        # Mate's own reason, or an exception's text, and htmx puts this into the page: escaped, it is
+        # shown as written and never run.
+        return f'<span data-warn="1" style="color:var(--red)">✗ {_esc(str(msg))}</span>'
+    said = _esc(db_reader.command_outcome_text(outcome, None, t, code))
+    said = said[:1].upper() + said[1:]
+    if outcome in _MAY_HAVE_RUN:
+        return (f'<span data-warn="1" style="color:var(--amber)">⏱️ {said}'
+                f'<br><small style="color:var(--muted)">{t("cmd_may_have_run")}</small></span>')
+    if outcome == "cloud_unreachable":
+        return f'<span data-warn="1" style="color:var(--amber)">📡 {said}</span>'
+    return f'<span data-warn="1" style="color:var(--red)">✗ {said}</span>'
 
 
 def _command_confirmed(expected: dict, signals: dict) -> bool:

@@ -4,15 +4,13 @@ When the cloud accepts a command (HTTP 200) but the car doesn't acknowledge with
 cloud's poll window, the library raises "Timed out waiting for remote control result".
 That is not a connection fault: the old code matched the bare word "timed out" and so
 reset the session + RE-SENT the command (firing it at the car twice) + forced a needless
-re-login. The command path must now stop after a SINGLE send — no reset, no re-login —
-and still classify the outcome as 'timeout_car' for the responsiveness log.
+re-login. The command path must now stop after a SINGLE send — no reset, no re-login.
 
 A GENUINE socket timeout ("Read timed out", no "remote control result") must STILL reset
 + retry exactly as before — that part must not regress.
 """
 import types
 
-import pytest
 
 
 import command_client as cc
@@ -66,10 +64,6 @@ def test_confirm_timeout_sends_once_no_relogin(monkeypatch):
     assert "remote control result" in msg
 
 
-def test_confirm_timeout_classified_timeout_car():
-    assert cc._classify_outcome(False, _CONFIRM_TIMEOUT) == "timeout_car"
-
-
 # ── no regression: a genuine socket timeout still resets + retries ───────────────
 
 def test_genuine_socket_timeout_is_not_retried(monkeypatch):
@@ -85,11 +79,6 @@ def test_genuine_socket_timeout_is_not_retried(monkeypatch):
     assert ok is False
     assert n["c"] == 1            # ambiguous transport outcome must not replay a command
     assert api.closed == 0        # no automatic reset/replay
-
-
-def test_genuine_socket_timeout_classified_unreachable():
-    # a real socket read-timeout (no "remote control result") = cloud_unreachable, not timeout_car
-    assert cc._classify_outcome(False, _SOCKET_TIMEOUT) == "cloud_unreachable"
 
 
 # ── no regression: the success path is untouched ────────────────────────────────

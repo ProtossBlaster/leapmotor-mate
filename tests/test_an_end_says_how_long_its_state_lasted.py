@@ -232,7 +232,7 @@ def test_the_four_sources_sort_on_one_clock(tmp_path, monkeypatch):
     listed = rows(grouped())
     assert [(r["source"], r["on"]) for r in listed] == [
         ("command", None), ("charge", False), ("charge", True), ("trip", False), ("trip", True), ("signal", True)]
-    assert listed[0]["extra"] == "Lock · confirmed"
+    assert listed[0]["extra"] == "Lock · completed"
 
 
 def test_a_command_is_named_in_the_readers_language(tmp_path, monkeypatch):
@@ -244,8 +244,8 @@ def test_a_command_is_named_in_the_readers_language(tmp_path, monkeypatch):
     db_reader.log_command("_send_ac_on", "confirmed", 900, vin=VIN)           # the fan or the recirculation
     db_reader.log_command("a_helper_of_tomorrow", "timeout_car", None, vin=VIN)
     assert sorted(r["extra"] for r in rows(grouped("pl"))) == [
-        "Włącz ogrzewanie kierownicy · potwierdzone", "Zmień ustawienia klimatyzacji · potwierdzone",
-        "brak odpowiedzi auta"]
+        "Włącz ogrzewanie kierownicy · wykonano", "Zmień ustawienia klimatyzacji · wykonano",
+        "brak potwierdzenia z samochodu"]
 
 
 def test_another_cars_events_are_not_this_cars(tmp_path, monkeypatch):
