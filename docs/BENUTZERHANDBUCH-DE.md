@@ -1,8 +1,12 @@
 # LeapMotor Mate — Benutzerhandbuch
 
-> **Mate-Version:** v5.16.1 · **Sprache:** Deutsch
+> **Mate-Version:** v5.16.2 · **Sprache:** Deutsch
 
-## Neu in Version 5.16.1
+## Neu in Version 5.16.2
+
+- **Übersicht** (#564, @maxtkirk): Während ein T03 lädt, zeigt sein Bild die Ladeklappe offen mit eingestecktem Ladestecker, wie die offizielle App. Vorher war das Kabel zu sehen und die Klappe blieb geschlossen.
+
+### Neu in Version 5.16.1
 
 - **Ladevorgänge** (#563, @arekm): Nach einer Änderung zeigt die Zeile sofort die neuen kWh. Vorher behielt ein Ladevorgang zuhause, der auf einen öffentlichen Typ geändert wurde, oder ein zusammengeführter nach der Eingabe der kWh der Ladesäule die alten, bis der Tag neu geöffnet wurde. Auch das Preisfeld folgt den Kosten.
 - **Statistik** (#563): Ein zusammengeführter Ladevorgang zählt einmal, wie unter Ladevorgänge. Vorher zählte er einmal je Teil.

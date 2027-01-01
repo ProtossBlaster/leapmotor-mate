@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuale utente
 
-> **Versione di Mate:** v5.16.1 · **Lingua:** Italiano
+> **Versione di Mate:** v5.16.2 · **Lingua:** Italiano
 
-## Novità della 5.16.1
+## Novità della 5.16.2
+
+- **Panoramica** (#564, @maxtkirk): mentre una T03 è in ricarica, la sua immagine mostra lo sportello di ricarica aperto con la pistola inserita, come l'app ufficiale. Prima il cavo c'era e lo sportello restava chiuso.
+
+### Novità della 5.16.1
 
 - **Ricariche** (#563, @arekm): dopo una modifica la riga mostra subito i kWh nuovi. Prima una ricarica di casa cambiata in un tipo pubblico, o una ricarica unita dopo aver scritto i kWh della colonnina, teneva quelli vecchi finché non si riapriva il giorno. Anche la casella del prezzo segue il costo.
 - **Statistiche** (#563): una ricarica unita conta una volta sola, come in Ricariche. Prima contava una volta per ogni pezzo.

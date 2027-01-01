@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manuel utilisateur
 
-> **Version de Mate :** v5.16.1 · **Langue :** Français
+> **Version de Mate :** v5.16.2 · **Langue :** Français
 
-## Nouveautés de la version 5.16.1
+## Nouveautés de la version 5.16.2
+
+- **Aperçu** (#564, @maxtkirk) : pendant la recharge d'une T03, son image montre la trappe de recharge ouverte avec le pistolet branché, comme l'application officielle. Avant, le câble était dessiné et la trappe restait fermée.
+
+### Nouveautés de la version 5.16.1
 
 - **Recharges** (#563, @arekm) : après une modification, la ligne montre tout de suite les nouveaux kWh. Avant, une recharge à domicile passée à un type public, ou une recharge fusionnée après la saisie des kWh de la borne, gardait les anciens jusqu'à ce que le jour soit rouvert. La case du prix suit aussi le coût.
 - **Statistiques** (#563) : une recharge fusionnée compte une seule fois, comme dans Recharges. Avant, elle comptait une fois par morceau.

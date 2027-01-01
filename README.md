@@ -1,7 +1,7 @@
 # LeapMotor Mate
 
-**v5.16.1:** after an edit a charge shows its new kWh at once; Statistics counts a joined charge once and the Wallbox shows its whole cost; the Report's map says the month's trips; decimals follow the language on more pages ([#563](https://github.com/ProtossBlaster/leapmotor-mate/pull/563), @arekm). In 5.16.0, a light theme and the menu in groups.
-See [release notes and upgrade impact](docs/releases/v5.16.1.md).
+**v5.16.2:** the picture of a charging T03 shows its charging flap open, with the gun in ([#564](https://github.com/ProtossBlaster/leapmotor-mate/issues/564), @maxtkirk). In 5.16.1, a joined charge is one charge on every page; in 5.16.0, a light theme and the menu in groups.
+See [release notes and upgrade impact](docs/releases/v5.16.2.md).
 
 [![CI](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/ci.yml)
 [![Docker](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ProtossBlaster/leapmotor-mate/actions/workflows/docker-publish.yml)
@@ -384,8 +384,8 @@ Works with any MQTT broker (e.g. the Mosquitto add‑on). Use **Test connection*
 
 # LeapMotor Mate · Italiano
 
-**v5.16.1:** dopo una modifica una ricarica mostra subito i kWh nuovi; Statistiche conta una volta sola una ricarica unita e la Wallbox ne mostra il costo intero; la mappa del Report dice i viaggi del mese; i decimali seguono la lingua su più pagine ([#563](https://github.com/ProtossBlaster/leapmotor-mate/pull/563), @arekm). Nella 5.16.0, il tema chiaro e il menu a gruppi.
-Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.16.1.md#italiano).
+**v5.16.2:** l'immagine di una T03 in ricarica mostra lo sportello di ricarica aperto, con la pistola inserita ([#564](https://github.com/ProtossBlaster/leapmotor-mate/issues/564), @maxtkirk). Nella 5.16.1, una ricarica unita è una ricarica sola su ogni pagina; nella 5.16.0, il tema chiaro e il menu a gruppi.
+Vedi [note di rilascio e impatto dell'aggiornamento](docs/releases/v5.16.2.md#italiano).
 
 **Tracciamento viaggi, registro ricariche e controllo remoto per veicoli Leapmotor** — un companion self‑hosted (un *TeslaMate* per Leapmotor). Funziona come **add‑on di Home Assistant** o come **container Docker standalone**.
 

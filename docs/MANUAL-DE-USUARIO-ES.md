@@ -1,8 +1,12 @@
 # LeapMotor Mate — Manual de usuario
 
-> **Versión de Mate:** v5.16.1 · **Idioma:** Español
+> **Versión de Mate:** v5.16.2 · **Idioma:** Español
 
-## Novedades de la versión 5.16.1
+## Novedades de la versión 5.16.2
+
+- **Resumen** (#564, @maxtkirk): mientras un T03 se carga, su imagen muestra la tapa de carga abierta con el conector enchufado, como la aplicación oficial. Antes se veía el cable y la tapa seguía cerrada.
+
+### Novedades de la versión 5.16.1
 
 - **Cargas** (#563, @arekm): después de un cambio la fila muestra enseguida los kWh nuevos. Antes, una carga en casa cambiada a un tipo público, o una carga unida después de escribir los kWh del cargador, conservaba los viejos hasta que se volvía a abrir el día. La casilla del precio también sigue al coste.
 - **Estadísticas** (#563): una carga unida cuenta una sola vez, como en Cargas. Antes contaba una vez por cada trozo.

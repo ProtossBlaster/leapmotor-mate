@@ -1,8 +1,12 @@
 # LeapMotor Mate — User Manual
 
-> **Mate version:** v5.16.1 · **Language:** English
+> **Mate version:** v5.16.2 · **Language:** English
 
-## New in 5.16.1
+## New in 5.16.2
+
+- **Overview** (#564, @maxtkirk): while a T03 charges, its picture shows the charging flap open with the gun in, as the official app does. Before, the cable was drawn and the flap stayed closed.
+
+### New in 5.16.1
 
 - **Charges** (#563, @arekm): after an edit the card shows the new kWh at once. Before, a home charge changed to a public type, or a joined charge after typing the charger's kWh, kept the old ones until the day was opened again. The box a price is typed in follows the cost too.
 - **Statistics** (#563): a joined charge counts once, as on Charges. Before, it counted once for each piece.

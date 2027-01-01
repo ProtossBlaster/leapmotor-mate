@@ -3,6 +3,13 @@
 All notable changes to LeapMotor Mate are documented here.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [5.16.2] — 2027-01-01
+
+See [the notes](docs/releases/v5.16.2.md).
+
+- **Overview: the picture of a charging T03 shows its charging flap open**, with the gun in ([#564](https://github.com/ProtossBlaster/leapmotor-mate/issues/564), @maxtkirk). The flap
+  was left out while the cable was animated.
+
 ## [5.16.1] — 2026-12-31
 
 See [the notes](docs/releases/v5.16.1.md). All of it is the work of @arekm ([#563](https://github.com/ProtossBlaster/leapmotor-mate/pull/563)).
