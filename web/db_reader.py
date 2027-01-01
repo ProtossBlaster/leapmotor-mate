@@ -13110,6 +13110,7 @@ EVENT_GROUPS = {
     "security": ("unlocked",),
     "doors": ("door_driver", "door_passenger", "door_rear_left", "door_rear_right", "trunk"),
     "windows": ("window_fl", "window_fr", "window_rl", "window_rr", "sunshade_level"),
+    "tyres": ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr"),
     "charging": ("cable", "v2l", "charge"),
     "climate": ("climate", "defrost", "rapid_heat", "rapid_cool"),
     "driving": ("ready", "trip"),
@@ -13119,14 +13120,15 @@ EVENT_KINDS = tuple(k for kinds in EVENT_GROUPS.values() for k in kinds)
 EVENT_SIGNAL_KINDS = tuple(k for k in EVENT_KINDS if k not in ("trip", "charge", "command"))
 EVENT_LEVEL_KINDS = ("sunshade_level",)        # poller/events.py's LEVELS: a level reached, not a span
 EVENT_GROUP_OF = {k: g for g, kinds in EVENT_GROUPS.items() for k in kinds}
-EVENT_GROUP_ICONS = {"security": "🔒", "doors": "🚪", "windows": "🪟", "charging": "🔌",
+EVENT_GROUP_ICONS = {"security": "🔒", "doors": "🚪", "windows": "🪟", "tyres": "🛞", "charging": "🔌",
                      "climate": "🌡️", "driving": "🚗", "commands": "📲"}
-EVENT_GROUP_COLORS = {"security": "#f59e0b", "doors": "#a78bfa", "windows": "#38bdf8",
+EVENT_GROUP_COLORS = {"security": "#f59e0b", "doors": "#a78bfa", "windows": "#38bdf8", "tyres": "#f43f5e",
                       "charging": "#22c55e", "climate": "#f97316", "driving": "#14b8a6",
                       "commands": "#94a3b8"}
 EVENT_ICONS = {
     "unlocked": "🔓", "door_driver": "🚪", "door_passenger": "🚪", "door_rear_left": "🚪",
     "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_fr": "🪟", "window_rl": "🪟", "window_rr": "🪟",
+    "tyre_fl": "🛞", "tyre_fr": "🛞", "tyre_rl": "🛞", "tyre_rr": "🛞",
     "sunshade_level": "☀️", "cable": "🔌", "v2l": "💡", "charge": "⚡", "climate": "🌡️", "defrost": "🧊", "rapid_heat": "🔥",
     "rapid_cool": "❄️", "ready": "🟢", "trip": "🗺", "command": "📲",
 }

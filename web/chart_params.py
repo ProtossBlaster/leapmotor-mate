@@ -88,6 +88,7 @@ STRIPS = (
           "#60a5fa"),
     Strip("trunk", ("trunk",), "events_kind_trunk", "#fbbf24"),
     Strip("windows", ("window_fl", "window_fr", "window_rl", "window_rr"), "events_group_windows", "#84cc16"),
+    Strip("tyres", ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr"), "events_strip_tyres", "#f43f5e"),
 )
 STRIP_BY_KEY = {s.key: s for s in STRIPS}
 
@@ -126,7 +127,7 @@ DEFAULT_RANGE = "7d"
 PRESETS = (
     ("charts_view_parked_drain", ("soc", "range", "battery_temp"), ("ready", "climate", "unlocked")),
     ("events_group_charging", ("power", "wallbox", "soc", "battery_temp", "outside_temp"), ("cable",)),
-    ("tyre_pressure", ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr", "outside_temp"), ()),
+    ("tyre_pressure", ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr", "outside_temp"), ("tyres",)),
     ("temp_cabin", ("cabin_temp", "climate_target", "outside_temp", "power"), ("climate",)),
     ("events_group_driving", ("speed", "power", "soc"), ()),
     ("events_group_security", (), ("unlocked", "doors", "trunk", "windows")),

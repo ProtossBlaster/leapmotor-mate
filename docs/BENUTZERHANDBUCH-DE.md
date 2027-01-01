@@ -2136,7 +2136,7 @@ wird geladen, sobald das Ende der Liste sichtbar wird.
 - **Filter**: ein Wort (der Name des Ereignisses, das Ergebnis eines Befehls, ein Ort, wo eine Fahrt
   begann oder endete oder ein Ladevorgang stattfand — Name oder volle Adresse — oder die Notiz einer Fahrt
   oder eines Ladevorgangs), die Gruppen-Chips
-  (Sicherheit, Türen, Fenster, Laden, Klima, Fahren, Befehle) und unter ⚙ ein Zeitraum und einzelne Arten.
+  (Sicherheit, Türen, Fenster, Reifen, Laden, Klima, Fahren, Befehle) und unter ⚙ ein Zeitraum und einzelne Arten.
   Die Filter stehen in der Adresse, ein Link oder ein Neuladen behält sie.
 - **Verlauf**: Die Ereignisse werden aus den Positionen abgeleitet, die Mate bereits speichert; auf einer
   bestehenden Installation liest der erste Start den ganzen Verlauf zurück, ein Stück pro Abfrage, und bis

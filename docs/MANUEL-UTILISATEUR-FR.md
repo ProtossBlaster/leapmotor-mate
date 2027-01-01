@@ -2164,7 +2164,7 @@ l'écran.
 - **Filtres** : un mot (le nom de l'événement, le résultat d'une commande, un lieu, d'où est parti ou
   où est arrivé un trajet ou où a eu lieu une recharge — son nom ou son adresse complète — ou la note d'un
   trajet ou d'une recharge), les boutons de groupe
-  (Sécurité, Portes, Vitres, Recharge, Climat, Conduite, Commandes) et, sous ⚙, une période et des types
+  (Sécurité, Portes, Vitres, Pneus, Recharge, Climat, Conduite, Commandes) et, sous ⚙, une période et des types
   isolés. Les filtres vivent dans l'adresse : un lien ou un rechargement les conserve.
 - **Historique** : les événements sont dérivés des positions que Mate enregistre déjà ; sur une installation
   existante, le premier démarrage relit tout l'historique, une tranche par lecture, et jusqu'à la fin la page

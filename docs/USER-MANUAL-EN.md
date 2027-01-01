@@ -1993,7 +1993,7 @@ in parts of a thousand rows, the next one loaded as the end of the list comes in
   two of its own reports is never seen.
 - **Filters**: a word (the event's name, a command's outcome, a place, where a trip started or ended or
   a charge happened — its name or its full address — or the note of a trip or a charge), the group pills (Security,
-  Doors, Windows, Charging, Climate, Driving, Commands) and, under ⚙, a date range and single kinds.
+  Doors, Windows, Tyres, Charging, Climate, Driving, Commands) and, under ⚙, a date range and single kinds.
   The filters live in the address, so a link or a reload keeps them.
 - **History**: the events are derived from the positions Mate already stores, so on an existing install
   the first start reads the whole history back, a slice per poll, and until it is done the page says how

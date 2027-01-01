@@ -29,8 +29,9 @@ def test_a_null_ready_is_skipped_and_the_first_reading_is_the_baseline(tmp_path)
 
 def test_the_rules_say_nothing_about_a_null_column():
     row = {"is_locked": None, "plug_connected": None, "ac_port_mode": None,
-           "gear": "P", "speed_kmh": 0, "climate_on": None, "ready": None, "trunk_open": None}
-    for kind in ("unlocked", "cable", "v2l", "climate", "ready", "trunk"):
+           "gear": "P", "speed_kmh": 0, "climate_on": None, "ready": None, "trunk_open": None,
+           "tire_rr_alarm": None}
+    for kind in ("unlocked", "cable", "v2l", "climate", "ready", "trunk", "tyre_rr"):
         assert E.RULES[kind](row) is None, kind
 
 

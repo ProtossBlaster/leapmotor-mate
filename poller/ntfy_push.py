@@ -1,7 +1,7 @@
 """ntfy push notifications (D#515) — optional, off unless the user turns them on in Settings.
 
 Sends the changes of state Mate already detects for the Events page (`events.RULES`: lock, doors,
-tailgate, windows, cable, V2L, climate, defrost, rapid heating/cooling, READY) to an ntfy topic,
+tailgate, windows, tyre pressure warnings, cable, V2L, climate, defrost, rapid heating/cooling, READY) to an ntfy topic,
 as one short message per car and poll round. Nothing new is detected here: this only forwards
 what `events.consume` has just stored, and only when it was stored LIVE (see `events.consume`'s
 `on_live`), never the history an install reads back.
@@ -38,6 +38,7 @@ GROUPS = {
     "security": ("unlocked",),
     "doors": ("door_driver", "door_passenger", "door_rear_left", "door_rear_right", "trunk"),
     "windows": ("window_fl", "window_fr", "window_rl", "window_rr"),
+    "tyres": ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr"),
     "charging": ("cable", "v2l"),
     "climate": ("climate", "defrost", "rapid_heat", "rapid_cool"),
     "driving": ("ready",),
