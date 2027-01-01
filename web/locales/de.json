@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} um {time}, {temp}°C",
     "sched_summary_clima_off": "○ Keine Vorklimatisierung geplant",
     "sched_saved": "Plan gespeichert",
+    "sched_unreadable": "Der Plan konnte nicht aus der Leapmotor-Cloud gelesen werden und lässt sich daher jetzt nicht ändern.",
     "sched_confirm": "Ladeplan des Autos ändern?",
     "sched_bad_time": "Ungültige Zeit (HH:MM)",
     "sched_climate_none": "Kein Klimaplan im Auto gesetzt",

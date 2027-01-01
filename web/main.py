@@ -7000,12 +7000,17 @@ async def set_charge_limit(request: Request):
 
 
 # ── Scheduling (native B10: charge cmd 190, climate cmd 171) ───────────────────
+def _schedule_unread() -> JSONResponse:
+    """Not read is not empty: a form filled from nothing would be saved over the car's own schedule."""
+    return JSONResponse({"error": "unreadable"}, status_code=503)
+
+
 @app.get("/api/charge-schedule")
 async def get_charge_schedule_api():
     """Current charge schedule (read-only) — populates the Charges-page form."""
     import asyncio
     sched = await asyncio.get_event_loop().run_in_executor(None, command_client.get_charge_schedule)
-    return sched or {}
+    return _schedule_unread() if sched is None else sched
 
 
 @app.post("/api/charge-schedule", response_class=HTMLResponse)
@@ -7047,10 +7052,12 @@ async def save_charge_schedule_api(request: Request):
 @app.get("/api/climate-schedule")
 async def get_climate_schedule_api():
     """Current climate (pre-conditioning) schedule (read-only) — populates the Scheduling-page form.
-    Returns the first entry (Mate manages a single climate schedule) or {}."""
+    Returns the first entry (Mate manages a single climate schedule), or {} when the car has none."""
     import asyncio
     sched = await asyncio.get_event_loop().run_in_executor(None, command_client.get_climate_schedule)
-    return (sched or [{}])[0] if sched else {}
+    if sched is None:
+        return _schedule_unread()
+    return sched[0] if sched else {}
 
 
 @app.post("/api/climate-schedule", response_class=HTMLResponse)

@@ -32,7 +32,7 @@ def _found(got, look):
 def test_every_page_opens(tmp_path, monkeypatch, range_extender):
     got = whole_app.pages(whole_app.web(whole_app.demo(tmp_path, range_extender), monkeypatch))
     failed = sorted(f"{address}: {a.status_code}" for address, a in got.items()
-                    if a.status_code >= 500 and "stale" not in a.text and "no live signals" not in a.text)
+                    if whole_app.crashed(a) and "stale" not in a.text and "no live signals" not in a.text)
     assert not failed, "\n".join(failed)
 
 

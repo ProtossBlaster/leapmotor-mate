@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} om {time}, {temp} °C",
     "sched_summary_clima_off": "○ Geen voorconditionering ingepland",
     "sched_saved": "Planning opgeslagen",
+    "sched_unreadable": "De planning kon niet uit de Leapmotor-cloud worden gelezen en kan daarom nu niet worden gewijzigd.",
     "sched_confirm": "De laadplanning van de auto wijzigen?",
     "sched_bad_time": "Ongeldige tijd (gebruik UU:MM)",
     "sched_climate_none": "Geen klimaatplanning ingesteld op de auto",

@@ -77,10 +77,19 @@ def test_a_configuration_that_carries_its_plan_is_read_as_it_always_was():
 
 
 @pytest.mark.parametrize("appointment", [None, "", "{}", json.dumps({"chargesoc": 90}), json.dumps({"chargeEnable": 1}),
-                                         bridge.LeapmotorApiError("No such permission")])
+                                         bridge._rejection(200, [40]), bridge._rejection(200, [100])])
 def test_an_appointment_with_nothing_to_show_leaves_the_answer_as_it_was(appointment):
     api = _api({}, appointment)
     assert api.get_charge_schedule(VIN) == {k: None for k in B10_PLAN}
+
+
+@pytest.mark.parametrize("answer", [
+    bridge.TransportError("timeout"), bridge.SessionRejected("session"), bridge._rejection(503, []),
+    bridge._rejection(200, [500]), "not-json", json.dumps(["a"])],
+    ids=["lost", "session", "http-503", "another-code", "not-json", "a-list"])
+def test_an_address_that_did_not_answer_is_not_a_car_without_a_plan(answer):
+    with pytest.raises(Exception):
+        _api(None, answer).get_charge_schedule(VIN)
 
 
 def test_what_each_address_answered_is_logged_once_per_car(caplog):
@@ -94,7 +103,7 @@ def test_what_each_address_answered_is_logged_once_per_car(caplog):
 
 
 def test_a_refusal_is_logged_with_what_the_cloud_said(caplog):
-    api = _api({}, bridge.LeapmotorApiError("No such permission"))
+    api = _api({}, bridge._rejection(200, [40]))
     with caplog.at_level("WARNING", logger="mate.cloud"):
         api.get_charge_schedule(VIN)
-    assert any("No such permission" in r.getMessage() for r in caplog.records)
+    assert any("code [40]" in r.getMessage() for r in caplog.records)

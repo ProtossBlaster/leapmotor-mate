@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} a las {time}, {temp} °C",
     "sched_summary_clima_off": "○ No hay ningún acondicionamiento programado",
     "sched_saved": "Programación guardada",
+    "sched_unreadable": "No se ha podido leer la programación de la nube de Leapmotor, así que ahora no se puede cambiar.",
     "sched_confirm": "¿Cambiar la programación de carga del coche?",
     "sched_bad_time": "Hora no válida (usa HH:MM)",
     "sched_climate_none": "El coche no tiene ninguna programación de climatización",

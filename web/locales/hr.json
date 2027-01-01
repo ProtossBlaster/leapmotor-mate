@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} u {time}, {temp}°C",
     "sched_summary_clima_off": "○ Nema zakazanog predkondicioniranja",
     "sched_saved": "Raspored spremljen",
+    "sched_unreadable": "Raspored nije bilo moguće pročitati iz Leapmotorova oblaka, pa se sada ne može promijeniti.",
     "sched_confirm": "Promijeniti raspored punjenja vozila?",
     "sched_bad_time": "Neispravno vrijeme (koristite HH:MM)",
     "sched_climate_none": "Na vozilu nije postavljen raspored klimatizacije",

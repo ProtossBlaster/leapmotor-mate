@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} às {time}, {temp}°C",
     "sched_summary_clima_off": "○ Sem pré-condicionamento programado",
     "sched_saved": "Agendamento guardado",
+    "sched_unreadable": "Não foi possível ler o agendamento na nuvem da Leapmotor, por isso não pode ser alterado agora.",
     "sched_confirm": "Alterar o agendamento de carregamento do carro?",
     "sched_bad_time": "Hora inválida (usar HH:MM)",
     "sched_climate_none": "Sem agendamento de climatização definido no carro",

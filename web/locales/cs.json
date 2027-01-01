@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} v {time}, {temp}°C",
     "sched_summary_clima_off": "○ Žádná naplánovaná předklimatizace",
     "sched_saved": "Plán uložen",
+    "sched_unreadable": "Plán se nepodařilo načíst z cloudu Leapmotor, proto ho teď nelze změnit.",
     "sched_confirm": "Změnit plán nabíjení auta?",
     "sched_bad_time": "Neplatný čas (použijte HH:MM)",
     "sched_climate_none": "V autě není nastaven žádný plán klimatizace",

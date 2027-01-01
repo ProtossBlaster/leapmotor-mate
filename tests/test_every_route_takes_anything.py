@@ -51,7 +51,7 @@ def _routes(client, method):
 
 
 def _wrong(answer):
-    if answer.status_code >= 500:
+    if whole_app.crashed(answer):
         return f"answers {answer.status_code}"
     if "html" in answer.headers.get("content-type", "") and "mate-was-here" in whole_app.read(answer.text).tags:
         return "puts what it was sent on the page as markup"

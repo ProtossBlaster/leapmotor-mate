@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} at {time}, {temp}°C",
     "sched_summary_clima_off": "○ No pre-conditioning scheduled",
     "sched_saved": "Schedule saved",
+    "sched_unreadable": "The schedule could not be read from the Leapmotor cloud, so it cannot be changed now.",
     "sched_confirm": "Change the car's charge schedule?",
     "sched_bad_time": "Invalid time (use HH:MM)",
     "sched_climate_none": "No climate schedule set on the car",

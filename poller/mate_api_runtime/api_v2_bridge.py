@@ -195,6 +195,11 @@ def _rejection(status, codes):
     return error
 
 
+def _nothing_there(error):
+    """The cloud's word that this car keeps nothing at the address: 100 "No data found", 40 "No such permission"."""
+    return bool(getattr(error, 'api_codes', ())) and {str(c) for c in error.api_codes} <= {'40', '100'}
+
+
 class SessionRejected(LeapmotorApiError):
     """The cloud no longer takes the session the request was signed with."""
 
@@ -698,14 +703,20 @@ class NewAPIClient(MateClientCompatibility):
         (02/10/2026), and a car whose configuration carries its plan keeps reading it there. What each
         answered is logged once per car, for the bundle.
         → tests/test_a_t03_reads_its_charge_plan_back.py"""
+        answer={}
         try:
             data=self.read(GET_APPOINTMENT_PATH,{'vin':vin,'cmdId':'190'},form=True)['data']
             if isinstance(data,str) and data:
                 data=json.loads(data,object_pairs_hook=_unique_object,parse_constant=_invalid_constant)
-            answer=data if isinstance(data,dict) else {}
+        except LeapmotorApiError as error:
+            if not _nothing_there(error):
+                raise        # no answer is not "no plan": the page would offer its defaults in place of the car's own
+            said=f'a refusal ({error})'
+        else:
+            if data and not isinstance(data,dict):
+                raise LeapmotorApiError('Charge plan answer is not one')
+            answer=data or {}
             said=', '.join(f'{k}={answer[k]}' for k in _PLAN_KEYS if k in answer) or 'nothing'
-        except Exception as error:  # noqa: BLE001 — the configuration's answer stands, as before
-            answer,said={},f'a refusal ({type(error).__name__}: {error})'
         plan={k:(_integer(answer.get(k)) if k in ('chargeEnable','chargesoc','circulation','recharge')
                  else answer.get(k)) for k in _PLAN_KEYS}
         found=plan['chargeEnable'] is not None and bool(plan['starttime'])

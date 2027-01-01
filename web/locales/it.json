@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} alle {time}, a {temp}°C",
     "sched_summary_clima_off": "○ Nessuna pre-condizione programmata",
     "sched_saved": "Programma salvato",
+    "sched_unreadable": "Non è stato possibile leggere il programma dal cloud Leapmotor, quindi ora non si può modificare.",
     "sched_confirm": "Modificare il programma di ricarica dell'auto?",
     "sched_bad_time": "Orario non valido (usa HH:MM)",
     "sched_climate_none": "Nessun programma clima impostato sull'auto",

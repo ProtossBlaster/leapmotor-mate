@@ -1083,6 +1083,7 @@
     "sched_summary_clima_on": "🌡 {mode} {when} o {time}, {temp}°C",
     "sched_summary_clima_off": "○ Brak zaplanowanego przygotowania kabiny",
     "sched_saved": "Harmonogram zapisany",
+    "sched_unreadable": "Nie udało się odczytać harmonogramu z chmury Leapmotor, więc nie można go teraz zmienić.",
     "sched_confirm": "Zmienić harmonogram ładowania samochodu?",
     "sched_bad_time": "Nieprawidłowy czas (użyj GG:MM)",
     "sched_climate_none": "Brak harmonogramu klimy ustawionego w samochodzie",

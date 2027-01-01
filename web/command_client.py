@@ -1033,7 +1033,7 @@ def set_charge_limit(percent: int, simple: bool = False):
     # The client's command refuses a plan it could not read whole, and the simple scheduler never
     # reports one (#380): complete it as the schedule save does. Whether the schedule is on and when
     # it starts are the car's to say; without them nothing is sent.
-    cur = _simple_plan(_session.get_charge_schedule())
+    cur = _simple_plan(_session.get_charge_schedule())     # one not read has neither
     if cur.get("chargeEnable") is None or not cur.get("starttime"):
         return False, "Command not sent: complete current charging configuration is required"
     return _session.execute(lambda api, vin: api.set_charge_schedule(
@@ -1346,7 +1346,9 @@ def save_charge_schedule(*, enabled: bool, soc_limit: int, start_time: str, end_
     the car's existing mask verbatim (or all-days if the car has no schedule yet). The live B10 GET
     returns "1,1,1,1,1,1,1"; upstream lib docs are inconsistent (some use day-NUMBER lists), so the
     mask format/order is anchored to the on-car confirmation (Mate sent pos0 → app showed Monday)."""
-    cur = _session.get_charge_schedule() or {}
+    cur = _session.get_charge_schedule()
+    if cur is None:
+        return False, "Command not sent: the car's charging schedule could not be read"
     if simple:
         cur = _simple_plan(cur)
     elif any(cur.get(k) is None for k in

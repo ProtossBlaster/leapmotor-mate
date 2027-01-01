@@ -106,6 +106,11 @@ class _Reader(HTMLParser):
             self.words.append(" ".join(data.split()))
 
 
+def crashed(answer):
+    """A page that failed, not one that says a schedule could not be read: nothing here answers for the cloud."""
+    return answer.status_code >= 500 and not (answer.status_code == 503 and answer.text == '{"error":"unreadable"}')
+
+
 def read(markup):
     """What a reader gets of a page: `.words`, tips included and scripts not, and its `.tags`."""
     r = _Reader()
