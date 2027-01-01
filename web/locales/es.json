@@ -672,6 +672,7 @@
     "tyre_normal": "Normal",
     "tyre_high": "Alta",
     "tyre_too_high": "Demasiado alta",
+    "tyre_warning": "Aviso",
     "doors": "Puertas",
     "windows": "Ventanillas",
     "door_driver": "Delantera izquierda",

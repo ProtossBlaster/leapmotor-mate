@@ -82,7 +82,7 @@ class VehicleData:
     tire_fr_bar: float | None = None
     tire_rl_bar: float | None = None
     tire_rr_bar: float | None = None
-    # The car's own low-pressure alarm per wheel (2641 FL, 2648 FR, 2655 RL, 2662 RR): 1 on, 0 off,
+    # The car's own pressure alarm per wheel (2641 FL, 2648 FR, 2655 RL, 2662 RR): 1 on, 0 off,
     # None when it did not send one. Stored beside the pressures for the Overview's warning (D#483).
     tire_fl_alarm: int | None = None
     tire_fr_alarm: int | None = None

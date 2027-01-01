@@ -183,7 +183,7 @@
   <a href="vehicle" class="flex justify-between gap-2 text-slate-400 hover:text-white col-span-2"
      {% if tyres.tyres %}data-tip="{% for w in tyres.tyres %}{{ ', ' if not loop.first }}{{ t('tyre_' ~ w) }}{% endfor %}"{% endif %}>
     <span class="min-w-0 break-words">{{ t('tyre_pressure') }}</span>
-    <span id="tyre-warning" class="font-semibold whitespace-nowrap {{ {'too_low': 'text-red-400', 'low': 'text-amber-400', 'normal': 'text-emerald-400', 'high': 'text-amber-400', 'too_high': 'text-red-400'}[tyres.status] }}">{{ t('tyre_' ~ tyres.status) }} ›</span>
+    <span id="tyre-warning" class="font-semibold whitespace-nowrap {{ {'too_low': 'text-red-400', 'low': 'text-amber-400', 'normal': 'text-emerald-400', 'high': 'text-amber-400', 'too_high': 'text-red-400', 'warning': 'text-red-400'}[tyres.status] }}">{{ t('tyre_' ~ tyres.status) }} ›</span>
   </a>
   {% endif %}
   {# The car has to have SAID something. A C10 never sends 1255 (#256), and printing "Inactive"
