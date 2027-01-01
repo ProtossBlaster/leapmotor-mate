@@ -849,3 +849,26 @@ def test_a_setting_the_car_never_reports_is_given_up_in_a_slider_still_focused(
     assert page.input_value(slider) != before    # still kept after 32 seconds
     _tick(page, 9_000)
     assert (page.input_value(slider), page.text_content(label)) == (before, before)
+
+
+@pytest.fixture
+def failed(mate, monkeypatch):
+    """Mate's own answer for a command or a setting that failed."""
+    import db_reader
+    import main
+    monkeypatch.setattr(db_reader, "DB_PATH", str(mate.db))
+    return main._cmd_error_html("PIN refused")
+
+
+@pytest.mark.parametrize("where, command, notice", [("/", "lock", "#hero-cmd-result"), ("/commands", "quick_cool", "#result-quick_cool")])
+def test_a_command_that_failed_says_why_and_is_not_in_progress(commands, mate, failed, where, command, notice):
+    """On both pages that send one: the reason stays up to be read, and the page does not wait for the car."""
+    page, sent = commands(0, answer=failed)
+    page.goto(mate.url + where)
+    page.click(f'[hx-post="api/command/{command}"]')
+    if command == "lock":
+        page.keyboard.press("Enter")             # the in-app "are you sure?"
+    page.wait_for_timeout(3_000)
+    assert sent == [command]
+    assert page.text_content(notice).strip() == "✗ PIN refused" and not page.evaluate("isBusy()")
+    assert page.errors == []

@@ -7308,7 +7308,7 @@ def _cmd_error_html(msg: str) -> str:
     """HTML for a FAILED command. A 'timeout_car' (cloud accepted the command but the car
     didn't confirm in time = weak coverage / standby) and a cloud-unreachable error are shown
     as AMBER notices — it's the car or the network, not a Mate bug — while genuine errors stay
-    red. data-warn keeps the message visible (no grid refetch)."""
+    red. data-warn on each tells the page that nothing is in progress and keeps the message up to be read."""
     t = i18n.get_t(db_reader.get_language())
     outcome = command_client._classify_outcome(False, msg)
     if outcome == "timeout_car":
@@ -7318,7 +7318,7 @@ def _cmd_error_html(msg: str) -> str:
     # The message is the cloud's answer or an exception's text, and htmx puts this into the page:
     # escaped, it is shown as written and never run.
     from html import escape as _esc
-    return f'<span style="color:var(--red)">✗ {_esc(str(msg))}</span>'
+    return f'<span data-warn="1" style="color:var(--red)">✗ {_esc(str(msg))}</span>'
 
 
 def _command_confirmed(expected: dict, signals: dict) -> bool:
