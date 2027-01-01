@@ -26,7 +26,9 @@ class Answer(str):
       session_expired      refused with the session it was sent under
       cloud_unreachable    never left: no connection to the cloud
       not_sent             stopped by Mate's own checks
-    """
+    `log_id` is its row in command_log, None when it has none."""
+
+    log_id = None
 
     def __new__(cls, text: str, outcome: str, code=None):
         answer = super().__new__(cls, text)
@@ -401,18 +403,17 @@ class LeapmotorSession:
             action = sys._getframe(1).f_code.co_name
         except Exception:
             action = "command"
-        ok, msg = self._execute_inner(action_fn)
-        self.last_log_id = None
+        import db_reader as _dr
+        meant_for = [_dr._selected_vin()]    # until the sign-in says which car the command is for
+        ok, msg = self._execute_inner(action_fn, on_target=meant_for.append)
         try:
-            import db_reader as _dr
-            self.last_log_id = _dr.log_command(action, msg.outcome,
-                                               int((time.monotonic() - t0) * 1000),
-                                               vin=getattr(self._target(), "vin", "") or "", code=msg.code)
+            msg.log_id = _dr.log_command(action, msg.outcome, int((time.monotonic() - t0) * 1000),
+                                         vin=meant_for[-1], code=msg.code)
         except Exception:
             pass
         return ok, msg
 
-    def _execute_inner(self, action_fn) -> tuple[bool, Answer]:
+    def _execute_inner(self, action_fn, on_target=lambda vin: None) -> tuple[bool, Answer]:
         with self._lock:
             # Before any early return: the last command's refusal would be recorded against this one.
             self.last_refusal = None
@@ -421,6 +422,7 @@ class LeapmotorSession:
                 target = self._target()
                 if target is None:
                     return False, Answer("No vehicle selected", "not_sent")
+                on_target(target.vin)         # the picker may have moved on by the time it answers
                 if not self._use_pin_of(target.vin):
                     return False, Answer(
                         f"No operation PIN for {getattr(target, 'car_type', '') or 'the car'} "
@@ -1020,10 +1022,6 @@ def detect_vehicle(user: str, pwd: str, pin: str) -> dict:
 
 def get_fresh_signals(vin: str | None = None) -> dict | None:
     return _session.get_fresh_signals(vin)
-
-def last_command_log_id() -> int | None:
-    """The command_log row of the last command sent, so the reading after it can settle it (D#511)."""
-    return getattr(_session, "last_log_id", None)
 
 def get_charge_plan() -> dict | None:
     return _session.get_charge_plan()

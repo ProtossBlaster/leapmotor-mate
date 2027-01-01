@@ -7555,7 +7555,7 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
         accepted_only = command_client.outcome_of(ok, msg) == "accepted_unconfirmed"
         background_tasks.add_task(_post_command_refresh, expected, epoch, refresh_delay,
                                   vin=(_veh or {}).get("vin"),
-                                  **({"log_id": command_client.last_command_log_id(), "deadline_s": 60}
+                                  **({"log_id": getattr(msg, "log_id", None), "deadline_s": 60}
                                      if accepted_only else {}))
         if accepted_only:
             from html import escape

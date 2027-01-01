@@ -128,14 +128,14 @@ def web(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(main, "_post_command_refresh", lambda *a, **k: calls.append(k))
     monkeypatch.setattr(main, "_last_command_at", 0.0)
-    monkeypatch.setattr(main.command_client, "last_command_log_id", lambda: 77)
     return TestClient(main.app), calls
 
 
 def test_the_route_hands_an_accepted_climate_command_to_the_reading(web, monkeypatch):
     client, calls = web
-    monkeypatch.setitem(main._COMMANDS, "ac_on",
-                        lambda: (True, main.command_client.Answer("Cloud accepted", "accepted_unconfirmed")))
+    taken = main.command_client.Answer("Cloud accepted", "accepted_unconfirmed")
+    taken.log_id = 77
+    monkeypatch.setitem(main._COMMANDS, "ac_on", lambda: (True, taken))
     assert client.post("/api/command/ac_on").status_code == 200
     [k] = calls
     assert (k["log_id"], k["deadline_s"]) == (77, 60)
