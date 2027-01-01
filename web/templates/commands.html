@@ -37,7 +37,7 @@ function cmdOut() {
   return cmdsOut.length > 0;
 }
 function refreshCmdGrid() {
-  if (sending || cmdOut()) { refetchWaits = true; return; }
+  if (sending || cmdOut() || Date.now() < noticeUntil) { refetchWaits = true; return; }
   htmx.ajax('GET', 'api/cmd-grid', {source: '#cmd-refresh-src', target: '#cmd-grid', swap: 'outerHTML'})
       .catch(function (err) { if (!refetchAborted) throw err; refetchAborted = false; });
 }
@@ -51,8 +51,13 @@ function holdRefetch(xhr, elt) {      // while this request is out; one already 
 }
 function refetchWaited() { if (refetchWaits) { refetchWaits = false; refreshCmdGrid(); } }
 var NOTICE_MS = 6000;                // how long a refusal, or the notice below, stays in the tile
+var noticeUntil = 0;                 // no refetch before then, one asked for earlier included: it would take the notice
 function noticeGone(el) {            // ...then the grid is re-read, if a refetch waited for the notice
-  setTimeout(function () { var n = document.getElementById(el.id); if (n) n.innerHTML = ''; refetchWaited(); }, NOTICE_MS);
+  noticeUntil = Date.now() + NOTICE_MS;
+  setTimeout(function () {
+    if (Date.now() < noticeUntil) { refetchWaits = true; return; }   // a later notice is up: the refetch after it clears both
+    var n = document.getElementById(el.id); if (n) n.innerHTML = ''; refetchWaited();
+  }, NOTICE_MS);
 }
 // A request the browser neither answers nor fails — a connection hung somewhere between the browser and Mate —
 // would hold the page for good: no refetch while it is out. So the page stops waiting after CMD_TIMEOUT_MS. That
@@ -173,7 +178,8 @@ setInterval(function () {
 
 document.addEventListener('htmx:beforeRequest', function(e) {
   var path = (e.detail.pathInfo || {}).requestPath || '';
-  if (e.detail.elt.type === 'range') e.detail.requestConfig.slid = e.detail.elt.value;   // it may move on before the answer
+  var slider = e.detail.elt.type === 'range';
+  if (slider) e.detail.requestConfig.slid = e.detail.elt.value;   // it may move on before the answer
   if (path.indexOf('api/command/') !== -1) {
     if (sending || isBusy()) { e.preventDefault(); return; }   // a command is already in progress — block (no popup)
     sending = true; sendingSince = Date.now();
@@ -184,6 +190,7 @@ document.addEventListener('htmx:beforeRequest', function(e) {
     if (steerAsked(busyCmd) !== null) e.detail.requestConfig.steer = steerStart(e.detail.elt, steerAsked(busyCmd));
     cmdBusyTick(); return;
   }
+  if (slider) holdRefetch(e.detail.xhr, e.detail.elt);
 });
 
 document.addEventListener('htmx:afterRequest', function(e) {
@@ -195,7 +202,7 @@ document.addEventListener('htmx:afterRequest', function(e) {
   // not updating) exactly like the windows did.
   var isClim = path === 'api/climate-temp' || path === 'api/climate-fan' || path === 'api/climate-recirc';
   var isSlider = path === 'api/windows' || path.indexOf('api/seat/') !== -1 || isClim;
-  if (!isCmd && !isSlider) return;
+  if (!isCmd && !isSlider && path !== 'api/sunshade') return;
   if (isCmd) {
     sending = false;
     var name = (path.split('api/command/')[1] || '').replace(/\/$/, '');
@@ -221,7 +228,24 @@ document.addEventListener('htmx:afterRequest', function(e) {
     }
     cmdBusyTick();
   }
+  // A setting that failed is answered with a 200 too, marked as a notice: the slider goes back to where it stood, and
+  // the refetch waits until the reason has been read.
   var slid = e.detail.requestConfig.slid;
+  if (!isCmd && e.detail.successful && e.detail.target.querySelector('[data-warn]')) {
+    var set = e.detail.elt;
+    if (slid !== undefined && set.value === slid) {
+      var kept = climHeld(set.id);
+      set.value = kept ? kept.val : set.defaultValue;
+      set.dispatchEvent(new Event('input'));                  // its readout follows
+    }
+    refetchWaits = true; noticeGone(e.detail.target);
+    return;
+  }
+  // The last one set, until the grid is drawn again. Not for the wheel (a command) and the climate: what they hold is
+  // kept apart (steerHold, climPending), and the default stays what the car reports.
+  if (!isCmd && !isClim && slid !== undefined && e.detail.successful) e.detail.elt.defaultValue = slid;
+  // The sunshade is on its way for up to 40 s: the page's own refresh shows it.
+  if (path === 'api/sunshade') { if (e.detail.successful) refetchWaited(); return; }
   if (isClim && e.detail.successful) {   // remember the value just set so refetches don't snap it back
     if (path === 'api/climate-temp') climMarkPending(e.detail.elt, 'clim-temp-val', slid);
     if (path === 'api/climate-fan')  climMarkPending(e.detail.elt, 'clim-fan-val', slid);
@@ -231,7 +255,7 @@ document.addEventListener('htmx:afterRequest', function(e) {
 });
 
 // Re-apply the ⏳+message + disabled state right after a grid refetch (the swap rebuilt every tile).
-document.addEventListener('htmx:afterSwap', function() { cmdBusyTick(); climReapply(); steerReapply(); });
+document.addEventListener('htmx:afterSwap', function(e) { cmdBusyTick(); if (e.detail.target.id === 'cmd-grid') climReapply(); steerReapply(); });
 // …and again once htmx has settled it: 20 ms after the swap it puts the fresh attributes back on every element
 // with an id, the class and style that make #spin- read "Command in progress" among them.
 document.addEventListener('htmx:afterSettle', cmdBusyTick);
@@ -314,7 +338,7 @@ function winsSet(i, el) {
   if (sending || isBusy()) { el.value = el.defaultValue; winsLbl(el.value); return; }   // a command is completing
   var send = function () {
     var r = document.getElementById('wins-res'); if (r) r.textContent = '⏳';
-    htmx.ajax('POST', 'api/windows', {source: el, values: {pct: WINS_STOPS[i]}, target: '#wins-res', swap: 'innerHTML'});
+    htmx.ajax('POST', 'api/windows', {source: el, values: {pct: WINS_STOPS[i]}, target: '#wins-res', swap: 'innerHTML'}).catch(function () {});   // no answer: the listeners above say so
   };
   var revert = function () { el.value = el.defaultValue; winsLbl(el.value); };
   // Opening confirms like the button does; cancelling reverts the slider to its last committed
@@ -329,7 +353,7 @@ function shadeLbl(v) { var l = document.getElementById('shade-pct'); if (l) l.te
 function shadeSet(v, el) {
   if (sending || isBusy()) { el.value = el.defaultValue; shadeLbl(el.value); return; }
   var r = document.getElementById('shade-res'); if (r) r.textContent = '⏳';
-  htmx.ajax('POST', 'api/sunshade', {source: el, values: {pct: v}, target: '#shade-res', swap: 'innerHTML'});
+  htmx.ajax('POST', 'api/sunshade', {source: el, values: {pct: v}, target: '#shade-res', swap: 'innerHTML'}).catch(function () {});   // no answer: the listeners above say so
 }
 </script>
 {% endblock %}
