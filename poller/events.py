@@ -4,8 +4,9 @@ Every poll stores one row of flags (lock, doors, cable, climate, READY…); this
 the order they were written and keeps one `events` row per change, at the first frame that shows
 it: a door is open for less time than two polls are apart, so a state seen in one frame is a state
 the car was in. A repeated frame — the same `frame_ts` served again while the car sleeps — says
-nothing new. Only a level (the sunshade) waits for a second frame, which tells where it stopped
-from what it moved past.
+nothing new; it only starts a kind that has no state yet, as an update adding one finds the car
+asleep, and what it reports on waking is then a change. Only a level (the sunshade) waits for a
+second frame, which tells where it stopped from what it moved past.
 
 The reading position and the per-kind state live in one `settings` row per car, written in the same
 transaction as the events it produced, so a restart at any point neither repeats nor loses a change.
@@ -52,6 +53,15 @@ def _v2l(r):
     return None if r["ac_port_mode"] is None else int(r["ac_port_mode"] == 2)
 
 
+def _battery_heat(r):
+    return None if r["thermal_request"] is None else int(r["thermal_request"] == 4)
+
+
+def _tyre_warning(column):
+    """The car's own pressure warning for one wheel, on at 1, as the Vehicle page reads it."""
+    return lambda r: None if r[column] is None else int(r[column] == 1)
+
+
 def _climate(r):
     return None if r["climate_on"] is None else int(r["climate_on"] == 1)
 
@@ -69,9 +79,16 @@ RULES = {
     "door_rear_right": _flag("door_rear_right_open"),
     "trunk": _flag("trunk_open"),
     "window_fl": _flag("window_fl_open"),
+    "window_fr": _flag("window_fr_open"),
     "window_rl": _flag("window_rl_open"),
+    "window_rr": _flag("window_rr_open"),
+    "tyre_fl": _tyre_warning("tire_fl_alarm"),
+    "tyre_fr": _tyre_warning("tire_fr_alarm"),
+    "tyre_rl": _tyre_warning("tire_rl_alarm"),
+    "tyre_rr": _tyre_warning("tire_rr_alarm"),
     "cable": _cable,
     "v2l": _v2l,
+    "battery_heat": _battery_heat,
     "climate": _climate,
     "defrost": _flag("climate_defrost"),
     "rapid_heat": _flag("climate_heating"),
@@ -89,8 +106,9 @@ _DETECTED = {**RULES, **LEVELS}
 _COLUMNS = ("id, recorded_at, frame_ts, latitude, longitude, soc, odometer_km, inside_temp, "
             "climate_target_temp, outside_temp, gear, speed_kmh, is_locked, door_driver_open, "
             "door_passenger_open, door_rear_left_open, door_rear_right_open, trunk_open, "
-            "window_fl_open, window_rl_open, plug_connected, ac_port_mode, "
-            "climate_on, climate_defrost, climate_heating, climate_cooling, ready, sunshade_pct")
+            "window_fl_open, window_fr_open, window_rl_open, window_rr_open, plug_connected, ac_port_mode, "
+            "climate_on, climate_defrost, climate_heating, climate_cooling, ready, sunshade_pct, "
+            "tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm, thermal_request")
 
 
 def load_state(conn, vehicle_id: int) -> dict:
@@ -132,11 +150,12 @@ def consume(conn, vehicle_id: int, max_rows=5000, on_live=None) -> int:
     events = []
     for r in rows:
         state["cursor_id"] = r["id"]
+        repeated = r["frame_ts"] is not None and r["frame_ts"] == state["last_frame_ts"]
         if r["frame_ts"] is not None:
-            if r["frame_ts"] == state["last_frame_ts"]:
-                continue
             state["last_frame_ts"] = r["frame_ts"]
         for kind, rule in _DETECTED.items():
+            if repeated and kind in kinds:
+                continue
             value = rule(r)
             if value is None:
                 continue

@@ -2091,7 +2091,7 @@ entra nello schermo.
 - **Filtri**: una parola (il nome dell'evento, l'esito di un comando, un luogo, da dove è partito o
   dove è arrivato un viaggio o dove è avvenuta una ricarica — il nome o l'indirizzo completo — o la nota di
   un viaggio o di una ricarica), i bottoni dei gruppi
-  (Sicurezza, Porte, Finestrini, Ricarica, Clima, Guida, Comandi) e, sotto ⚙, un intervallo di date e i
+  (Sicurezza, Porte, Finestrini, Gomme, Ricarica, Clima, Guida, Comandi) e, sotto ⚙, un intervallo di date e i
   singoli tipi. I filtri vivono nell'indirizzo: un link o un ricaricamento li conserva.
 - **Storico**: gli eventi derivano dalle posizioni che Mate già salva, quindi su un'installazione esistente
   il primo avvio rilegge tutto lo storico, una fetta per lettura, e finché non ha finito la pagina dice a che

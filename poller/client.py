@@ -82,7 +82,7 @@ class VehicleData:
     tire_fr_bar: float | None = None
     tire_rl_bar: float | None = None
     tire_rr_bar: float | None = None
-    # The car's own low-pressure alarm per wheel (2641 FL, 2648 FR, 2655 RL, 2662 RR): 1 on, 0 off,
+    # The car's own pressure alarm per wheel (2641 FL, 2648 FR, 2655 RL, 2662 RR): 1 on, 0 off,
     # None when it did not send one. Stored beside the pressures for the Overview's warning (D#483).
     tire_fl_alarm: int | None = None
     tire_fr_alarm: int | None = None
@@ -107,6 +107,8 @@ class VehicleData:
     # LATCHES at 1 for ~5-10 min after a charge, see _is_plugged_in), 2 = V2L bidirectional discharge
     # active. Verified on-car 2026-06-19: V2L switch ON + adapter → 47=2, battery discharging (1178>0).
     ac_port_mode: int = 0
+    # What the battery asks of its heating and cooling (signal 1186): 4 = heat, 0 = nothing; None = not reported.
+    thermal_request: int | None = None
     dc_gun_connected: bool | None = None  # DC fast-charge gun inserted (signal 1197); None = not reported
 
     # Climate detail (read+write validated on-car 2026-06-20): fan level (signal 1941 acAirVolume,
@@ -654,7 +656,8 @@ def _parse_signal(vin: str, sig: dict) -> VehicleData:
         odometer_reported=_sf(sig, "1318") is not None,
         unreported=frozenset(
             [column for column, key in _STATE_SIGNALS.items() if _si(sig, key) is None]
-            + [column for column, state in (("window_fl_open", win_states[0]), ("window_rl_open", win_states[2]))
+            + [column for column, state in zip(
+                ("window_fl_open", "window_fr_open", "window_rl_open", "window_rr_open"), win_states)
                if state is None]),
         gear=gear,
         vehicle_state=vehicle_state,
@@ -698,6 +701,7 @@ def _parse_signal(vin: str, sig: dict) -> VehicleData:
         ),
         plug_connected=_is_plugged_in(sig),
         dc_gun_connected=None if dc_gun is None else dc_gun != 0,
+        thermal_request=_si(sig, "1186"),
         charge_deferred=_is_deferred_charge(sig),
         remaining_charge_min=int(sig.get("1200") or 0),
         charge_voltage_v=_sf(sig, "1177"),   # absent is None, not 0 V (same rule as the temperatures)

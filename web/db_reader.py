@@ -4406,8 +4406,9 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             fan_level, recirculation, climate_mode,
             fuel_level_pct, fuel_range_km, combined_range_km, fuel_liters, frame_ts,
             tire_fl_bar, tire_fr_bar, tire_rl_bar, tire_rr_bar,
-            tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm,
+            window_fr_open, window_rr_open, thermal_request
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             vehicle_id,
             datetime.now(timezone.utc).isoformat(),
@@ -4454,8 +4455,10 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             # Tyre pressures in bar, as the poller's client._bar reads them: kPa / 100, absent → NULL (D#483).
             *(None if (kpa := _sf(signals, k)) is None else round(kpa / 100.0, 2)
               for k in ("2646", "2653", "2660", "2667")),
-            # …and the car's own low-pressure alarm per wheel, as the poller reads it (absent → NULL).
+            # …and the car's own pressure alarm per wheel, as the poller reads it (absent → NULL).
             *(_si(signals, k) for k in ("2641", "2648", "2655", "2662")),
+            *(None if state is None else int(state) for state in (_wstates[1], _wstates[3])),   # the right windows
+            _si(signals, "1186"),            # thermal_request
         ),
     )
     db.commit()
@@ -9205,17 +9208,20 @@ def flag_short_cloud_total(eb: dict, tot: dict, dist_km: float) -> dict:
 
 _TYRE_CORNERS = ("fl", "fr", "rl", "rr")
 
-# A tyre's word, by the bands the Vehicle page has always coloured it with: the car's own
-# low-pressure alarm or under 2.0 bar is too low, under 2.3 low, up to 3.0 normal, up to 3.3 high,
-# above too high. Too low and too high are red, low and high amber. One rule for both pages.
-_TYRE_RED = ("too_low", "too_high")
+# A tyre's word, by the bands the Vehicle page has always coloured it with: under 2.0 bar is too low,
+# under 2.3 low, up to 3.0 normal, up to 3.3 high, above too high. The car's own alarm makes it red, and
+# does not say which way the pressure is off: the bands do, and where they call it normal the word is
+# only a warning. Too low, too high and a warning are red, low and high amber. One rule for both pages.
+_TYRE_RED = ("too_low", "too_high", "warning")
 
 
 def tyre_status(bar, alarm=None):
-    """'too_low' | 'low' | 'normal' | 'high' | 'too_high', or None with no pressure to judge."""
+    """'too_low' | 'low' | 'normal' | 'high' | 'too_high' | 'warning', or None with no pressure to judge."""
     if bar is None:
         return None
-    if alarm == 1 or bar < 2.0:
+    if alarm == 1:
+        return "too_low" if bar < 2.3 else "warning" if bar <= 3.0 else "too_high"
+    if bar < 2.0:
         return "too_low"
     if bar < 2.3:
         return "low"
@@ -13104,8 +13110,9 @@ def assign_charging_place(charge_id, place_id):
 EVENT_GROUPS = {
     "security": ("unlocked",),
     "doors": ("door_driver", "door_passenger", "door_rear_left", "door_rear_right", "trunk"),
-    "windows": ("window_fl", "window_rl", "sunshade_level"),
-    "charging": ("cable", "v2l", "charge"),
+    "windows": ("window_fl", "window_fr", "window_rl", "window_rr", "sunshade_level"),
+    "tyres": ("tyre_fl", "tyre_fr", "tyre_rl", "tyre_rr"),
+    "charging": ("cable", "v2l", "battery_heat", "charge"),
     "climate": ("climate", "defrost", "rapid_heat", "rapid_cool"),
     "driving": ("ready", "trip"),
     "commands": ("command",),
@@ -13114,15 +13121,17 @@ EVENT_KINDS = tuple(k for kinds in EVENT_GROUPS.values() for k in kinds)
 EVENT_SIGNAL_KINDS = tuple(k for k in EVENT_KINDS if k not in ("trip", "charge", "command"))
 EVENT_LEVEL_KINDS = ("sunshade_level",)        # poller/events.py's LEVELS: a level reached, not a span
 EVENT_GROUP_OF = {k: g for g, kinds in EVENT_GROUPS.items() for k in kinds}
-EVENT_GROUP_ICONS = {"security": "🔒", "doors": "🚪", "windows": "🪟", "charging": "🔌",
+EVENT_GROUP_ICONS = {"security": "🔒", "doors": "🚪", "windows": "🪟", "tyres": "🛞", "charging": "🔌",
                      "climate": "🌡️", "driving": "🚗", "commands": "📲"}
-EVENT_GROUP_COLORS = {"security": "#f59e0b", "doors": "#a78bfa", "windows": "#38bdf8",
+EVENT_GROUP_COLORS = {"security": "#f59e0b", "doors": "#a78bfa", "windows": "#38bdf8", "tyres": "#f43f5e",
                       "charging": "#22c55e", "climate": "#f97316", "driving": "#14b8a6",
                       "commands": "#94a3b8"}
 EVENT_ICONS = {
     "unlocked": "🔓", "door_driver": "🚪", "door_passenger": "🚪", "door_rear_left": "🚪",
-    "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_rl": "🪟",
-    "sunshade_level": "☀️", "cable": "🔌", "v2l": "💡", "charge": "⚡", "climate": "🌡️", "defrost": "🧊", "rapid_heat": "🔥",
+    "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_fr": "🪟", "window_rl": "🪟", "window_rr": "🪟",
+    "tyre_fl": "🛞", "tyre_fr": "🛞", "tyre_rl": "🛞", "tyre_rr": "🛞",
+    "sunshade_level": "☀️", "cable": "🔌", "v2l": "💡", "battery_heat": "♨️", "charge": "⚡",
+    "climate": "🌡️", "defrost": "🧊", "rapid_heat": "🔥",
     "rapid_cool": "❄️", "ready": "🟢", "trip": "🗺", "command": "📲",
 }
 # How far back the Events list reaches, counted back from today: days as days, months to the same

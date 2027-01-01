@@ -2107,7 +2107,7 @@ final de la lista aparece en pantalla.
 - **Filtros**: una palabra (el nombre del evento, el resultado de una orden, un lugar, dónde empezó o
   terminó un trayecto o dónde fue una carga — su nombre o su dirección completa — o la nota de un trayecto
   o de una carga), las píldoras de
-  grupo (Seguridad, Puertas, Ventanillas, Carga, Clima, Conducción, Órdenes) y, bajo ⚙, un rango de fechas y
+  grupo (Seguridad, Puertas, Ventanillas, Neumáticos, Carga, Clima, Conducción, Órdenes) y, bajo ⚙, un rango de fechas y
   tipos sueltos. Los filtros viven en la dirección: un enlace o una recarga los conserva.
 - **Histórico**: los eventos se derivan de las posiciones que Mate ya guarda, así que en una instalación
   existente el primer arranque relee todo el histórico, un trozo por lectura, y hasta terminar la página dice
