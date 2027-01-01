@@ -780,3 +780,72 @@ def test_a_sunshade_command_from_part_way_is_busy_until_the_end_it_asked_for(com
     _tick(page, 6_000)                           # the 15 s refetch brings the end
     assert not page.evaluate("isBusy()")
     assert page.errors == []
+
+
+@pytest.fixture
+def climate_on(mate):
+    """The poller's side: the climate cooling at 22 degrees and fan 3, so its sliders can be moved."""
+    def report(*values, vehicle=1):
+        conn = sqlite3.connect(mate.db)
+        conn.execute("UPDATE positions SET climate_on = ?, climate_mode = ?, climate_target_temp = ?, fan_level = ?"
+                     " WHERE vehicle_id = ?", (*values, vehicle))
+        conn.commit()
+        conn.close()
+    report(1, 1, 22, 3)
+    yield report
+    for vehicle in (1, 2):
+        report(None, None, None, None, vehicle=vehicle)
+
+
+def _move(page, slider, value):
+    """The thumb let go at `value`: the readout follows and the setting is sent."""
+    page.eval_on_selector(slider, "(el, v) => { el.value = v; el.dispatchEvent(new Event('input'));"
+                                  " el.dispatchEvent(new Event('change', {bubbles: true})); }", value)
+    page.wait_for_timeout(300)
+
+
+def _temperature(page):
+    return page.input_value("#clim-temp-slider"), page.text_content("#clim-temp-val")
+
+
+def test_a_temperature_just_set_stays_until_the_car_reports_it(commands, climate_on):
+    page, _ = commands(0, fake_clock=True)
+    page.route("**/api/climate-temp", lambda r: r.fulfill(content_type="text/html", body="<span>✓ 24°C</span>"))
+    _move(page, "#clim-temp-slider", "24")
+    for ms in (2_000, 4_000, 4_000):             # refetch after refetch, the car still reporting 22
+        _tick(page, ms)
+        assert _temperature(page) == ("24", "24")
+    climate_on(1, 1, 24, 3)
+    _tick(page, 6_000)
+    climate_on(1, 1, 20, 3)                      # from here on the car is what the slider shows
+    _tick(page, 8_000)
+    assert _temperature(page) == ("20", "20")
+
+
+def test_a_temperature_kept_for_one_car_is_not_put_on_the_other(commands, climate_on, choose_car):
+    page, _ = commands(0, fake_clock=True)
+    page.route("**/api/climate-temp", lambda r: r.fulfill(content_type="text/html", body="<span>✓ 24°C</span>"))
+    climate_on(1, 1, 19, 2, vehicle=2)
+    _move(page, "#clim-temp-slider", "24")
+    choose_car(VIN_B)                            # in another tab
+    _tick(page, 2_000)
+    assert _temperature(page) == ("19", "19")
+
+
+@pytest.mark.parametrize("path, slider, label, before", [
+    ("api/climate-temp", "#clim-temp-slider", "#clim-temp-val", "22"),
+    ("api/climate-fan", "#clim-fan-slider", "#clim-fan-val", "3"),
+])
+def test_a_setting_the_car_never_reports_is_given_up_in_a_slider_still_focused(
+        commands, climate_on, path, slider, label, before):
+    """The page does not refresh by itself while a slider has the focus."""
+    page, _ = commands(0, fake_clock=True)
+    page.route("**/" + path, lambda r: r.fulfill(content_type="text/html", body="<span>✓</span>"))
+    page.focus(slider)
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(300)
+    for ms in (2_000, 4_000, 4_000, 6_000, 8_000, 8_000):
+        _tick(page, ms)
+    assert page.input_value(slider) != before    # still kept after 32 seconds
+    _tick(page, 9_000)
+    assert (page.input_value(slider), page.text_content(label)) == (before, before)

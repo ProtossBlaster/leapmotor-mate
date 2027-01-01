@@ -66,18 +66,33 @@ document.addEventListener('htmx:sendAbort', function (e) {
 // only a few seconds later. Keep the value the user JUST set visible across grid refetches until the
 // car's REAL value catches up — otherwise a refetch swaps in the stale pre-command value and the thumb
 // "snaps back", making it look like the command never took. Released when the car matches (or after 40s).
-var climPending = {};  // sliderId -> {val, lblId, until}
-function climMarkPending(sliderId, lblId) {
-  var inp = document.getElementById(sliderId);
-  if (inp) climPending[sliderId] = {val: inp.value, lblId: lblId, until: Date.now() + 40000};
+var climPending = {};  // sliderId -> {val, lblId, vin, until}
+var CLIM_HOLD_MS = 40000;
+function climMarkPending(el, lblId, val) {
+  var id = el.id, p = climPending[id] = {val: val, lblId: lblId, vin: steerCar(el), until: Date.now() + CLIM_HOLD_MS};
+  setTimeout(function () {
+    if (climPending[id] !== p) return;
+    var inp = document.getElementById(id);
+    delete climPending[id];
+    // Back to what the car last reported. Here, as no refetch may come: the page's own skips a slider that has the focus.
+    if (inp && steerCar(inp) === p.vin && inp.value === val && !inp.classList.contains('htmx-request')) climShow(inp, lblId, inp.defaultValue);
+  }, CLIM_HOLD_MS);
+}
+function climShow(inp, lblId, val) {
+  inp.value = val;
+  var lbl = document.getElementById(lblId); if (lbl) lbl.textContent = val;
+}
+function climHeld(id) {              // the value held for this slider, for the car the grid shows
+  var p = climPending[id], inp = document.getElementById(id);
+  if (p && (!inp || Date.now() > p.until || steerCar(inp) !== p.vin)) delete climPending[id];
+  return climPending[id];
 }
 function climReapply() {
   Object.keys(climPending).forEach(function (id) {
-    var p = climPending[id], inp = document.getElementById(id);
-    if (!inp || Date.now() > p.until) { delete climPending[id]; return; }
-    if (inp.value === p.val) { delete climPending[id]; return; }   // car caught up → release
-    inp.value = p.val;                                             // keep the user's choice visible
-    var lbl = document.getElementById(p.lblId); if (lbl) lbl.textContent = p.val;
+    var p = climHeld(id), inp = document.getElementById(id);
+    if (!p) return;
+    if (inp.defaultValue === p.val) { delete climPending[id]; return; }   // drawn with it: the car caught up → release
+    climShow(inp, p.lblId, p.val);                                 // keep the user's choice visible
   });
 }
 
@@ -150,6 +165,7 @@ setInterval(function () {
 
 document.addEventListener('htmx:beforeRequest', function(e) {
   var path = (e.detail.pathInfo || {}).requestPath || '';
+  if (e.detail.elt.type === 'range') e.detail.requestConfig.slid = e.detail.elt.value;   // it may move on before the answer
   if (path.indexOf('api/command/') !== -1) {
     if (sending || isBusy()) { e.preventDefault(); return; }   // a command is already in progress — block (no popup)
     sending = true; sendingSince = Date.now();
@@ -205,9 +221,10 @@ document.addEventListener('htmx:afterRequest', function(e) {
     }
     cmdBusyTick();
   }
+  var slid = e.detail.requestConfig.slid;
   if (isClim && e.detail.successful) {   // remember the value just set so refetches don't snap it back
-    if (path === 'api/climate-temp') climMarkPending('clim-temp-slider', 'clim-temp-val');
-    if (path === 'api/climate-fan')  climMarkPending('clim-fan-slider', 'clim-fan-val');
+    if (path === 'api/climate-temp') climMarkPending(e.detail.elt, 'clim-temp-val', slid);
+    if (path === 'api/climate-fan')  climMarkPending(e.detail.elt, 'clim-fan-val', slid);
   }
   // Refetch the grid so the real state — and the toggled button that ends the wait — lands.
   if (e.detail.successful) { refetchWaits = false; [1500, 5000, 9000, 15000, 23000, 31000].forEach(function (ms) { setTimeout(refreshCmdGrid, ms); }); }
