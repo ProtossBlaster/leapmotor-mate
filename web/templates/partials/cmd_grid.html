@@ -50,10 +50,9 @@
     {% if editable %}
     <button
       hx-post="api/command/{{ cmd }}"
-      hx-target="#result-{{ cmd }}"
+      hx-target="#cmd-answer"
       hx-swap="innerHTML"
       hx-indicator="#spin-{{ cmd }}"
-      onclick="document.getElementById('result-{{ cmd }}').innerHTML=''"
       class="w-full px-2 py-1.5 rounded-md text-xs font-medium text-white border active:scale-95 transition-all cursor-pointer
         {% if on %}border-slate-600 hover:bg-slate-600{% else %}border-{{c}}-500/40 hover:bg-{{c}}-500/20{% endif %}">
       {% if on %}{{ t('btn_off') }}{% else %}{{ t('btn_on') }}{% endif %}
@@ -67,7 +66,6 @@
     {% endif %}
     <div class="flex items-center gap-1 min-h-[16px]">
       <span id="spin-{{ cmd }}" class="htmx-indicator text-brand text-xs">⏳</span>
-      <span id="result-{{ cmd }}" class="text-[11px]"></span>
     </div>
   </div>
 </div>
@@ -84,18 +82,16 @@
   <div class="mt-auto w-full flex flex-col items-center gap-1">
     <button
       hx-post="api/command/{{ cmd }}"
-      hx-target="#result-{{ cmd }}"
+      hx-target="#cmd-answer"
       hx-swap="innerHTML"
       hx-indicator="#spin-{{ cmd }}"
       {% if confirm %}hx-confirm="{{ confirm }}"{% endif %}
-      onclick="document.getElementById('result-{{ cmd }}').innerHTML=''"
       class="w-full px-2 py-1.5 rounded-md text-xs font-medium text-white border border-slate-600
              hover:bg-slate-600 hover:border-brand/50 active:scale-95 transition-all cursor-pointer">
       {{ btn_label }}
     </button>
     <div class="flex items-center gap-1 min-h-[16px]">
       <span id="spin-{{ cmd }}" class="htmx-indicator text-brand text-xs">⏳</span>
-      <span id="result-{{ cmd }}" class="text-[11px]"></span>
     </div>
   </div>
 </div>
@@ -109,20 +105,18 @@
 {% else %}{% set cmd = cmd_close %}{% set label = t('btn_close') %}{% set confirm = confirm_close %}{% endif %}
 <button
   hx-post="api/command/{{ cmd }}"
-  hx-target="#result-{{ cmd }}"
+  hx-target="#cmd-answer"
   hx-swap="innerHTML"
   hx-indicator="#spin-{{ cmd }}"
   {# Skip the "are you sure?" prompt when driving — the command is blocked anyway, so go
      straight to the "vehicle in motion" notice instead of asking then refusing. #}
   {% if confirm and not suppress_confirm %}hx-confirm="{{ confirm }}"{% endif %}
-  onclick="document.getElementById('result-{{ cmd }}').innerHTML=''"
   class="w-full px-2 py-1.5 rounded-md text-xs font-medium text-white border border-slate-600
          hover:bg-slate-600 hover:border-brand/50 active:scale-95 transition-all cursor-pointer">
   {{ label }}
 </button>
 <div class="flex items-center justify-center gap-1 min-h-[16px]">
   <span id="spin-{{ cmd }}" class="htmx-indicator text-brand text-xs">⏳</span>
-  <span id="result-{{ cmd }}" class="text-[11px]"></span>
 </div>
 {% endmacro %}
 
@@ -221,7 +215,7 @@
             {% if (wins_stops | default([])) | length <= 6 %}{% for s in wins_stops %}<span>{{ t('wins_closed_state') if s == 0 else (s ~ '%') }}</span>{% endfor %}
             {% else %}<span>{{ t('wins_closed_state') }}</span><span>100%</span>{% endif %}
           </div>
-          <div class="text-[10px] text-slate-400"><span id="wins-pct">{{ (0 if (wins is not none and not wins) else (wins_pct | default(0))) ~ '%' }}</span> <span id="wins-res" class="text-emerald-400"></span></div>
+          <div class="text-[10px] text-slate-400"><span id="wins-pct">{{ (0 if (wins is not none and not wins) else (wins_pct | default(0))) ~ '%' }}</span></div>
           </div>
         </div>
       </div>
@@ -258,7 +252,6 @@
                  oninput="shadeLbl(this.value)" onchange="shadeSet(this.value, this)">
           <div class="flex items-center justify-between text-[9px] text-slate-500 px-0.5"><span>○ {{ t('shade_closed_state') }}</span><span>100%</span></div>
           <div id="shade-pct" class="text-[10px] text-slate-400">{{ shade_pct }}%</div>
-          <div id="shade-res" class="text-[10px] text-emerald-400"></div>
           </div>
           {% elif shade_pct is not none %}
           {# Drawn like the windows' slider track, no thumb: the car takes no position, so this only shows one. #}
@@ -335,10 +328,9 @@
         <div class="mt-auto w-full space-y-1">
           <input type="range" min="18" max="32" step="1" value="{{ _ctemp }}" name="temp" id="clim-temp-slider"
                  class="w-full {% if clim_temp_ed %}cursor-pointer accent-blue-400{% else %}cursor-not-allowed accent-slate-600{% endif %}"
-                 {% if clim_temp_ed %}hx-post="api/climate-temp" hx-trigger="change" hx-target="#clim-temp-res" hx-swap="innerHTML"
+                 {% if clim_temp_ed %}hx-post="api/climate-temp" hx-trigger="change" hx-target="#cmd-answer" hx-swap="innerHTML"
                  oninput="document.getElementById('clim-temp-val').textContent=this.value"{% else %}disabled{% endif %}>
           <div class="flex justify-between text-[9px] text-slate-500 px-0.5"><span>18°</span><span>32°</span></div>
-          <div id="clim-temp-res" class="text-[11px] text-emerald-400 min-h-[16px]"></div>
         </div>
       </div>
       {# Fan slider-tile — value always shown; editable only in the 3 manual modes (clim_fan_ed) #}
@@ -349,10 +341,9 @@
         <div class="mt-auto w-full space-y-1">
           <input type="range" min="1" max="{{ fan_top }}" step="1" value="{{ _cfan }}" name="level" id="clim-fan-slider"
                  class="w-full {% if clim_fan_ed %}cursor-pointer accent-teal-400{% else %}cursor-not-allowed accent-slate-600{% endif %}"
-                 {% if clim_fan_ed %}hx-post="api/climate-fan" hx-trigger="change" hx-target="#clim-fan-res" hx-swap="innerHTML"
+                 {% if clim_fan_ed %}hx-post="api/climate-fan" hx-trigger="change" hx-target="#cmd-answer" hx-swap="innerHTML"
                  oninput="document.getElementById('clim-fan-val').textContent=this.value"{% else %}disabled{% endif %}>
           <div class="flex justify-between text-[9px] text-slate-500 px-0.5"><span>1</span><span>{{ fan_top }}</span></div>
-          <div id="clim-fan-res" class="text-[11px] text-emerald-400 min-h-[16px]"></div>
         </div>
       </div>
     </div>
@@ -389,11 +380,11 @@
         <div class="w-full mt-auto">
           <input type="range" min="0" max="3" step="1" value="{{ c.value }}" name="level"
                  hx-post="api/seat/{{ c.func }}/{{ c.position }}" hx-trigger="change"
-                 hx-target="#sr-{{ c.func }}-{{ c.position }}" hx-swap="innerHTML"
+                 hx-target="#cmd-answer" hx-swap="innerHTML"
                  class="w-full cursor-pointer {% if c.accent == 'vent' %}accent-blue-400{% else %}accent-orange-400{% endif %}"
                  oninput="document.getElementById('sm-{{ c.func }}-{{ c.position }}').textContent=(this.value==0?'{{ t('lvl_off') }}':('{{ t('lvl_abbr') }} '+this.value))">
           <div class="flex items-center justify-between text-[9px] text-slate-500 px-0.5"><span>{{ t('lvl_off') }}</span><span>1</span><span>2</span><span>3</span></div>
-          <div class="text-[10px] text-slate-400 mt-0.5"><span id="sm-{{ c.func }}-{{ c.position }}">{{ t('lvl_off') if c.value == 0 else (t('lvl_abbr') ~ ' ' ~ c.value) }}</span> <span id="sr-{{ c.func }}-{{ c.position }}" class="text-emerald-400"></span></div>
+          <div class="text-[10px] text-slate-400 mt-0.5"><span id="sm-{{ c.func }}-{{ c.position }}">{{ t('lvl_off') if c.value == 0 else (t('lvl_abbr') ~ ' ' ~ c.value) }}</span></div>
         </div>
         {% elif c.control == 'steering' %}
         {# The seat slider's twin, but it posts the existing on/off commands: the position picks which.
@@ -402,28 +393,24 @@
         <div class="w-full mt-auto">
           {# hx-sync: a change while this slider's own command is still out is dropped. Queued (htmx's default)
              it would go out once the answer is in — as a repeat of the command after an error, when the page
-             has no busy floor to refuse it.
-             The endpoint follows the thumb only when a move of the thumb (a change event) sends the request:
-             the layout's "Try again" replays a failed request from this element without one, and by then the
-             thumb is back on the car's level. #}
+             has no busy floor to refuse it. #}
           <input type="range" min="0" max="2" step="1" value="{{ c.value }}" aria-label="{{ t(c.label_key) }}"
                  hx-post="api/command/{{ c.cmd_on }}" hx-trigger="change" hx-sync="this:drop"
-                 hx-on::config-request="if (event.detail.triggeringEvent && this.value == 0) event.detail.path = 'api/command/{{ c.cmd_off }}'"
-                 hx-target="#tg-{{ c.skey }}" hx-swap="innerHTML"
+                 hx-on::config-request="if (this.value == 0) event.detail.path = 'api/command/{{ c.cmd_off }}'"
+                 hx-target="#cmd-answer" hx-swap="innerHTML"
                  class="w-full cursor-pointer accent-orange-400"
                  oninput="steerLevel(this)">
           <div class="flex items-center justify-between text-[9px] text-slate-500 px-0.5"><span>{{ t('lvl_off') }}</span><span{% if c.value != 1 %} class="opacity-40"{% endif %}>1</span><span>2</span></div>
-          <div class="text-[10px] text-slate-400 mt-0.5 min-h-[14px] leading-tight"><span id="sm-{{ c.skey }}">{{ t('lvl_off') if c.value == 0 else (t('lvl_abbr') ~ ' ' ~ c.value) }}</span> <span id="spin-{{ c.skey }}" class="htmx-indicator text-brand text-xs">⏳</span><span id="tg-{{ c.skey }}" class="text-emerald-400"></span></div>
+          <div class="text-[10px] text-slate-400 mt-0.5 min-h-[14px] leading-tight"><span id="sm-{{ c.skey }}">{{ t('lvl_off') if c.value == 0 else (t('lvl_abbr') ~ ' ' ~ c.value) }}</span> <span id="spin-{{ c.skey }}" class="htmx-indicator text-brand text-xs">⏳</span></div>
         </div>
         {% elif c.control == 'toggle' %}
         <form class="w-full mt-auto" hx-post="api/command/{{ c.cmd_off if c.on else c.cmd_on }}"
-              hx-target="#tg-{{ c.skey }}" hx-swap="innerHTML"
-              onsubmit="document.getElementById('tg-{{ c.skey }}').innerHTML=''">
+              hx-target="#cmd-answer" hx-swap="innerHTML">
           <button type="submit" class="w-full px-2 py-1 rounded-md text-xs font-medium text-white border active:scale-95 transition-all cursor-pointer
             {% if c.on %}border-slate-600 hover:bg-slate-600{% else %}border-orange-500/40 hover:bg-orange-500/20{% endif %}">
             {{ t('btn_off') if c.on else t('btn_on') }}
           </button>
-          <div class="text-[10px] mt-0.5 min-h-[14px] leading-tight"><span id="spin-{{ c.skey }}" class="htmx-indicator text-brand text-xs">⏳</span><span id="tg-{{ c.skey }}" class="text-emerald-400"></span></div>
+          <div class="text-[10px] mt-0.5 min-h-[14px] leading-tight"><span id="spin-{{ c.skey }}" class="htmx-indicator text-brand text-xs">⏳</span></div>
         </form>
         {% endif %}
       </div>

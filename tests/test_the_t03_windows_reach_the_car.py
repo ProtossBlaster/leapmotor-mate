@@ -95,9 +95,9 @@ def test_the_slider_sits_inside_what_the_css_hides():
     grid = (Path(__file__).resolve().parents[1] / 'web/templates/partials/cmd_grid.html').read_text()
     wrapper = grid.index('<div data-post="api/windows"')
     slider = grid.index('onchange="winsSet(this.value, this)"')
-    result = grid.index('id="wins-res"')
-    closing = grid.index('</div>', result)
-    assert wrapper < slider < result < closing
+    readout = grid.index('id="wins-pct"')
+    closing = grid.index('</div>', readout)
+    assert wrapper < slider < readout < closing
 
 
 def _session(monkeypatch, failure):

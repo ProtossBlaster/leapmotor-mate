@@ -1,0 +1,10 @@
+{# The last commands, the newest first (main.cmd_log). While one waits for the car's state to settle it, or the
+   shade is on its way, they are asked for again: this reads Mate's own log and nothing goes to the car. #}
+<div id="cmd-rows" data-vin="{{ vin }}" hx-get="api/cmd-log" hx-target="this" hx-swap="outerHTML"
+     hx-trigger="cmdLog from:body{% if moving or rows|selectattr('waiting')|list %}, every 5s{% endif %}">
+{%- for r in rows %}{% set icon, colour = look(r.outcome) %}
+  <div class="cmd-row" data-id="{{ r.id }}"{% if r.id in shade_moves %} data-move="{{ shade_moves[r.id] }}"{% endif %}><time>{{ r.time }}</time>{% if r.action %}<b>{{ r.action }}</b>{% endif %}
+    <span class="cmd-said" style="color:var(--{{ colour }})">{{ icon }} {{ r.text[:1]|upper }}{{ r.text[1:] }}
+      {%- if r.outcome in may_have_run %}<small>{{ t('cmd_may_have_run') }}</small>{% endif %}</span></div>
+{%- endfor %}
+</div>

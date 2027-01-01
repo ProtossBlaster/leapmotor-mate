@@ -84,7 +84,7 @@ def test_the_climate_card_counts_to_the_cars_top_speed(tmp_path, monkeypatch, fu
 def test_the_commands_slider_spans_every_speed_the_car_takes(tmp_path, monkeypatch, func_config, top):
     _, client = _car(tmp_path, monkeypatch, func_config, **{"1941": 3})
     page = client.get("/api/cmd-grid").text
-    tile = page[page.index('id="clim-fan-val"'):page.index('id="clim-fan-res"')]
+    tile = page[page.index('id="clim-fan-val"'):].split("</div>\n      </div>")[0]
     assert re.search(rf'</span> / {top}</span>', tile), "the badge counts to the top speed"
     assert f'min="1" max="{top}"' in tile, "the slider ends at it"
     assert re.search(rf"<span>1</span><span>{top}</span>", tile), "and so does its scale"

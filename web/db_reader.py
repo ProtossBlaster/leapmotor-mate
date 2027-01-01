@@ -5424,6 +5424,30 @@ def command_action_text(action: Optional[str], t) -> str:
     return "" if t(key) == key else t(key)
 
 
+def recent_commands(t, vin: str, settling=(), limit: int = 5, hours: int = 12) -> list[dict]:
+    """The last commands sent to the car `vin`, the newest first, as the line under the controls says them.
+    `settling`: the rows the car's state is being read for. No older than `hours`, so that a time without a
+    date can only be today's or last night's."""
+    now = datetime.now(timezone.utc)
+    try:
+        db = _conn_rw()
+        _ensure_command_log(db)
+        rows = db.execute(
+            "SELECT id, ts, action, outcome, latency_ms, code FROM command_log WHERE vin IS NOT NULL"
+            " AND lower(vin) = lower(?) AND ts >= ? ORDER BY id DESC LIMIT ?",
+            (vin, (now - timedelta(hours=hours)).isoformat(), limit)).fetchall()
+    except sqlite3.Error:
+        return []
+    out = []
+    for r in rows:
+        waiting = r["outcome"] == "accepted_unconfirmed" and r["id"] in settling
+        out.append({"id": r["id"], "time": _local_dt(r["ts"]).strftime("%H:%M:%S"), "outcome": r["outcome"],
+                    "action": command_action_text(r["action"], t), "waiting": waiting,
+                    "text": t("events_outcome_accepted_waiting") if waiting
+                    else command_outcome_text(r["outcome"], r["latency_ms"], t, r["code"])})
+    return out
+
+
 def command_responsiveness(last_n: int = 24, min_samples: int = 3) -> dict:
     """How reliably the car answers commands — a proxy for its cellular coverage. Window is by
     COUNT (the LAST `last_n` commands), NOT by time: it stays visible between command sessions
