@@ -951,6 +951,7 @@
     "prep_once": "Uma vez",
     "prep_no_sched": "Sem preparações agendadas.",
     "prep_unreadable": "Não foi possível ler as preparações agendadas na cloud da Leapmotor. Tenta novamente.",
+    "prep_gone": "Este agendamento já não está no carro. Recarrega a página.",
     "prep_del_confirm": "Eliminar esta preparação agendada?",
     "prep_pick_one": "Seleciona pelo menos uma opção.",
     "prep_sent": "Enviado",

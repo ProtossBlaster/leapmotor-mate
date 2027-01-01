@@ -7104,18 +7104,9 @@ def _parse_prepare_form(form) -> dict:
     seats = {k: (v if v in ("off", "heat", "vent") else "off") for k, v in seats.items()}
     steering = (form.get("steering") or "") in ("1", "on", "true", "True")
     mirror = (form.get("mirror") or "") in ("1", "on", "true", "True")
-    dest = None
-    dlat, dlon = (form.get("dest_lat") or "").strip(), (form.get("dest_lon") or "").strip()
-    if dlat and dlon:
-        try:
-            float(dlat); float(dlon)
-            dest = {"lat": dlat, "lon": dlon, "address": (form.get("dest_address") or "").strip(),
-                    "name": (form.get("dest_name") or "").strip(), "key": ""}
-        except (ValueError, TypeError):
-            dest = None
     return command_client.build_prepare_bundle(
         ac_preset=ac_preset, ac_temperature=ac_temp, seats=seats,
-        steering=steering, mirror=mirror, dest=dest)
+        steering=steering, mirror=mirror)
 
 
 @app.get("/api/prepare-car/schedules", response_class=HTMLResponse)
@@ -7131,7 +7122,8 @@ async def prepare_car_schedules_api(request: Request):
 @app.post("/api/prepare-car/schedule", response_class=HTMLResponse)
 async def save_prepare_car_schedule_api(request: Request):
     """Add or edit (by set_id) one prepare-car schedule entry (cmd 361). Full-state replacement: we
-    read the current list, replace/append our entry, and write them all back. start_time is anchored
+    read the current list, replace/append our entry, and write them all back. An edited entry starts from
+    the one on the car: `keep` names the parts the driver left alone. start_time is anchored
     to the next future occurrence (the -2 expired-appointment lesson). Fired only on save."""
     import re, asyncio, time as _t
     form = await request.form()
@@ -7141,16 +7133,23 @@ async def save_prepare_car_schedule_api(request: Request):
         return HTMLResponse(f'<span style="color:var(--red)">✗ {t("sched_bad_time")}</span>', status_code=400)
     days = sorted(int(d) for d in form.getlist("days") if str(d).isdigit() and 0 <= int(d) <= 6)
     set_id = (form.get("set_id") or "").strip() or None
-    bundle = _parse_prepare_form(form)
-    if not bundle:
+    bundle, kept = _parse_prepare_form(form), (form.get("keep") or "").split()
+    if not bundle and not kept:
         return HTMLResponse(f'<span style="color:var(--red)">✗ {t("prep_pick_one")}</span>', status_code=400)
 
     def _save():
         cur = command_client.get_prepare_car_schedule()
         if cur is None:      # not read is not empty: this write replaces the whole list on the car
             return False, t("prep_unreadable")
-        entry = command_client.build_prepare_entry(
-            bundle=bundle, start_hhmm=start, day_positions=days, set_id=set_id)
+        if set_id:
+            was = next((e for e in cur if e.get("set_id") == set_id), None)
+            if was is None:
+                return False, t("prep_gone")
+            entry = command_client.edit_prepare_entry(was, bundle, kept, start_hhmm=start, day_positions=days)
+            if not entry["datacontent"]:
+                return False, t("prep_pick_one")
+        else:
+            entry = command_client.build_prepare_entry(bundle=bundle, start_hhmm=start, day_positions=days)
         others = []
         for e in cur:
             if e.get("set_id") == entry["set_id"]:
@@ -7191,7 +7190,7 @@ async def delete_prepare_car_schedule_api(request: Request):
     ok, msg = await asyncio.get_event_loop().run_in_executor(None, _del)
     if ok:
         return HTMLResponse(f'<span style="color:var(--green)">✓ {t("sched_saved")}</span>',
-                            headers={"HX-Trigger": "prepareCarSaved"})
+                            headers={"HX-Trigger": json.dumps({"prepareCarSaved": {"gone": set_id}})})
     return HTMLResponse(_cmd_error_html(msg))
 
 

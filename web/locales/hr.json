@@ -951,6 +951,7 @@
     "prep_once": "Jednom",
     "prep_no_sched": "Nema zakazanih priprema.",
     "prep_unreadable": "Zakazane pripreme nije bilo moguće pročitati iz Leapmotor oblaka. Pokušajte ponovno.",
+    "prep_gone": "Ovog rasporeda više nema u automobilu. Ponovno učitajte stranicu.",
     "prep_del_confirm": "Izbrisati ovu zakazanu pripremu?",
     "prep_pick_one": "Odaberite barem jednu opciju.",
     "prep_sent": "Poslano",

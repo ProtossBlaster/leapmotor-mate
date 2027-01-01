@@ -951,6 +951,7 @@
     "prep_once": "Once",
     "prep_no_sched": "No scheduled preparations.",
     "prep_unreadable": "The scheduled preparations could not be read from the Leapmotor cloud. Try again.",
+    "prep_gone": "This schedule is no longer on the car. Reload the page.",
     "prep_del_confirm": "Delete this scheduled preparation?",
     "prep_pick_one": "Select at least one option.",
     "prep_sent": "Sent",

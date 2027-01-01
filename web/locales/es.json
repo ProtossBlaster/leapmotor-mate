@@ -951,6 +951,7 @@
     "prep_once": "Una sola vez",
     "prep_no_sched": "No hay ninguna preparación programada.",
     "prep_unreadable": "No se han podido leer las preparaciones programadas de la nube de Leapmotor. Vuelve a intentarlo.",
+    "prep_gone": "Esta programación ya no está en el coche. Vuelve a cargar la página.",
     "prep_del_confirm": "¿Eliminar esta preparación programada?",
     "prep_pick_one": "Elige al menos una opción.",
     "prep_sent": "Enviado",

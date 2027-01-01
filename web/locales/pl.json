@@ -951,6 +951,7 @@
     "prep_once": "Raz",
     "prep_no_sched": "Brak zaplanowanych przygotowań.",
     "prep_unreadable": "Nie udało się odczytać zaplanowanych przygotowań z chmury Leapmotor. Ponów próbę.",
+    "prep_gone": "Tego harmonogramu nie ma już w samochodzie. Odśwież stronę.",
     "prep_del_confirm": "Usunąć to zaplanowane przygotowanie?",
     "prep_pick_one": "Wybierz co najmniej jedną opcję.",
     "prep_sent": "Wysłano",

@@ -1153,10 +1153,9 @@ PREPARE_SEAT_CODES = {"off": "0", "heat": "3", "vent": "13"}
 
 
 def build_prepare_bundle(*, ac_preset=None, ac_temperature=None,
-                         seats=None, steering=False, mirror=False, dest=None) -> dict:
+                         seats=None, steering=False, mirror=False) -> dict:
     """Build the prepare-car `datacontent` bundle. Omits any dimension that is off (matching the app).
-    `seats` = {"driver"|"copilot"|"left_rear"|"right_rear": "off"|"heat"|"vent"}. `dest` = None or
-    {"lat","lon","address","name","key"}."""
+    `seats` = {"driver"|"copilot"|"left_rear"|"right_rear": "off"|"heat"|"vent"}."""
     bundle: dict = {}
     if ac_preset:
         spec = CLIMATE_PRESETS.get(ac_preset)
@@ -1179,13 +1178,6 @@ def build_prepare_bundle(*, ac_preset=None, ac_temperature=None,
         bundle["steeringWheelHeatCtrl"] = {"enable": True, "level": "2"}
     if mirror:
         bundle["rearMirrorHeating"] = {"enable": True, "value": "2"}
-    if dest and dest.get("lat") is not None and dest.get("lon") is not None:
-        bundle["syn_path"] = {
-            "address": str(dest.get("address", "")), "addressname": str(dest.get("name", "")),
-            "addresskey": str(dest.get("key", "")), "config": "0110",
-            "latitude": str(dest["lat"]), "longitude": str(dest["lon"]),
-            "linenum": "0", "enable": True,
-        }
     return bundle
 
 
@@ -1202,6 +1194,28 @@ def build_prepare_entry(*, bundle: dict, start_hhmm: str, day_positions, set_id=
         "start_time": _next_climate_start(days, start_hhmm),
         "update_time": str(int(_t.time() * 1000)),
     }
+
+
+def edit_prepare_entry(was: dict, bundle: dict, kept, *, start_hhmm: str, day_positions) -> dict:
+    """The schedule entry `was`, as read from the car, with the time, the days and the parts the driver
+    changed. The parts in `kept` go back as the car has them (a level, a fan speed or a destination this page
+    does not show), and so does the rest of the entry. Each front seat is a part of its own, "driver" and
+    "copilot", and so is the A/C's temperature, "ac_temperature". Saving switches the entry on, as in the official app."""
+    on = items_switched_on(was)["datacontent"]
+    parts = {name: part for name, part in on.items() if name in kept or name == "syn_path"}
+    parts.update((name, part) for name, part in bundle.items() if name not in kept and name != "seat_setting")
+    if "ac_temperature" not in kept and "air_condition" in parts and "air_condition" in bundle:
+        parts["air_condition"] = dict(parts["air_condition"], temperature=bundle["air_condition"]["temperature"])
+    asked = bundle.get("seat_setting") or {}
+    # Without isHeat, a mark the Android app writes and the contract does not know (#556). The rear seats stay as
+    # they are: one that is on is for the contract to refuse.
+    seats = {k: v for k, v in (on.get("seat_setting") or {}).items() if k != "isHeat"}
+    seats.update((seat, asked.get(seat, "0")) for seat in ("driver", "copilot") if seat not in kept)
+    if any(v != "0" for k, v in seats.items() if k != "enable"):
+        parts["seat_setting"] = {**dict.fromkeys(("driver", "copilot", "left_rear", "right_rear"), "0"), **seats,
+                                 "enable": True}
+    return dict(was, **build_prepare_entry(bundle=parts, start_hhmm=start_hhmm, day_positions=day_positions,
+                                           set_id=was["set_id"]))
 
 
 def get_prepare_car_schedule() -> list | None:
