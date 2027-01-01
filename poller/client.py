@@ -654,7 +654,8 @@ def _parse_signal(vin: str, sig: dict) -> VehicleData:
         odometer_reported=_sf(sig, "1318") is not None,
         unreported=frozenset(
             [column for column, key in _STATE_SIGNALS.items() if _si(sig, key) is None]
-            + [column for column, state in (("window_fl_open", win_states[0]), ("window_rl_open", win_states[2]))
+            + [column for column, state in zip(
+                ("window_fl_open", "window_fr_open", "window_rl_open", "window_rr_open"), win_states)
                if state is None]),
         gear=gear,
         vehicle_state=vehicle_state,

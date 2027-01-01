@@ -89,7 +89,7 @@ def test_every_kind_of_the_table_is_detected(tmp_path):
     _settle(car)
     opened = {"unlocked": {"1298": 0}, "door_driver": {"1277": 1}, "door_passenger": {"1278": 1},
               "door_rear_left": {"1279": 1}, "door_rear_right": {"1280": 1}, "trunk": {"1281": 1},
-              "window_fl": {"1693": 2}, "window_rl": {"1695": 2},
+              "window_fl": {"1693": 2}, "window_fr": {"1694": 2}, "window_rl": {"1695": 2}, "window_rr": {"1696": 2},
               "cable": {"1149": 1}, "v2l": {"47": 2}, "climate": {"1938": 1}, "defrost": {"1945": 2},
               "rapid_heat": {"2681": 2}, "rapid_cool": {"2669": 2}, "ready": {"1258": 1}}
     for kind, sig in opened.items():

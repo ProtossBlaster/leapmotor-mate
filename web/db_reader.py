@@ -4406,8 +4406,9 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             fan_level, recirculation, climate_mode,
             fuel_level_pct, fuel_range_km, combined_range_km, fuel_liters, frame_ts,
             tire_fl_bar, tire_fr_bar, tire_rl_bar, tire_rr_bar,
-            tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm,
+            window_fr_open, window_rr_open
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             vehicle_id,
             datetime.now(timezone.utc).isoformat(),
@@ -4456,6 +4457,7 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
               for k in ("2646", "2653", "2660", "2667")),
             # …and the car's own low-pressure alarm per wheel, as the poller reads it (absent → NULL).
             *(_si(signals, k) for k in ("2641", "2648", "2655", "2662")),
+            *(None if state is None else int(state) for state in (_wstates[1], _wstates[3])),   # the right windows
         ),
     )
     db.commit()
@@ -13104,7 +13106,7 @@ def assign_charging_place(charge_id, place_id):
 EVENT_GROUPS = {
     "security": ("unlocked",),
     "doors": ("door_driver", "door_passenger", "door_rear_left", "door_rear_right", "trunk"),
-    "windows": ("window_fl", "window_rl", "sunshade_level"),
+    "windows": ("window_fl", "window_fr", "window_rl", "window_rr", "sunshade_level"),
     "charging": ("cable", "v2l", "charge"),
     "climate": ("climate", "defrost", "rapid_heat", "rapid_cool"),
     "driving": ("ready", "trip"),
@@ -13121,7 +13123,7 @@ EVENT_GROUP_COLORS = {"security": "#f59e0b", "doors": "#a78bfa", "windows": "#38
                       "commands": "#94a3b8"}
 EVENT_ICONS = {
     "unlocked": "🔓", "door_driver": "🚪", "door_passenger": "🚪", "door_rear_left": "🚪",
-    "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_rl": "🪟",
+    "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_fr": "🪟", "window_rl": "🪟", "window_rr": "🪟",
     "sunshade_level": "☀️", "cable": "🔌", "v2l": "💡", "charge": "⚡", "climate": "🌡️", "defrost": "🧊", "rapid_heat": "🔥",
     "rapid_cool": "❄️", "ready": "🟢", "trip": "🗺", "command": "📲",
 }

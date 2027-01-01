@@ -70,7 +70,9 @@ RULES = {
     "door_rear_right": _flag("door_rear_right_open"),
     "trunk": _flag("trunk_open"),
     "window_fl": _flag("window_fl_open"),
+    "window_fr": _flag("window_fr_open"),
     "window_rl": _flag("window_rl_open"),
+    "window_rr": _flag("window_rr_open"),
     "cable": _cable,
     "v2l": _v2l,
     "climate": _climate,
@@ -90,7 +92,7 @@ _DETECTED = {**RULES, **LEVELS}
 _COLUMNS = ("id, recorded_at, frame_ts, latitude, longitude, soc, odometer_km, inside_temp, "
             "climate_target_temp, outside_temp, gear, speed_kmh, is_locked, door_driver_open, "
             "door_passenger_open, door_rear_left_open, door_rear_right_open, trunk_open, "
-            "window_fl_open, window_rl_open, plug_connected, ac_port_mode, "
+            "window_fl_open, window_fr_open, window_rl_open, window_rr_open, plug_connected, ac_port_mode, "
             "climate_on, climate_defrost, climate_heating, climate_cooling, ready, sunshade_pct")
 
 
