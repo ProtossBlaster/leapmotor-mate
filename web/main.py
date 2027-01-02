@@ -5209,7 +5209,7 @@ def _csv_safe(v):
 
 @app.get("/api/export/trips.csv")
 async def export_trips_csv():
-    trips = db_reader.get_trips(limit=1_000_000)
+    trips = db_reader.priced_trips(db_reader.get_trips(limit=1_000_000))
     db_reader.trip_places(trips)                     # start_place, end_place: the note no longer holds them
     for t in trips:
         for key in ("search_text", "start_place_osm", "end_place_osm", "start_place_charging", "end_place_charging"):
