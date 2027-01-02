@@ -4947,7 +4947,7 @@ def _ntfy_push():
     return ntfy_push
 
 
-def _ntfy_refusal(text: str) -> HTMLResponse:
+def _refusal(text: str) -> HTMLResponse:
     from html import escape as _esc
     return HTMLResponse(f'<span style="color:var(--red);font-size:13px">✗ {_esc(text)}</span>', status_code=400)
 
@@ -4958,9 +4958,9 @@ def _ntfy_form(form, t):
     server = (form.get("ntfy_server") or "").strip().rstrip("/") or np.DEFAULT_SERVER
     topic = (form.get("ntfy_topic") or "").strip()
     if not np.valid_server(server):
-        return None, None, _ntfy_refusal(t("ntfy_bad_server"))
+        return None, None, _refusal(t("ntfy_bad_server"))
     if (topic or form.get("ntfy_enabled") in ("1", "on", "true")) and not np.valid_topic(topic):
-        return None, None, _ntfy_refusal(t("ntfy_bad_topic"))
+        return None, None, _refusal(t("ntfy_bad_topic"))
     return server, topic, None
 
 
@@ -4995,7 +4995,7 @@ async def test_ntfy(request: Request):
     if refused:
         return refused
     if not topic:
-        return _ntfy_refusal(t("ntfy_bad_topic"))
+        return _refusal(t("ntfy_bad_topic"))
     np = _ntfy_push()
     token = (form.get("ntfy_token") or "").strip() or db_reader.get_secret("ntfy_token", "")
     ok, reason = await run_in_threadpool(
