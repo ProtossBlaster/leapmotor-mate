@@ -54,9 +54,9 @@ def test_the_electric_cost_is_the_sum_of_the_per_trip_costs(db):
     _trip(db, 6, km=100.0, eff=18.0)
     priced = [t for t in db_reader._localized_trips(db_reader.get_trips(1_000_000))
               if t["_dt"].strftime("%Y-%m") == "2026-07"]
-    expected = round(sum(t.get("cost") or 0 for t in priced), 2)
+    expected = sum(t.get("cost") or 0 for t in priced)
     assert expected > 0, "premise: the trips must be priced at the battery's blended rate"
-    assert _july(db)["elec_cost_driven"] == pytest.approx(expected)
+    assert _july(db)["cost_100km"] == pytest.approx(expected / 2)          # over 200 km
 
 
 def test_charging_with_the_car_parked_does_not_move_the_driving_cost(db):
@@ -68,11 +68,20 @@ def test_charging_with_the_car_parked_does_not_move_the_driving_cost(db):
     _charge(db, 20, cost=5.0, kwh=25.0)            # a top-up AFTER the driving, car parked
     after = _july(db)
     assert after["charge_cost"] > before["charge_cost"], "premise: the charge really was added"
-    assert after["elec_cost_driven"] == before["elec_cost_driven"]   # the DRIVING cost did not move
+    assert after["cost_100km"] == before["cost_100km"]               # the DRIVING cost did not move
     assert after["total_km"] == before["total_km"]
 
 
+def test_a_trip_without_a_price_is_left_out_of_the_cost_per_100_km(db):
+    _trip(db, 1, km=300.0, eff=15.0)               # before the first priced charge
+    _charge(db, 2, cost=6.0, kwh=30.0)             # 0.20 a kWh
+    _trip(db, 5, km=100.0, eff=15.0)
+    july = _july(db)
+    assert (july["total_km"], july["cost_km"]) == (400.0, 100.0)
+    assert july["cost_100km"] == pytest.approx(3.0)
+    assert db_reader.get_trips_calendar_month(2026, 7)["total"]["cost_100km"] == july["cost_100km"]
+
+
 def test_the_tile_reads_the_driving_cost_not_charge_cost():
-    assert "(c.elec_cost_driven + c.fuel_cost_burned) / dist_val(c.total_km) * 100" in REPORT_HTML
+    assert "cost100_val(c.cost_100km)" in REPORT_HTML
     assert "c.charge_cost / dist_val(c.total_km)" not in REPORT_HTML
-    assert "c.charge_cost + c.fuel_cost_burned" not in REPORT_HTML

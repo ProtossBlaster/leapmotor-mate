@@ -349,6 +349,8 @@
     "report_fuel_burned": "Spotřebováno",
     "trips_eff_over_km": "na {km} z {total}",
     "trips_eff_over_km_hint": "Hodnota pro kilometry s daty o energii zaznamenanými z cloudu",
+    "cost_over_km_hint": "Pro jízdy, u kterých jsou známy celkové náklady",
+    "cost_partial_hint": "Část nákladů není známa: skutečná částka může být vyšší",
     "trips_fuel_hint": "Benzín spotřebovaný tento měsíc a litry na 100 km přes všechny jeho kilometry — stejný základ, jaký používá displej auta.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Natankováno",

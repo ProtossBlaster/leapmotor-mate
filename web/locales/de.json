@@ -349,6 +349,8 @@
     "report_fuel_burned": "Verbraucht",
     "trips_eff_over_km": "über {km} von {total}",
     "trips_eff_over_km_hint": "Wert für die Kilometer mit aus der Cloud erfassten Energiedaten",
+    "cost_over_km_hint": "Für die Fahrten, deren gesamte Kosten bekannt sind",
+    "cost_partial_hint": "Ein Teil der Kosten ist nicht bekannt: der echte Wert kann höher sein",
     "trips_fuel_hint": "Im Monat verbrannter Kraftstoff und Liter pro 100 km über alle Kilometer — dieselbe Basis wie die Anzeige des Autos.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Getankt",

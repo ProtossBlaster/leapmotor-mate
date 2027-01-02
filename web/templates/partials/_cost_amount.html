@@ -1,0 +1,2 @@
+{# An amount (`cost`) of which a part may be missing (`partial`): then it is at least that much. #}
+{% if partial %}<span data-tip="{{ t('cost_partial_hint') }}" data-cost-partial>≥ {{ cost | money }}</span>{% else %}{{ cost | money }}{% endif -%}

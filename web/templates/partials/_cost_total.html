@@ -1,0 +1,12 @@
+{# What the trips of a period cost, and per 100 km. Expects `tot` (db_reader.trips_totals) and `cls` for the amount,
+   plus the page-level `t`. Trips with a part of their cost unknown are left out of the second figure. #}
+{% if tot.cost is not none %}
+<span class="whitespace-nowrap {{ cls }}" tabindex="0" data-tip="{{ t('cost_partial_hint') if tot.cost_partial else t('cost') }}">{% with cost = tot.cost, partial = tot.cost_partial %}{% include "partials/_cost_amount.html" %}{% endwith %}</span>
+{% endif %}
+{% if tot.cost_100km is not none %}
+<span class="text-slate-400 whitespace-nowrap" data-cost-100>{{ cost100_val(tot.cost_100km) | money }}/{{ dist100_unit() }}</span>
+{% if tot.cost_km is not none %}
+<span class="text-slate-500 text-[11px] whitespace-nowrap" tabindex="0" data-tip="{{ t('cost_over_km_hint') }}">
+  {{ t('trips_eff_over_km').format(km=tot.cost_km | dist(1), total=tot.km | dist(1)) }} ⓘ</span>
+{% endif %}
+{% endif %}

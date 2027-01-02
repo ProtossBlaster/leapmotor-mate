@@ -205,7 +205,7 @@ def test_a_trip_after_a_joined_charge_costs_the_same_in_the_lists_and_on_its_pag
     assert page == pytest.approx(0.80)                     # 2 kWh at 0.40
     assert db_reader.get_trips_calendar_day(2026, 8, 13)[0]["cost"] == pytest.approx(page)
     assert db_reader.get_trips_calendar_month(2026, 8)["total"]["cost"] == pytest.approx(page)
-    assert db_reader.get_monthly_report("2026-08")["cur"]["elec_cost_driven"] == pytest.approx(page)
+    assert db_reader.get_monthly_report("2026-08")["cur"]["cost_100km"] == pytest.approx(page * 10)
 
 
 def _cost_cell():

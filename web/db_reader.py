@@ -7328,15 +7328,17 @@ def _localized_trips(trips: list[dict]) -> list[dict]:
     out = _prepared_trips(trips)
     rate_at = _rate_lookup(_blend_timeline)
     stock = _reev_stock_by_trip()
+    reev = is_reev_car()
     for t in out:
-        _add_trip_cost(t, rate_at(t.get("vehicle_id"), utc_start[id(t)]), stock.get(t["id"]))
+        _add_trip_cost(t, rate_at(t.get("vehicle_id"), utc_start[id(t)]), stock.get(t["id"]), reev)
     return out
 
 
-def _add_trip_cost(trip: dict, rate: Optional[float], stock: Optional[dict]) -> None:
+def _add_trip_cost(trip: dict, rate: Optional[float], stock: Optional[dict], reev: bool) -> None:
     """What a trip cost, for every list and for its own page: `cost`, its electricity at the battery's
     €/kWh (`rate`), or on a range-extender from the paid stock it drew (`stock`); `cost_total`, with the
-    petrol. None is "not known": a price of 0 is a price."""
+    petrol; `cost_whole`, whether no part of it is missing; `cost_100km`, only for a whole one. None is
+    "not known": a price of 0 is a price."""
     energy = trip_energy_used(trip)
     if stock is not None:
         cost = stock["cost"] if stock["paid_kwh"] > 0 or not stock["unknown_kwh"] else None
@@ -7345,11 +7347,34 @@ def _add_trip_cost(trip: dict, rate: Optional[float], stock: Optional[dict]) -> 
     trip["cost"] = round(cost, 2) if cost is not None else None
     parts = [c for c in (trip["cost"], trip.get("fuel_cost")) if c is not None]
     trip["cost_total"] = round(sum(parts), 2) if parts else None
+    trip["cost_whole"] = (trip["cost"] is not None and not (stock or {}).get("unknown_kwh")
+                          and (not reev or _petrol_bill_known(trip)))
+    trip["cost_100km"] = _cost_100km(trip["cost_total"], trip.get("distance_km")) if trip["cost_whole"] else None
+    if not trip["cost_whole"] and not trip["cost_total"]:
+        trip["cost_total"] = None                # "at least 0.00" says nothing
+
+
+def _petrol_bill_known(trip: dict) -> bool:
+    """Whether a range-extender's trip has its petrol priced, or its tank shows that it burned none to speak of."""
+    if trip.get("fuel_used_l") is not None:
+        return trip["fuel_used_l"] == 0 or trip.get("fuel_cost") is not None
+    # No litres worked out: the tank stood still within the noise, filled up on the way, or was not read.
+    start, end = trip.get("fuel_start_l"), trip.get("fuel_end_l")
+    if start is not None and end is not None:
+        return start >= end and not trip.get("fuel_refuelled")
+    return (trip.get("fuel_start_pct") is not None and trip.get("fuel_end_pct") is not None
+            and not trip.get("fuel_refuelled"))
+
+
+def _cost_100km(cost: Optional[float], km: Optional[float]) -> Optional[float]:
+    """Cost per 100 km, or None over half a kilometre or less, as the consumption of a period."""
+    return cost / km * 100 if cost is not None and (km or 0) > 0.5 else None
 
 
 def _totals_node() -> dict:
     return {"count": 0, "cloud_zero_count": 0, "km": 0.0, "regen": 0.0, "cost": None, "fuel_l": 0.0,
-            "_eff_wsum": 0.0, "_eff_wdist": 0.0, "_ec_kwh": 0.0, "_ec_km": 0.0, "_kwh": []}
+            "_cost_whole": 0.0, "_cost_km": 0.0, "_cost_missing": False, "_eff_wsum": 0.0, "_eff_wdist": 0.0, "_ec_kwh": 0.0, "_ec_km": 0.0,
+            "_kwh": []}
 
 
 def _totals_add(node: dict, trip: dict) -> None:
@@ -7367,6 +7392,11 @@ def _totals_add(node: dict, trip: dict) -> None:
     # Electricity and petrol (@michapr, beta #11). None until a trip of the period has a price.
     if trip.get("cost_total") is not None:
         node["cost"] = round((node["cost"] or 0) + trip["cost_total"], 2)
+    if not trip.get("cost_whole"):
+        node["_cost_missing"] = True
+    elif km > 0:
+        node["_cost_whole"] += trip["cost_total"]
+        node["_cost_km"] += km
     # The petrol half, for a range-extender. Straight off the trip, which get_trips already worked
     # out through _reev_trip_fuel — the one reader — so the day line, the month line and the drawer
     # header cannot drift from the trips they are made of (@michapr, BetaTester #11: "missing the
@@ -7424,6 +7454,16 @@ def _totals_seal(node: dict) -> dict:
     # the answer is "not all of it" — a consumption over 44% of the kilometres, printed beside a
     # L/100 km over all of them, is two numbers under one word if nothing marks the difference.
     node["kwh_100km_km"] = round(_ec_km, 1) if node["kwh_100km"] is not None else None
+    # A trip with a part of its cost unknown makes the sum the least it can be, and "at least 0.00" says nothing.
+    missing = node.pop("_cost_missing")
+    if missing and not node["cost"]:
+        node["cost"] = None
+    node["cost_partial"] = missing and node["cost"] is not None
+    # Per 100 km only over the trips whose whole bill is known, and how many kilometres those are when it is not all
+    # of them (to the one decimal the pages show).
+    node["cost_100km"] = _cost_100km(node.pop("_cost_whole"), node["_cost_km"])
+    covered = round(node.pop("_cost_km"), 2)
+    node["cost_km"] = covered if node["cost_100km"] is not None and round(node["km"] - covered, 2) >= 0.1 else None
     del node["_eff_wsum"]
     del node["_eff_wdist"]
     del node["_ec_kwh"]
@@ -8330,7 +8370,7 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     # Kept as its OWN field: `cost` stays the electric line (every existing reader expects that),
     # and a REEV trip whose electricity cost 0 still cost money — which is why the headline tile
     # showing "—" on a 24,63 € tank of petrol was wrong.
-    _add_trip_cost(trip_d, rate, _stock)
+    _add_trip_cost(trip_d, rate, _stock, is_reev_car())
 
     # Provisional-SoC marker: a getEC-candidate trip (feature on, started on/after the cutoff) whose
     # official cloud value hasn't locked yet is showing the SoC ESTIMATE for energy/efficiency/cost.
@@ -11416,7 +11456,7 @@ def _month_shift(month_key: str, delta: int) -> str:
 
 def _report_bucket() -> dict:
     return {
-        "trip_count": 0, "total_km": 0.0, "total_kwh_used": 0.0, "_kwh": [],
+        "trip_count": 0, "total_km": 0.0, "total_kwh_used": 0.0, "_kwh": [], "_trips": _totals_node(),
         "regen_kwh": 0.0, "drive_min": 0.0,
         "_eff_wsum": 0.0, "_eff_wdist": 0.0, "avg_efficiency": None,
         "charge_count": 0, "charge_kwh": 0.0, "charge_cost": 0.0, "has_cost": False,
@@ -11428,12 +11468,7 @@ def _report_bucket() -> dict:
         # and their € (the per-trip WAC the Trips list already prices) come from the trips; litres and
         # € BOUGHT come from the refuels he entered, because a tank is filled on one day and burned
         # over the next fortnight — the two are different questions and summing them would answer neither.
-        # The DRIVING cost, per trip, from the SAME machinery the Trips and Statistics pages use
-        # (_localized_trips → t["cost"] = electric energy × the battery's blended €/kWh at the trip's
-        # time; t["fuel_cost"] = the tank's WAC). NOT charge_cost/km, which counts energy charged but
-        # not yet driven and so climbs on a charge alone, with the car parked (@michapr, #36 follow-up).
-        "elec_cost_driven": 0.0,
-        "fuel_l_burned": 0.0, "fuel_cost_burned": 0.0, "fuel_engine_km": 0.0,
+        "fuel_l_burned": 0.0, "fuel_engine_km": 0.0,
         # Electric consumption MEASURED by the car (getEC per trip), so a month with generator
         # driving in it still gets an electric average. avg_efficiency above cannot: on a
         # range-extender trip Mate blanks efficiency_kwh_100km on purpose, and that average then
@@ -11469,6 +11504,7 @@ def _collect_monthly_buckets() -> dict:
         km  = tr.get("distance_km") or 0
         figured = not zero_unvouched(tr)
         eff = tr.get("efficiency_kwh_100km") if figured else None
+        _totals_add(b["_trips"], tr)
         b["trip_count"]     += 1
         b["total_km"]       += km
         b["_kwh"].append(trip_energy_used(tr))
@@ -11485,14 +11521,6 @@ def _collect_monthly_buckets() -> dict:
         # engine_km, not km: the L/100 km of a range-extender trip is over the distance the
         # generator actually drove, not the whole trip — the same basis reev_fuel_summary uses.
         b["fuel_l_burned"]  += tr.get("fuel_used_l") or 0
-        # …and what those litres COST — the per-trip WAC get_trips allocates (litres × the tank's
-        # blended €/L at the trip's start). The petrol half of "what did 100 km cost", so the Report's
-        # cost tile stops showing only the electric charge on a month that ran on the generator (#36).
-        b["fuel_cost_burned"] += tr.get("fuel_cost") or 0
-        # …and the ELECTRIC driving cost — t["cost"] from _localized_trips (energy × the battery's
-        # blended €/kWh at the trip's time). This + the fuel above is exactly node["cost"] in
-        # _totals_add, so the Report's cost per 100 km equals the Trips and Statistics pages'.
-        b["elec_cost_driven"] += tr.get("cost") or 0
         # getEC TOTAL (ec_kwh), NOT the driving share (ec_driving) — the SAME quantity the Trips and
         # Statistics pages divide by, so the three cannot print three different kWh/100km for one
         # month (beta #35, @michapr: the Report read 8.8 from ec_driving while the others read 10.1
@@ -11559,6 +11587,10 @@ def _collect_monthly_buckets() -> dict:
 
     for b in buckets.values():
         b["total_kwh_used"] = energy_used_total(b.pop("_kwh")) or 0.0
+        # The DRIVING cost per 100 km, as on the Trips page. NOT charge_cost/km, which counts energy charged but
+        # not yet driven and so climbs on a charge alone, with the car parked (@michapr, #36 follow-up).
+        driven = _totals_seal(b.pop("_trips"))
+        b["cost_100km"], b["cost_km"] = driven["cost_100km"], driven["cost_km"]
         if b["_eff_wdist"] > 0:
             b["avg_efficiency"] = round(b["_eff_wsum"] / b["_eff_wdist"], 1)
         # The measured twin, over EVERY trip the cloud answered for — generator ones included.
@@ -11569,7 +11601,7 @@ def _collect_monthly_buckets() -> dict:
         if b["_ec_km"] > 0:
             b["avg_efficiency_measured"] = round(b["_ec_kwh"] / b["_ec_km"] * 100, 1)
         for k in ("total_km", "regen_kwh", "charge_kwh", "charge_cost",
-                  "charge_kwh_priced", "fuel_cost_burned", "elec_cost_driven"):
+                  "charge_kwh_priced"):
             b[k] = round(b[k], 2)
         b["drive_min"] = int(round(b["drive_min"]))
         for g in ("home", "public", "manual"):

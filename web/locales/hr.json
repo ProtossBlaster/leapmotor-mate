@@ -349,6 +349,8 @@
     "report_fuel_burned": "Potrošeno",
     "trips_eff_over_km": "na {km} od {total}",
     "trips_eff_over_km_hint": "Vrijednost za kilometre s podacima o energiji zabilježenima iz oblaka",
+    "cost_over_km_hint": "Za vožnje čiji je ukupni trošak poznat",
+    "cost_partial_hint": "Dio troška nije poznat: stvarni iznos može biti veći",
     "trips_fuel_hint": "Benzin potrošen ovog mjeseca i litre na 100 km na svim kilometrima — ista osnova koju koristi zaslon vozila.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Natočeno",

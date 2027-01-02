@@ -120,7 +120,7 @@ def test_the_trip_detail_page_still_reads_the_same_field():
     import pathlib
     tpl = (pathlib.Path(__file__).resolve().parent.parent / "web" / "templates"
            / "trip_detail.html").read_text()
-    assert "trip.cost_total | money" in tpl
+    assert "cost = trip.cost_total" in tpl
 
 
 # ── and the same thing through the REAL query ────────────────────────────────

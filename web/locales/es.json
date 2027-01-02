@@ -349,6 +349,8 @@
     "report_fuel_burned": "Quemado",
     "trips_eff_over_km": "sobre {km} de {total}",
     "trips_eff_over_km_hint": "Valor referido a los kilómetros con datos de energía registrados desde la nube",
+    "cost_over_km_hint": "Para los trayectos cuyo coste completo se conoce",
+    "cost_partial_hint": "No se conoce una parte del coste: la cifra real puede ser mayor",
     "trips_fuel_hint": "Gasolina quemada este mes, y litros cada 100 km sobre todos sus kilómetros — la misma base que usa la pantalla del propio coche.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Repostado",
