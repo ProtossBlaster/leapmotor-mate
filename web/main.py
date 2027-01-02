@@ -5338,7 +5338,11 @@ async def save_auto_backup(request: Request):
     ab = _auto_backup_module()
     refused = ab.refused_folder(folder, db_reader.DB_PATH) if folder else ""
     if refused:
-        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {_auto_backup_refusal(ab, t, refused)}</span>")
+        why = f"<span class='text-red-400 text-xs'>⚠️ {_auto_backup_refusal(ab, t, refused)}</span>"
+        if enabled:
+            return HTMLResponse(why)
+        db_reader.set_setting("auto_backup_enabled", "0")       # switched off all the same; the rest stays as saved
+        return HTMLResponse(f"<span style='color:var(--green);font-size:13px'>{t('retention_saved')}</span> {why}")
     db_reader.set_setting("auto_backup_enabled", "1" if enabled else "0")
     db_reader.set_setting("auto_backup_dir", folder)
     db_reader.set_setting("auto_backup_hour", str(ab._int(form.get("auto_backup_hour"), ab.DEFAULT_HOUR, 0, 23)))
