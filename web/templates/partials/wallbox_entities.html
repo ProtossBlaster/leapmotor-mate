@@ -18,7 +18,7 @@
     {% for role in roles %}
     <div>
       <label class="block text-xs text-slate-400 mb-1">{{ t('wb_role_' + role) }}</label>
-      <select name="{{ role }}"
+      <select name="{{ role }}" {% if not role_entities[role] %}disabled{% endif %}
               onchange="this.title=this.options[this.selectedIndex].title"
               class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white
                      text-xs focus:outline-none focus:border-brand cursor-pointer">

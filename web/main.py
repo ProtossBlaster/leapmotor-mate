@@ -3849,7 +3849,8 @@ async def wallbox_entities(request: Request, show_all: int = 0):
     all_entities = ha_client.list_entities(only_wallbox=not advanced)
     # Auto-detected defaults for any role, overridden by what the user saved →
     # new roles get a sensible pre-fill while saved choices are preserved.
-    mapping = {**ha_client.auto_map(all_entities), **ha_client.get_mapping()}
+    saved = ha_client.saved_roles()
+    mapping = {**ha_client.auto_map(all_entities), **saved}
     if advanced:
         # Keep only mappable domains (sensor/number) so the dropdowns stay usable.
         entities = [e for e in all_entities
@@ -3863,6 +3864,8 @@ async def wallbox_entities(request: Request, show_all: int = 0):
         # wrong-unit pick can't corrupt the stored data. The saved choice is always kept visible.
         role_entities = {role: ha_client.entities_for_role(role, entities, mapping.get(role))
                          for role in ha_client.WB_ROLES}
+    role_entities = {role: ha_client.with_saved(offered, all_entities, saved.get(role))
+                     for role, offered in role_entities.items()}
     return templates.TemplateResponse(request, "partials/wallbox_entities.html", _ctx(
         role_entities=role_entities, mapping=mapping, roles=ha_client.WB_ROLES, show_all=advanced,
         wb_max_power_static=db_reader.get_setting("wb_max_power_static", ""),
@@ -3873,8 +3876,9 @@ async def wallbox_entities(request: Request, show_all: int = 0):
 @app.post("/api/settings/wallbox-entities", response_class=HTMLResponse)
 async def save_wallbox_entities(request: Request):
     form = await request.form()
-    mapping = {role: form.get(role, "").strip()
-               for role in ha_client.WB_ROLES if form.get(role, "").strip()}
+    # A role the form could not offer is not in it, and keeps what was saved.
+    mapping = {**ha_client.saved_roles(),
+               **{role: form.get(role, "").strip() for role in ha_client.WB_ROLES if role in form}}
     db_reader.set_setting("wallbox_entities", json.dumps(mapping))
     # #111: optional static "max available" value — used only when no sensor is mapped for it (display).
     static_unit = (form.get("max_power_static_unit", "kW") or "kW").strip()

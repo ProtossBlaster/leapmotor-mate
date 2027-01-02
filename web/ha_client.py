@@ -349,8 +349,23 @@ def filter_device_entities(entities: list[dict], mapping: dict) -> list[dict]:
     return [e for e in entities if prefix in tail(e["entity_id"])]
 
 
+def with_saved(offered: list[dict], entities: list[dict], eid: str | None) -> list[dict]:
+    """The choices `offered` for a role with the saved one among them, whatever hid it: a filter, or Home
+    Assistant not answering. A form that cannot show it would save "none" in its place."""
+    if not eid or any(e["entity_id"] == eid for e in offered):
+        return offered
+    known = next((e for e in entities if e["entity_id"] == eid), {"entity_id": eid, "name": eid, "unit": ""})
+    return [known, *offered]
+
+
 def get_mapping() -> dict:
-    """Saved role→entity_id mapping (JSON in settings), or {}."""
+    """The mapped roles, role→entity_id, or {}."""
+    return {role: eid for role, eid in saved_roles().items() if eid}
+
+
+def saved_roles() -> dict:
+    """What was saved for each role (JSON in settings): "" is a role left at "none" on purpose, a role that
+    is missing was never saved and may be guessed."""
     raw = db_reader.get_setting("wallbox_entities", "")
     if not raw:
         return {}
