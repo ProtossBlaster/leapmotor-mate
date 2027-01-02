@@ -2944,48 +2944,44 @@ def _form_number(raw) -> "float | None":
     return number if number is None or math.isfinite(number) else None
 
 
+def _typed_log(form) -> tuple[dict, str]:
+    """The date, odometer, note and cost of a log form, and why they cannot be saved ("" when they can).
+    A number that is not one is refused, not dropped."""
+    km_raw, cost_raw = (form.get("km") or "").strip(), (form.get("cost") or "").strip()
+    km, cost = _form_number(km_raw), _form_number(cost_raw)
+    err = ""
+    if (km_raw and km is None) or (km is not None and km < 0):
+        err = "registry_bad_km"
+    elif cost_raw and cost is None:
+        err = "registry_bad_cost"
+    return {"day": (form.get("date") or "").strip(),
+            "km": units.dist_to_km(km) if km is not None else None,     # typed in the user's unit
+            "note": (form.get("note") or "").strip()[:200], "cost": cost}, err
+
+
 @app.post("/api/maintenance/event", response_class=HTMLResponse)
 async def maintenance_event(request: Request):
-    """One log-book entry (D#493). A blank odometer is the one Mate read that day; a cost or an
-    odometer that is not a number is refused, not dropped."""
+    """One log-book entry (D#493). A blank odometer is the one Mate read that day."""
     form = await request.form()
     vehicle, _ = db_reader.get_vehicle()
     err = ""
     if vehicle:
-        km_raw, cost_raw = (form.get("km") or "").strip(), (form.get("cost") or "").strip()
-        km, cost = _form_number(km_raw), _form_number(cost_raw)
-        if (km_raw and km is None) or (km is not None and km < 0):
-            err = "registry_bad_km"
-        elif cost_raw and cost is None:
-            err = "registry_bad_cost"
-        else:
-            err = maintenance.add_event(vehicle["id"], (form.get("kind") or "").strip(),
-                                        (form.get("date") or "").strip(),
-                                        units.dist_to_km(km) if km is not None else None,
-                                        (form.get("note") or "").strip()[:200], cost) or ""
+        typed, err = _typed_log(form)
+        err = err or maintenance.add_event(vehicle["id"], (form.get("kind") or "").strip(), **typed) or ""
     return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request, err))
 
 
 @app.post("/api/maintenance/visit", response_class=HTMLResponse)
 async def maintenance_visit(request: Request):
     """One service visit and the items done in it (D#509): the date, the odometer, the total cost and
-    the note written once. A blank odometer is the one Mate read that day; a cost or an odometer that
-    is not a number is refused, not dropped."""
+    the note written once. A blank odometer is the one Mate read that day."""
     form = await request.form()
     vehicle, _ = db_reader.get_vehicle()
     err = ""
     if vehicle:
-        km_raw, cost_raw = (form.get("km") or "").strip(), (form.get("cost") or "").strip()
-        km, cost = _form_number(km_raw), _form_number(cost_raw)
-        if (km_raw and km is None) or (km is not None and km < 0):
-            err = "registry_bad_km"
-        elif cost_raw and cost is None:
-            err = "registry_bad_cost"
-        else:
-            err = maintenance.add_visit(vehicle, [str(v).strip() for v in form.getlist("service_type")],
-                                        (form.get("date") or "").strip(),
-                                        units.dist_to_km(km) if km is not None else None,
-                                        (form.get("note") or "").strip()[:200], cost) or ""
+        typed, err = _typed_log(form)
+        err = err or maintenance.add_visit(vehicle, [str(v).strip() for v in form.getlist("service_type")],
+                                           **typed) or ""
     return templates.TemplateResponse(request, "partials/maintenance_content.html",
                                       _maint_ctx(request, visit_error=err))
 
