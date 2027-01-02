@@ -5362,13 +5362,13 @@ async def import_database(request: Request):
         return HTMLResponse("<div class='text-sm text-red-400'>⚠️ " + t("restore_db_nofile") + "</div>",
                             status_code=400)
     blob = await up.read()
-    from html import escape as _esc   # the text of an exception can quote the uploaded file
     try:
         res = db_reader.restore_database(blob)
-    except ValueError as e:
-        return HTMLResponse("<div class='text-sm text-red-400'>⚠️ " + _esc(str(e)) + "</div>", status_code=400)
     except Exception as e:  # noqa: BLE001
-        return HTMLResponse("<div class='text-sm text-red-400'>⚠️ " + _esc(str(e)) + "</div>", status_code=500)
+        log.warning("restore refused: %s: %s", type(e).__name__, e)
+        why = "restore_db_bad" if isinstance(e, ValueError) else "restore_db_failed"
+        # 400 for both: the page shows its text, where a 500 gets "could not be loaded" and a retry without the file
+        return HTMLResponse("<div class='text-sm text-red-400'>✗ " + t(why) + "</div>", status_code=400)
     _restart_container()   # exit 42 → run.sh relaunches poller + web → both reopen the restored DB
     n = res["counts"]
     return HTMLResponse(

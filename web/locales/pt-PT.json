@@ -620,6 +620,8 @@
     "restore_db_confirm": "Isto SUBSTITUI todos os dados atuais pelo ficheiro de cópia. Continuar?",
     "restore_db_ok": "Base de dados restaurada — o add-on está a reiniciar, esta página recarrega em ~20s.",
     "restore_db_nofile": "Escolhe primeiro um ficheiro de cópia .db.",
+    "restore_db_bad": "Este ficheiro está danificado ou não é uma cópia do Mate. Nada foi alterado.",
+    "restore_db_failed": "Não foi possível restaurar a cópia. Nada foi alterado; o motivo está no registo.",
     "login_title": "Iniciar sessão",
     "login_password": "Palavra-passe",
     "login_button": "Entrar",

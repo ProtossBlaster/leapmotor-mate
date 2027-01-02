@@ -620,6 +620,8 @@
     "restore_db_confirm": "Ceci REMPLACE toutes les données actuelles par le fichier de sauvegarde. Continuer ?",
     "restore_db_ok": "Base de données restaurée — l'add-on redémarre, la page se recharge dans ~20 s.",
     "restore_db_nofile": "Choisissez d'abord un fichier de sauvegarde .db.",
+    "restore_db_bad": "Ce fichier est endommagé ou n'est pas une sauvegarde de Mate. Rien n'a été modifié.",
+    "restore_db_failed": "La sauvegarde n'a pas pu être restaurée. Rien n'a été modifié ; la raison est dans le journal.",
     "login_title": "Connexion",
     "login_password": "Mot de passe",
     "login_button": "Connexion",

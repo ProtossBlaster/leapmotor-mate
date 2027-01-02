@@ -620,6 +620,8 @@
     "restore_db_confirm": "Ovo ZAMJENJUJE sve trenutne podatke sigurnosnom kopijom. Nastaviti?",
     "restore_db_ok": "Baza vraćena — dodatak se ponovno pokreće, ova stranica ponovno će se učitati za ~20 s.",
     "restore_db_nofile": "Prvo odaberite .db datoteku sigurnosne kopije.",
+    "restore_db_bad": "Ova je datoteka oštećena ili nije sigurnosna kopija Matea. Ništa nije promijenjeno.",
+    "restore_db_failed": "Sigurnosnu kopiju nije bilo moguće vratiti. Ništa nije promijenjeno; razlog je u zapisniku.",
     "login_title": "Prijava",
     "login_password": "Lozinka",
     "login_button": "Prijavi se",

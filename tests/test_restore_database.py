@@ -170,6 +170,82 @@ def test_restore_refuses_a_damaged_gzip(tmp_path, monkeypatch, damage):
     assert not os.path.exists(new + ".restore.tmp")
 
 
+def index_out_of_step(path, table, column, index):
+    """Damage only `integrity_check` sees: a row changed while `index` did not know, so their sizes agree."""
+    con = sqlite3.connect(path)
+    entry = con.execute("SELECT type, name, tbl_name, rootpage, sql FROM sqlite_master WHERE name=?", (index,)).fetchone()
+    con.execute("PRAGMA writable_schema=ON")
+    con.execute("DELETE FROM sqlite_master WHERE name=?", (index,))
+    con.commit()
+    con.close()
+    con = sqlite3.connect(path)
+    con.execute(f"UPDATE {table} SET {column} = {column} + 1000000 WHERE id = 2")
+    con.execute("PRAGMA writable_schema=ON")
+    con.execute("INSERT INTO sqlite_master VALUES (?, ?, ?, ?, ?)", entry)
+    con.commit()
+    con.close()
+    con = sqlite3.connect(path)
+    assert con.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+    con.close()
+
+
+def _page_lost(path):
+    con = sqlite3.connect(path)
+    root = con.execute("SELECT rootpage FROM sqlite_master WHERE name='trips'").fetchone()[0]
+    con.close()
+    with open(path, "r+b") as f:
+        f.seek((root - 1) * 4096)
+        f.write(bytes(4096))
+
+
+def _last_byte_lost(path):
+    os.truncate(path, os.path.getsize(path) - 1)
+
+
+@pytest.mark.parametrize("packed", [False, True], ids=["db", "gz"])
+@pytest.mark.parametrize("damage", [
+    _page_lost, _last_byte_lost,
+    lambda p: index_out_of_step(p, "raw_signals_log", "ts", "idx_raw_signals_ts")], ids=["page", "last byte", "index"])
+def test_a_damaged_backup_never_replaces_the_database(tmp_path, monkeypatch, damage, packed):
+    """Only the header and the names of the tables were looked at, so a damaged file was restored with
+    "✓ Database restored" over a good database. A gzip proves no more: it may hold a damaged database."""
+    import db as poller_db
+
+    old, live = str(tmp_path / "old.db"), str(tmp_path / "live.db")
+    for path, rows in ((old, 50), (live, 3)):
+        _crypto, dbr = _point(monkeypatch, path)
+        db = poller_db.Database(path)
+        db._conn.execute("INSERT OR IGNORE INTO vehicles (id, vin) VALUES (1,'V')")
+        for i in range(rows):
+            db.insert_raw_signal_changes(1, 1_700_000_000_000 + i, {"3235": str(i)})
+        db._conn.commit()
+        db.close()
+        dbr.checkpoint()
+    damage(old)
+    with open(old, "rb") as f:
+        blob = f.read()
+    with pytest.raises(ValueError):
+        dbr.restore_database(_gz(blob) if packed else blob)
+    assert _count(live, "raw_signals_log") == 3
+    assert not os.path.exists(live + ".restore.tmp")
+
+
+def test_a_restore_that_cannot_checkpoint_is_still_a_restore(tmp_path, monkeypatch):
+    """The data is in the database by then: an error here left the page saying it failed, and no restart."""
+    backup = _with_password(tmp_path, monkeypatch, "backup.db", "")
+    _with_password(tmp_path, monkeypatch, "live.db", "")
+    import db_reader
+
+    class NoCheckpoint(sqlite3.Connection):
+        def execute(self, sql, *args):
+            if "wal_checkpoint" in sql:
+                raise sqlite3.OperationalError("database table is locked")
+            return super().execute(sql, *args)
+    connect = sqlite3.connect
+    monkeypatch.setattr(sqlite3, "connect", lambda *a, **k: connect(*a, **{"factory": NoCheckpoint, **k}))
+    assert db_reader.restore_database(backup)["counts"]["trips"] == 0
+
+
 def _with_password(tmp_path, monkeypatch, name, password):
     """Point Mate at a new database whose page password is `password` ("" for none); its bytes."""
     import auth

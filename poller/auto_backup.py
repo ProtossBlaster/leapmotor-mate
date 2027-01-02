@@ -174,10 +174,10 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
     """Write one backup now and prune the old ones. Never raises: the result says what happened.
 
     The snapshot is taken with SQLite's backup API (a consistent point in time even while the poller
-    writes), checked with `quick_check` and compressed, all beside the live database; the folder only
-    receives the finished file, under its final name once it is whole. SQLite locks the file it writes,
-    and a NAS over SMB may not grant the lock: writing the snapshot there waited for it for ever and
-    left an empty file (#555, @ikorpershoek). A copy that fails the check is not kept and nothing is
+    writes), checked with `integrity_check` as a restore is, and compressed, all beside the live
+    database; the folder only receives the finished file, under its final name once it is whole.
+    SQLite locks the file it writes, and a NAS over SMB may not grant the lock: writing the snapshot there
+    waited for it for ever and left an empty file (#555, @ikorpershoek). A copy that fails the check is not kept and nothing is
     pruned for it: the poller tries again every hour, and each damaged copy would push out a good one.
     Files this feature did not write are never touched."""
     now = now or datetime.now()
@@ -197,6 +197,9 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
             raw, packed = os.path.join(work, "copy.db"), os.path.join(work, "copy.gz")
             src = sqlite3.connect(db_path, timeout=30)
             try:
+                # The copy would be whole: SQLite fills a cut last page with zeros, and no check sees it then.
+                if os.path.getsize(db_path) % src.execute("PRAGMA page_size").fetchone()[0]:
+                    raise ValueError("the database file is cut short")
                 out = sqlite3.connect(raw)
                 try:
                     src.backup(out)
@@ -207,7 +210,7 @@ def run_backup(db_path: str, cfg: dict, now: datetime | None = None) -> dict:
 
             chk = sqlite3.connect(raw)
             try:
-                result["check"] = str(chk.execute("PRAGMA quick_check").fetchone()[0])[:200]
+                result["check"] = str(chk.execute("PRAGMA integrity_check(1)").fetchone()[0])[:200]
             except sqlite3.DatabaseError as e:
                 result["check"] = f"error: {e}"[:200]
             finally:

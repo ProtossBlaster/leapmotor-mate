@@ -1387,6 +1387,27 @@ def _gunzip_backup(blob: bytes, path: str, chunk_size: int = 256 * 1024) -> None
         raise ValueError("not a valid gzip backup")
 
 
+def _check_backup(con, path: str) -> set:
+    """The tables of an uploaded database, or ValueError when it is damaged or is not Mate's. The size comes
+    first: SQLite reads the missing end of a cut last page as zeros, and no check sees that."""
+    try:
+        page = con.execute("PRAGMA page_size").fetchone()[0]
+        if os.path.getsize(path) % page:
+            raise ValueError("the file is cut short")
+        found = con.execute("PRAGMA integrity_check(1)").fetchone()[0]
+        if found != "ok":
+            raise ValueError("integrity check: %s" % found)
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    except sqlite3.OperationalError:                  # this machine's trouble, not the file's
+        raise
+    except sqlite3.DatabaseError as e:
+        raise ValueError("a damaged database: %s" % e) from e
+    missing = _RESTORE_REQUIRED_TABLES - tables
+    if missing:
+        raise ValueError("not a LeapMotor Mate backup (missing tables: %s)" % ", ".join(sorted(missing)))
+    return tables
+
+
 def restore_database(blob: bytes) -> dict:
     """Replace the live DB with an uploaded `leapmotor_mate.db` backup — losing ZERO data — while
     KEEPING the current install's freshly-entered credentials, so the user stays logged in.
@@ -1399,7 +1420,8 @@ def restore_database(blob: bytes) -> dict:
     and they simply log in afterwards. The page password set here stays too: the backup's row left
     Mate open when the backup was older than the password. With none set here, the backup's returns.
 
-    Raises ValueError on a bad/foreign file WITHOUT touching the live DB. The caller restarts the app
+    Raises ValueError on a damaged/foreign file WITHOUT touching the live DB; any other error leaves it
+    as it was too, since the copy into it is one transaction. The caller restarts the app
     (exit 42 → run.sh) so both processes reopen the restored DB and run migrations.
 
     The backup goes INTO the live database, through SQLite's own backup API, never over it: the
@@ -1424,10 +1446,7 @@ def restore_database(blob: bytes) -> dict:
         con = sqlite3.connect(tmp)
         try:
             con.row_factory = sqlite3.Row
-            tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            missing = _RESTORE_REQUIRED_TABLES - tables
-            if missing:
-                raise ValueError("not a LeapMotor Mate backup (missing tables: %s)" % ", ".join(sorted(missing)))
+            tables = _check_backup(con, tmp)
             # Carry over the CURRENT (fresh) encrypted secrets so the just-entered login survives the swap.
             from auth import PASSWORD_SETTING
             rw = _conn_rw()
@@ -1453,7 +1472,10 @@ def restore_database(blob: bytes) -> dict:
         dst = sqlite3.connect(DB_PATH, timeout=30)
         try:
             src.backup(dst)                        # every page of the backup into the live file
-            dst.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            try:
+                dst.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            except sqlite3.Error as e:             # restored already: the next start checkpoints
+                logging.getLogger("db_reader").warning("checkpoint after the restore failed: %s", e)
         finally:
             dst.close()
             src.close()

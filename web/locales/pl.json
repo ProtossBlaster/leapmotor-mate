@@ -620,6 +620,8 @@
     "restore_db_confirm": "To ZASTĄPI wszystkie obecne dane plikiem kopii. Kontynuować?",
     "restore_db_ok": "Baza danych przywrócona — dodatek restartuje się, strona przeładuje się za ~20 s.",
     "restore_db_nofile": "Najpierw wybierz plik kopii .db.",
+    "restore_db_bad": "Ten plik jest uszkodzony albo nie jest kopią Mate. Nic nie zostało zmienione.",
+    "restore_db_failed": "Nie udało się przywrócić kopii. Nic nie zostało zmienione, a przyczyna jest w logu.",
     "login_title": "Zaloguj się",
     "login_password": "Hasło",
     "login_button": "Zaloguj się",

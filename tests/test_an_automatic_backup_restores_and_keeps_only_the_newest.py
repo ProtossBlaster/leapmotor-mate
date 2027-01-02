@@ -19,6 +19,7 @@ from datetime import datetime
 import pytest
 
 import auto_backup
+from test_restore_database import index_out_of_step
 
 
 def _db(path):
@@ -64,28 +65,38 @@ def test_only_the_newest_are_kept_and_foreign_files_are_left_alone(tmp_path):
     assert (out / "my-notes.txt").read_text() == "mine"
 
 
-def test_a_damaged_database_leaves_the_good_backups_alone(tmp_path):
+def _a_page_lost(db):
+    page = 4096
+    data = bytearray(db.read_bytes())
+    middle = len(data) // page // 2 * page
+    data[middle:middle + page] = bytes(page)          # the header still fine
+    db.write_bytes(data)
+
+
+@pytest.mark.parametrize("damage", [
+    _a_page_lost, lambda db: os.truncate(db, os.path.getsize(db) - 1),
+    lambda db: index_out_of_step(db, "trips", "km", "by_km")], ids=["page", "last byte", "index"])
+def test_a_damaged_database_leaves_the_good_backups_alone(tmp_path, damage):
     """5.13.0 checked the copy, kept it whatever the check said and pruned after it. The poller tries a
     failed backup again every hour, so with 14 kept, 14 hours on a damaged database left 14 damaged
     files and none of the good ones."""
     db = tmp_path / "mate.db"
     con = sqlite3.connect(db)
-    con.execute("CREATE TABLE trips (id INTEGER PRIMARY KEY, note TEXT)")
-    con.executemany("INSERT INTO trips (note) VALUES (?)", [("x" * 200,) for _ in range(2000)])
+    con.execute("CREATE TABLE trips (id INTEGER PRIMARY KEY, note TEXT, km REAL)")
+    con.execute("CREATE INDEX by_km ON trips (km)")
+    con.executemany("INSERT INTO trips (note, km) VALUES (?, ?)", [("x" * 200, i) for i in range(2000)])
+    con.execute("CREATE TABLE notes (id INTEGER PRIMARY KEY, note TEXT)")
+    con.executemany("INSERT INTO notes (note) VALUES (?)", [("x" * 200,)] * 600)       # the last page: text, no index
     con.commit()
     con.close()
     out = tmp_path / "backups"
     for day in (1, 2, 3):
         assert auto_backup.run_backup(str(db), _cfg(out, keep=3), datetime(2026, 12, day, 3, 0))["ok"]
     good = {f: (out / f).read_bytes() for f in os.listdir(out)}
-    page = 4096
-    data = bytearray(db.read_bytes())
-    middle = len(data) // page // 2 * page
-    data[middle:middle + page] = bytes(page)          # one page lost, the header still fine
-    db.write_bytes(data)
+    damage(db)
     for hour in (3, 4, 5, 6):
         res = auto_backup.run_backup(str(db), _cfg(out, keep=3), datetime(2026, 12, 4, hour, 0))
-        assert not res["ok"] and res["error"].startswith("integrity check"), res
+        assert not res["ok"] and res["error"].startswith(("integrity check", "ValueError: the database file is cut")), res
         assert res["file"] == ""
     assert {f: (out / f).read_bytes() for f in os.listdir(out)} == good
 

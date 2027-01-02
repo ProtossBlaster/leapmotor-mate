@@ -620,6 +620,8 @@
     "restore_db_confirm": "Dit VERVANGT alle huidige gegevens door het back-upbestand. Doorgaan?",
     "restore_db_ok": "Database teruggezet — de add-on herstart, deze pagina laadt over ~20 s opnieuw.",
     "restore_db_nofile": "Kies eerst een .db-back-upbestand.",
+    "restore_db_bad": "Dit bestand is beschadigd of is geen back-up van Mate. Er is niets gewijzigd.",
+    "restore_db_failed": "De back-up kon niet worden teruggezet. Er is niets gewijzigd; de reden staat in het logboek.",
     "login_title": "Inloggen",
     "login_password": "Wachtwoord",
     "login_button": "Inloggen",

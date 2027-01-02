@@ -620,6 +620,8 @@
     "restore_db_confirm": "This REPLACES all current data with the backup file. Continue?",
     "restore_db_ok": "Database restored — the add-on is restarting, this page reloads in ~20s.",
     "restore_db_nofile": "Choose a .db backup file first.",
+    "restore_db_bad": "This file is damaged, or is not a Mate backup. Nothing was changed.",
+    "restore_db_failed": "The backup could not be restored. Nothing was changed; the reason is in the log.",
     "login_title": "Sign in",
     "login_password": "Password",
     "login_button": "Sign in",

@@ -1,10 +1,10 @@
 """The text of an error is shown as written, and never run.
 
-Three answers put somebody else's words into the page as HTML: a failed command gives the cloud's
-message or an exception's text, the MQTT test names the broker it was asked to try, and a refused
-restore gives the reason. htmx swaps each answer into the page, so markup in those words was
-markup in the page: a broker typed as `<img src=x onerror=…>` came back as an element, and a
-message from the cloud would have too. Escaped, the words are read and nothing else happens.
+Some answers put somebody else's words into the page as HTML: a failed command gives the cloud's
+message or an exception's text, and the MQTT test names the broker it was asked to try. htmx swaps
+each answer into the page, so markup in those words was markup in the page: a broker typed as
+`<img src=x onerror=…>` came back as an element, and a message from the cloud would have too.
+Escaped, the words are read and nothing else happens.
 """
 import pytest
 
@@ -46,12 +46,12 @@ def test_the_mqtt_test_shows_the_reason_as_text(client, monkeypatch):
     assert AS_TEXT in r.text
 
 
-@pytest.mark.parametrize("error, status", [(ValueError, 400), (RuntimeError, 500)])
-def test_a_refused_restore_shows_the_reason_as_text(client, monkeypatch, error, status):
+@pytest.mark.parametrize("error, said", [(ValueError, "damaged, or is not a Mate backup"), (RuntimeError, "could not be restored")])
+def test_a_refused_restore_says_what_happened(client, monkeypatch, caplog, error, said):
+    """In its own place on the page: a 400 with text is shown there, a 500 became "could not be loaded"."""
     def refuse(blob):
         raise error("cannot read " + MARKUP)
     monkeypatch.setattr(db_reader, "restore_database", refuse)
     r = client.post("/api/import/database", files={"file": ("backup.db", b"x")})
-    assert r.status_code == status
-    assert "<img" not in r.text
-    assert AS_TEXT in r.text
+    assert r.status_code == 400 and said in r.text and "Nothing was changed" in r.text
+    assert "<img" not in r.text and "cannot read" in caplog.text

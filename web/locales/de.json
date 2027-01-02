@@ -620,6 +620,8 @@
     "restore_db_confirm": "Dies ERSETZT alle aktuellen Daten durch die Backup-Datei. Fortfahren?",
     "restore_db_ok": "Datenbank wiederhergestellt — das Add-on startet neu, die Seite lädt in ~20 s neu.",
     "restore_db_nofile": "Wählen Sie zuerst eine .db-Backup-Datei.",
+    "restore_db_bad": "Diese Datei ist beschädigt oder kein Mate-Backup. Es wurde nichts geändert.",
+    "restore_db_failed": "Das Backup konnte nicht wiederhergestellt werden. Es wurde nichts geändert; der Grund steht im Protokoll.",
     "login_title": "Anmelden",
     "login_password": "Passwort",
     "login_button": "Anmelden",

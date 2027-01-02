@@ -620,6 +620,8 @@
     "restore_db_confirm": "Questo SOSTITUISCE tutti i dati attuali con il file di backup. Continuare?",
     "restore_db_ok": "Database ripristinato — l'add-on si sta riavviando, la pagina si ricarica tra ~20s.",
     "restore_db_nofile": "Scegli prima un file di backup .db.",
+    "restore_db_bad": "Questo file è danneggiato o non è un backup di Mate. Non è stato modificato nulla.",
+    "restore_db_failed": "Impossibile ripristinare il backup. Non è stato modificato nulla; il motivo è nel registro.",
     "login_title": "Accedi",
     "login_password": "Password",
     "login_button": "Accedi",

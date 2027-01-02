@@ -620,6 +620,8 @@
     "restore_db_confirm": "Tímto se VŠECHNA aktuální data NAHRADÍ souborem zálohy. Pokračovat?",
     "restore_db_ok": "Databáze obnovena — doplněk se restartuje, stránka se znovu načte za ~20 s.",
     "restore_db_nofile": "Nejprve vyberte soubor zálohy .db.",
+    "restore_db_bad": "Tento soubor je poškozený nebo není zálohou Mate. Nic se nezměnilo.",
+    "restore_db_failed": "Zálohu se nepodařilo obnovit. Nic se nezměnilo; důvod je v protokolu.",
     "login_title": "Přihlášení",
     "login_password": "Heslo",
     "login_button": "Přihlásit se",
