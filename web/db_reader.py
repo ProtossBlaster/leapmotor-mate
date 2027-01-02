@@ -3348,12 +3348,15 @@ def update_manual_charge(charge_id: int, started_at: str, energy_kwh: float,
     it was typed in, and an edit to the amount doesn't change that.
 
     Guarded on manual_entry=1, and that guard is the point: on a MEASURED charge these fields are
-    readings, and handing them to a form would let a typo overwrite what the car reported. Returns
-    None when saved, else the key of the message that says why not; nothing is written then."""
+    readings, and handing them to a form would let a typo overwrite what the car reported. A merged charge
+    is refused as well: the card shows the sums of its pieces, and a save wrote them into the first one.
+    Returns None when saved, else the key of the message that says why not; nothing is written then."""
     db = _conn_rw()
     try:
         if not db.execute("SELECT 1 FROM charges WHERE id=? AND manual_entry=1", (charge_id,)).fetchone():
             return "charge_edit_not_manual"
+        if _merged_piece_ids(db, charge_id):
+            return "charge_times_merged"
         loc_type, ct = manual_charge_type(charge_type)
         sets = ("started_at=?, ended_at=?, energy_added_kwh=?, duration_min=?, charge_type=?, location_type=?, "
                 "cost=?, start_soc=?, end_soc=?")

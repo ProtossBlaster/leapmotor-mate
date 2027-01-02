@@ -122,6 +122,19 @@ def test_edit_refuses_a_measured_charge(tmp_path, monkeypatch):
     assert after == before             # nothing moved
 
 
+def test_a_merged_charge_is_not_edited(tmp_path, monkeypatch):
+    """Its card shows the sums of the pieces, and the form sent them back: 10 + 5 kWh became 15 + 5 by a save
+    that changed nothing, and splitting the charge again did not undo it."""
+    pdb = _setup(tmp_path, monkeypatch)
+    first = db_reader.add_manual_charge("2026-07-02T04:45:00+00:00", 10.0, cost=4.0, ended_at="2026-07-02T05:45:00+00:00")
+    second = db_reader.add_manual_charge("2026-07-02T05:50:00+00:00", 5.0, cost=2.0, ended_at="2026-07-02T06:45:00+00:00")
+    assert db_reader.merge_charges(first, second)["ok"]
+    before = [dict(_row(pdb, c)) for c in (first, second)]
+    for cid in (first, second):                 # a form left open from before the merge can send either
+        assert db_reader.update_manual_charge(cid, "2026-07-02T04:45:00+00:00", 15.0, cost=6.0) == "charge_times_merged"
+    assert [dict(_row(pdb, c)) for c in (first, second)] == before
+
+
 def test_end_time_gives_the_card_a_duration(tmp_path, monkeypatch):
     """An end time the user finally gets to enter has to produce the ⏱ duration too, or the card
     prints two times with nothing between them."""
@@ -224,6 +237,10 @@ def test_edit_form_is_absent_on_a_measured_charge(tmp_path, monkeypatch):
     out = _card(manual_entry=0, start_soc=40.0, end_soc=72.0, duration_min=90.0)
     assert "/edit" not in out
     assert 'name="start_soc"' not in out
+
+
+def test_edit_form_is_absent_on_a_merged_charge():
+    assert "/edit" not in _card(is_merged=True, merged_count=2)
 
 
 def test_edit_form_is_prefilled_with_what_is_there(tmp_path, monkeypatch):

@@ -150,8 +150,9 @@
       {% endif %}
       {# #188: a TYPED-IN charge can be corrected — times, SoC, energy, cost. A measured one cannot:
          those numbers are readings. `manual_entry` is the test, not location_type='MANUAL', which
-         doubles as the cost basis a user picks on a real charge. #}
-      {% if c.manual_entry %}
+         doubles as the cost basis a user picks on a real charge. Merged, it is split first: these
+         figures are then the sums of its pieces. #}
+      {% if c.manual_entry and not c.is_merged %}
       <button type="button" onclick="document.getElementById('cedit-{{ c.id }}').classList.toggle('hidden')"
               style="background:transparent;border:none;cursor:pointer;font-size:11px;color:var(--faint)"
               onmouseover="this.style.color='var(--sky)'" onmouseout="this.style.color='var(--faint)'">
@@ -194,7 +195,7 @@
     </div>
   </form>
 
-  {% if c.manual_entry %}
+  {% if c.manual_entry and not c.is_merged %}
   <div id="cedit-{{ c.id }}" class="hidden mt-2 pt-3" style="border-top:1px solid var(--line)">
     <p class="text-[11px] text-slate-500 mb-2">{{ t('charge_edit_hint') }}</p>
     <form hx-post="api/charges/{{ c.id }}/edit" hx-target="#cedit-msg-{{ c.id }}" hx-swap="innerHTML"
