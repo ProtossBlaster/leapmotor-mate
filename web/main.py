@@ -4620,10 +4620,8 @@ def _typed_charge_payload(form) -> tuple[dict | None, str | None]:
     ended_at = db_reader.local_to_utc_iso(end_text) if end_text else None
 
     started_at = db_reader.local_to_utc_iso(start_text)
-    # An end before the start is a typo, not a negative charge: drop it rather than store a span
-    # that would come back as a negative duration everywhere it's summed.
-    if ended_at and ended_at <= started_at:
-        ended_at = None
+    if ended_at and ended_at <= started_at:             # a charge past midnight whose end date was left alone
+        return None, "charge_times_order"
     # #237 — the car's total distance at that charge, typed in the reader's OWN unit and stored in
     # km like every distance in the database. It is the only way kilometres can ever reach a charge
     # from before Mate was installed: no poll of it was ever made, and nothing here can invent them.

@@ -72,6 +72,20 @@ def test_an_end_mate_cannot_read_is_refused(mate):
     assert _charges(path) == []
 
 
+def test_an_end_before_the_start_is_refused(mate):
+    """20:00 to 02:00 with the end date left alone: the end was dropped, with the one stored before, and the
+    page said "✓ Charge updated"."""
+    path, client = mate
+    form = {**_FORM, "date": "2026-03-20", "time": "20:00", "end_date": "2026-03-20"}
+    assert client.post("/api/charges/manual", data={**form, "end_time": "23:30"}).status_code == 200
+    before = _charges(path)
+    for url in ("/api/charges/manual", f"/api/charges/{before[0]['id']}/edit"):
+        for end in ("02:00", "20:00"):
+            r = client.post(url, data={**form, "end_time": end})
+            assert r.status_code == 400 and "The end must come after the start." in r.text
+    assert _charges(path) == before
+
+
 def test_an_edit_to_a_date_mate_cannot_read_is_refused_and_leaves_the_charge_as_it_was(mate):
     path, client = mate
     cid = db_reader.add_manual_charge("2026-03-20T11:35:00+00:00", 19.81, cost=12.09, charge_type="DC")
