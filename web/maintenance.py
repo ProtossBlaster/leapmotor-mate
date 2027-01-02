@@ -293,22 +293,29 @@ def add_event(vehicle_id: int, kind: str, day: str, km: Optional[float], note: s
 SERVICE = "service"
 
 
-def add_visit(vehicle: dict, service_types, day: str, km: Optional[float], note: str,
-              cost: Optional[float]) -> Optional[str]:
-    """Write one service visit and every item done in it. Returns None, or why nothing was written."""
+def _service_refusal(vehicle: dict, service_types: list, day: str, cost: Optional[float]) -> Optional[str]:
+    """Why these items of the programme cannot be logged as done, or None."""
     pack = load_pack(vehicle.get("car_type")) or {"items": []}
     known = {it["service_type"] for it in pack["items"]}
-    items = list(dict.fromkeys(st for st in service_types))
-    if not items:
+    if not service_types:
         return "visit_no_items"
-    if any(st not in known for st in items):
+    if any(st not in known for st in service_types):
         return "registry_bad_kind"
-    d = _iso_day(day)
-    if d is None:
+    if _iso_day(day) is None:
         return "registry_bad_date"
     if cost is not None and cost < 0:
         return "registry_bad_cost"
-    vehicle_id = vehicle["id"]
+    return None
+
+
+def add_visit(vehicle: dict, service_types, day: str, km: Optional[float], note: str,
+              cost: Optional[float]) -> Optional[str]:
+    """Write one service visit and every item done in it. Returns None, or why nothing was written."""
+    items = list(dict.fromkeys(service_types))
+    refused = _service_refusal(vehicle, items, day, cost)
+    if refused:
+        return refused
+    d, vehicle_id = _iso_day(day), vehicle["id"]
     if km is None:
         km = _odometer_on(_daily_odometer(vehicle_id), d)
     conn = db_reader._conn_rw()
