@@ -248,9 +248,11 @@ def _iso_day(s: str) -> Optional[date]:
 def _daily_odometer(vehicle_id: int) -> dict:
     """{local day: highest odometer read that day} of one car, from the positions it recorded."""
     rows = db_reader._get().execute(
-        "SELECT substr(recorded_at, 1, 13) AS h, MAX(recorded_at) AS t, MAX(odometer_km) AS o "
+        # By the quarter of an hour: local midnight is never inside one, in any time zone.
+        "SELECT MAX(recorded_at) AS t, MAX(odometer_km) AS o "
         "FROM positions WHERE vehicle_id = ? AND odometer_km IS NOT NULL AND odometer_km > 0 "
-        "GROUP BY h ORDER BY h", (vehicle_id,)).fetchall()
+        "GROUP BY substr(recorded_at, 1, 14), CAST(substr(recorded_at, 15, 2) AS INTEGER) / 15",
+        (vehicle_id,)).fetchall()
     tz = db_reader._local_tz()
     daily: dict = {}
     for r in rows:

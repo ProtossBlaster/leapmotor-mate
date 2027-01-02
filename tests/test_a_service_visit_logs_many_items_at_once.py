@@ -135,6 +135,17 @@ def test_the_route_saves_a_visit_from_the_form(car):
     assert [i["service_type"] for i in items] == ITEMS
 
 
+def test_a_visit_without_an_odometer_gets_the_last_one_of_its_day_where_midnight_is_at_half_past(car):
+    maintenance, db_reader = car
+    db_reader.set_setting("timezone", "Asia/Kolkata")
+    with db_reader._conn_rw() as conn:                                  # 23:55 and 00:05 there
+        conn.executemany("INSERT INTO positions (vehicle_id,recorded_at,odometer_km) VALUES (1,?,?)", [
+            ("2026-11-28T18:25:00+00:00", 15330), ("2026-11-28T18:35:00+00:00", 15340)])
+    for day in ("2026-11-28", "2026-11-29"):
+        maintenance.add_visit({"id": 1, "car_type": "C10"}, ITEMS[:1], day, None, "", None)
+    assert [r["done_odometer_km"] for r in _rows(db_reader)] == [15330, 15330, 15340, 15340]
+
+
 def test_the_route_refuses_a_cost_that_is_not_a_number_and_says_why(car):
     from fastapi.testclient import TestClient
     import main
