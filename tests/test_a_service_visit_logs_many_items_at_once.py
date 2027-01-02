@@ -169,3 +169,20 @@ def test_the_page_offers_the_visit_form_with_every_item_of_the_programme(car):
     assert 'hx-post="api/maintenance/visit"' in html
     n = len(maintenance.compute({"id": 1, "car_type": "C10"}, 15230, "en")["rows"])
     assert html.count('name="service_type" value=') - html.count('type="hidden" name="service_type"') == n
+
+
+# ── One item on its own follows the same rules ────────────────────────────────
+@pytest.mark.parametrize("typed, why", [
+    ({"cost": "-15"}, "The cost must be a number"), ({"cost": "abc"}, "The cost must be a number"),
+    ({"cost": "nan"}, "The cost must be a number"), ({"km": "-1"}, "The kilometres must be a number"),
+    ({"km": "abc"}, "The kilometres must be a number"), ({"date": "28/11/2026"}, "The date is not valid"),
+    ({"service_type": "event_damage"}, "Choose a type")])
+def test_one_item_with_a_wrong_value_is_refused_and_says_why(car, typed, why):
+    from fastapi.testclient import TestClient
+    import main
+    _, db_reader = car
+    with TestClient(main.app) as client:
+        r = client.post("/api/maintenance/log", data={
+            "service_type": "cabin_filter_replace", "date": "2026-11-28", "km": "15200", **typed})
+    assert r.status_code == 400 and why in r.text
+    assert _rows(db_reader) == []

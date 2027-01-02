@@ -2926,20 +2926,14 @@ async def maintenance_page(request: Request):
 
 @app.post("/api/maintenance/log", response_class=HTMLResponse)
 async def maintenance_log(request: Request):
+    """One item of the programme done on its own."""
     form = await request.form()
     vehicle, _ = db_reader.get_vehicle()
-    st = (form.get("service_type") or "").strip()
-    dt = (form.get("date") or "").strip()
-    if vehicle and st and dt:
-        try:
-            # the km field is entered in the user's unit (mi for UK/US) → store as km
-            km = units.dist_to_km(float(form.get("km"))) if (form.get("km") or "") != "" else None
-        except (TypeError, ValueError):
-            km = None
-        cost = _form_number(form.get("cost"))
-        if cost is None or cost >= 0:
-            maintenance.add_log(vehicle["id"], st, dt, km, (form.get("note") or "").strip(), cost)
-    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request))
+    err = ""
+    if vehicle:
+        typed, err = _typed_log(form)
+        err = err or maintenance.add_service(vehicle, (form.get("service_type") or "").strip(), **typed) or ""
+    return _maint_answer(request, err)
 
 
 def _form_number(raw) -> "float | None":

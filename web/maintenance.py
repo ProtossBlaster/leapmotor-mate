@@ -308,6 +308,16 @@ def _service_refusal(vehicle: dict, service_types: list, day: str, cost: Optiona
     return None
 
 
+def add_service(vehicle: dict, service_type: str, day: str, km: Optional[float], note: str,
+                cost: Optional[float]) -> Optional[str]:
+    """Write one item of the programme done on its own. Returns None, or why nothing was written."""
+    refused = _service_refusal(vehicle, [service_type], day, cost)
+    if refused:
+        return refused
+    add_log(vehicle["id"], service_type, _iso_day(day).isoformat(), km, note, cost)
+    return None
+
+
 def add_visit(vehicle: dict, service_types, day: str, km: Optional[float], note: str,
               cost: Optional[float]) -> Optional[str]:
     """Write one service visit and every item done in it. Returns None, or why nothing was written."""

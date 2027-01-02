@@ -242,7 +242,7 @@
     <div class="text-[11px] text-slate-500 mt-2">{{ m.last }}: {{ item.last_text }}{% if item.last_cost is not none %} · {{ item.last_cost|money }}{% endif %} · {{ m.interval }} {{ item.interval_text }}</div>
 
     <div id="maint-log-{{ loop.index }}" class="hidden">
-      <form hx-post="api/maintenance/log" hx-target="#maint-content" hx-swap="innerHTML"
+      <form hx-post="api/maintenance/log" hx-target="find .form-error" hx-swap="innerHTML"
             class="mt-2 flex flex-wrap items-end gap-2 bg-slate-900/60 p-2 rounded-lg">
         <input type="hidden" name="service_type" value="{{ item.service_type }}">
         <label class="text-[11px] text-slate-400">{{ m.date }}<br>
@@ -264,6 +264,7 @@
                 hx-target="#maint-content" hx-swap="innerHTML"
                 class="text-slate-500 hover:text-red-400 text-sm px-2">🗑</button>
         {% endif %}
+        <div class="form-error w-full empty:hidden" role="alert"></div>
       </form>
     </div>
   </div>
