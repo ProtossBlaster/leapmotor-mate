@@ -1718,6 +1718,7 @@
     "auto_backup_not_kept": "Tato složka je uvnitř kontejneru a při jeho novém vytvoření zmizí. Připojte složku počítače (např. -v /srv/mate-backup:/backup) a zadejte její cestu v kontejneru (/backup).",
     "auto_backup_not_kept_addon": "Tato složka je uvnitř doplňku a při jeho příští aktualizaci zmizí. Zvolte složku uvnitř /data nebo /share.",
     "auto_backup_need_dir": "Nejdřív zadejte složku.",
+    "auto_backup_save_first": "Záloha nebyla vytvořena: nastavení výše se změnilo. Nejprve ho uložte.",
     "auto_backup_dir_hint_addon": "V doplňku pro Home Assistant musí být složka uvnitř /data nebo /share, např. /share/mate. NAS přidejte do Home Assistantu jako síťové úložiště s použitím „Share“: objeví se v /share pod názvem, který mu dáte. Složka uvnitř /data, například /data/backup, se mimo tento stroj dostane jen se zálohami Home Assistantu, pokud obsahují doplněk.",
     "auto_backup_own_folder": "Zvolte složku mimo instalaci Mate: v ní by šla záloha i klíč stáhnout z webové stránky Mate.",
     "auto_backup_data_folder": "Zvolte jinou složku než samotnou datovou složku Mate: klíč by se kopíroval sám na sebe a zálohy by ležely vedle databáze, kterou mají chránit. Složka uvnitř ní, třeba backup, je v pořádku.",

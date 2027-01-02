@@ -5352,11 +5352,18 @@ async def save_auto_backup(request: Request):
 
 
 @app.post("/api/auto-backup/run", response_class=HTMLResponse)
-async def auto_backup_run():
-    """"Back up now": runs in this process, so the card shows the outcome straight away."""
+async def auto_backup_run(request: Request):
+    """"Back up now": runs in this process, so the card shows the outcome straight away. The button sends
+    the fields above it: the backup goes by the saved ones, so a difference is said, not ignored."""
     t = i18n.get_t(db_reader.get_language())
     ab = _auto_backup_module()
     cfg = ab.config(db_reader.get_setting)
+    form = await request.form()
+    if "auto_backup_dir" in form:
+        shown = ab.config(lambda key, default="": form.get(key, default))
+        if any(shown[k] != cfg[k] for k in ("dir", "keep", "key")):
+            return HTMLResponse(f"<div class='text-amber-400 text-xs mb-1'>⚠️ {t('auto_backup_save_first')}</div>"
+                                + _auto_backup_status_html(t))
     if not cfg["dir"]:
         return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('auto_backup_need_dir')}</span>")
     import asyncio

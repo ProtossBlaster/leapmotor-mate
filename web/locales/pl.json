@@ -1718,6 +1718,7 @@
     "auto_backup_not_kept": "Ten folder jest wewnątrz kontenera i znika po jego ponownym utworzeniu. Zamontuj folder komputera (np. -v /srv/mate-backup:/backup) i podaj jego ścieżkę w kontenerze (/backup).",
     "auto_backup_not_kept_addon": "Ten folder jest wewnątrz dodatku i zniknie przy jego następnej aktualizacji. Wybierz folder wewnątrz /data lub /share.",
     "auto_backup_need_dir": "Najpierw wybierz folder.",
+    "auto_backup_save_first": "Nie utworzono kopii: ustawienia powyżej zostały zmienione. Najpierw je zapisz.",
     "auto_backup_dir_hint_addon": "W dodatku Home Assistant folder musi być wewnątrz /data lub /share, np. /share/mate. NAS dodaj w Home Assistant jako pamięć sieciową z użyciem „Share”: pojawi się w /share pod nadaną nazwą. Folder wewnątrz /data, np. /data/backup, trafia poza urządzenie tylko z kopiami zapasowymi Home Assistant, jeśli obejmują dodatek.",
     "auto_backup_own_folder": "Wybierz folder poza instalacją Mate: w niej kopię i klucz dałoby się pobrać ze strony Mate.",
     "auto_backup_data_folder": "Wybierz inny folder niż sam folder danych Mate: klucz zostałby skopiowany sam na siebie, a kopie leżałyby obok bazy, którą mają chronić. Folder w jego wnętrzu, np. backup, jest w porządku.",

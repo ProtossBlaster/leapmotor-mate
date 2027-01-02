@@ -1718,6 +1718,7 @@
     "auto_backup_not_kept": "Ova je mapa unutar kontejnera i nestaje kad se kontejner ponovno stvori. Montirajte mapu računala (npr. -v /srv/mate-backup:/backup) i unesite njezinu putanju u kontejneru (/backup).",
     "auto_backup_not_kept_addon": "Ova je mapa unutar dodatka i nestaje pri njegovu sljedećem ažuriranju. Odaberite mapu unutar /data ili /share.",
     "auto_backup_need_dir": "Najprije odaberite mapu.",
+    "auto_backup_save_first": "Sigurnosna kopija nije napravljena: postavke iznad su promijenjene. Prvo ih spremite.",
     "auto_backup_dir_hint_addon": "U Home Assistant dodatku mapa mora biti unutar /data ili /share, npr. /share/mate. NAS dodajte u Home Assistant kao mrežnu pohranu s namjenom „Share“: pojavljuje se u /share pod imenom koje mu date. Mapa unutar /data, npr. /data/backup, izlazi s uređaja samo sa sigurnosnim kopijama Home Assistanta, ako uključuju dodatak.",
     "auto_backup_own_folder": "Odaberite mapu izvan Mateove instalacije: u njoj bi se kopija i ključ mogli preuzeti s Mateove web-stranice.",
     "auto_backup_data_folder": "Odaberite mapu različitu od same Mateove mape s podacima: ključ bi se kopirao sam preko sebe, a kopije bi stajale uz bazu koju trebaju zaštititi. Mapa unutar nje, npr. backup, je u redu.",

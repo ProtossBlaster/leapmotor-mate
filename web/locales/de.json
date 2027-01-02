@@ -1718,6 +1718,7 @@
     "auto_backup_not_kept": "Dieser Ordner liegt im Container und ist weg, wenn der Container neu erstellt wird. Binden Sie einen Ordner des Rechners ein (z. B. -v /srv/mate-backup:/backup) und geben Sie seinen Pfad im Container an (/backup).",
     "auto_backup_not_kept_addon": "Dieser Ordner liegt im Add-on und ist beim nächsten Update weg. Wählen Sie einen Ordner in /data oder /share.",
     "auto_backup_need_dir": "Bitte zuerst einen Ordner wählen.",
+    "auto_backup_save_first": "Keine Sicherung erstellt: Die Einstellungen oben wurden geändert. Speichere sie zuerst.",
     "auto_backup_dir_hint_addon": "Im Home-Assistant-Add-on muss der Ordner in /data oder /share liegen, z. B. /share/mate. Ein NAS in Home Assistant als Netzwerkspeicher mit der Verwendung „Share“ hinzufügen: Es erscheint in /share unter dem vergebenen Namen. Ein Ordner in /data, z. B. /data/backup, verlässt den Rechner nur mit den Sicherungen von Home Assistant, wenn sie das Add-on enthalten.",
     "auto_backup_own_folder": "Einen Ordner außerhalb von Mates Installation wählen: Darin ließen sich Sicherung und Schlüssel über Mates Webseite herunterladen.",
     "auto_backup_data_folder": "Einen anderen Ordner als Mates Datenordner selbst wählen: Der Schlüssel würde auf sich selbst kopiert, und die Sicherungen lägen neben der Datenbank, die sie schützen sollen. Ein Ordner darin, etwa backup, geht.",

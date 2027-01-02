@@ -1157,6 +1157,7 @@
           <div class="text-xs text-slate-500">…</div>
         </div>
         <button type="button" hx-post="api/auto-backup/run" hx-target="#auto-backup-status" hx-swap="innerHTML"
+                hx-include="[name=auto_backup_dir],[name=auto_backup_keep],[name=auto_backup_key]"
                 hx-indicator="#auto-backup-spin"
                 class="border border-slate-600 text-slate-200 text-sm font-medium rounded-lg px-4 py-2 hover:border-brand flex-shrink-0">
           {{ t('auto_backup_now') }} <span id="auto-backup-spin" class="htmx-indicator">…</span>

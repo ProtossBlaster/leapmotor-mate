@@ -1718,6 +1718,7 @@
     "auto_backup_not_kept": "Esta pasta está dentro do contentor e desaparece quando o contentor é recriado. Monte uma pasta da máquina (p. ex. -v /srv/mate-backup:/backup) e indique o caminho dela no contentor (/backup).",
     "auto_backup_not_kept_addon": "Esta pasta está dentro do add-on e desaparece na próxima atualização. Escolha uma pasta dentro de /data ou /share.",
     "auto_backup_need_dir": "Escolha primeiro uma pasta.",
+    "auto_backup_save_first": "Cópia não efetuada: as definições acima foram alteradas. Guarde-as primeiro.",
     "auto_backup_dir_hint_addon": "No add-on do Home Assistant a pasta tem de estar dentro de /data ou /share, p. ex. /share/mate. Para um NAS, adicione-o ao Home Assistant como armazenamento de rede com a utilização «Share»: aparece em /share com o nome que lhe der. Uma pasta dentro de /data, como /data/backup, só sai da máquina com as cópias de segurança do Home Assistant, quando incluem o add-on.",
     "auto_backup_own_folder": "Escolha uma pasta fora da instalação do Mate: lá dentro a cópia e a chave poderiam ser descarregadas da página web do Mate.",
     "auto_backup_data_folder": "Escolha uma pasta que não seja a própria pasta de dados do Mate: a chave seria copiada sobre si mesma e as cópias ficariam ao lado da base de dados que devem proteger. Uma pasta dentro dela, como backup, serve.",

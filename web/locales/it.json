@@ -1718,6 +1718,7 @@
     "auto_backup_not_kept": "Questa cartella sta dentro il container e sparisce quando il container viene ricreato. Monta una cartella della macchina (es. -v /srv/mate-backup:/backup) e inserisci il suo percorso nel container (/backup).",
     "auto_backup_not_kept_addon": "Questa cartella sta dentro l'add-on e sparisce al prossimo aggiornamento. Scegli una cartella dentro /data o /share.",
     "auto_backup_need_dir": "Scegli prima una cartella.",
+    "auto_backup_save_first": "Backup non eseguito: le impostazioni qui sopra sono cambiate. Prima salvale.",
     "auto_backup_dir_hint_addon": "Nell'add-on di Home Assistant la cartella deve stare dentro /data o /share, es. /share/mate. Per un NAS, aggiungilo a Home Assistant come archiviazione di rete con utilizzo «Share»: compare in /share con il nome che gli dai. Una cartella dentro /data, per esempio /data/backup, esce dalla macchina solo con i backup di Home Assistant, quando comprendono l'add-on.",
     "auto_backup_own_folder": "Scegli una cartella fuori dall'installazione di Mate: lì dentro il backup e la chiave si potrebbero scaricare dalla pagina web di Mate.",
     "auto_backup_data_folder": "Scegli una cartella diversa dalla cartella dei dati di Mate: la chiave verrebbe copiata sopra sé stessa e i backup starebbero accanto al database che devono proteggere. Va bene una cartella al suo interno, per esempio backup.",

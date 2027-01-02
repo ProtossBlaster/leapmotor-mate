@@ -1718,6 +1718,7 @@
     "auto_backup_not_kept": "Deze map staat in de container en is weg zodra de container opnieuw wordt aangemaakt. Koppel een map van de machine (bijv. -v /srv/mate-backup:/backup) en vul het pad in de container in (/backup).",
     "auto_backup_not_kept_addon": "Deze map staat in de add-on en is weg bij de volgende update. Kies een map binnen /data of /share.",
     "auto_backup_need_dir": "Kies eerst een map.",
+    "auto_backup_save_first": "Geen back-up gemaakt: de instellingen hierboven zijn gewijzigd. Sla ze eerst op.",
     "auto_backup_dir_hint_addon": "In de Home Assistant-add-on moet de map binnen /data of /share staan, bijv. /share/mate. Voeg een NAS aan Home Assistant toe als netwerkopslag met gebruik \"Share\": die verschijnt in /share onder de naam die je geeft. Een map binnen /data, zoals /data/backup, verlaat de machine alleen met de back-ups van Home Assistant, als de add-on daarin zit.",
     "auto_backup_own_folder": "Kies een map buiten de installatie van Mate: daarin zijn de back-up en de sleutel te downloaden via de webpagina van Mate.",
     "auto_backup_data_folder": "Kies een andere map dan de gegevensmap van Mate zelf: de sleutel zou over zichzelf worden gekopieerd en de back-ups zouden naast de database staan die ze moeten beschermen. Een map daarin, zoals backup, kan wel.",

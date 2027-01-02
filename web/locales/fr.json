@@ -1718,6 +1718,7 @@
     "auto_backup_not_kept": "Ce dossier est à l'intérieur du conteneur et disparaît quand le conteneur est recréé. Montez un dossier de la machine (p. ex. -v /srv/mate-backup:/backup) et saisissez son chemin dans le conteneur (/backup).",
     "auto_backup_not_kept_addon": "Ce dossier est à l'intérieur de l'add-on et disparaît à sa prochaine mise à jour. Choisissez un dossier dans /data ou /share.",
     "auto_backup_need_dir": "Choisissez d'abord un dossier.",
+    "auto_backup_save_first": "Aucune sauvegarde effectuée : les réglages ci-dessus ont changé. Enregistrez-les d'abord.",
     "auto_backup_dir_hint_addon": "Dans l'add-on Home Assistant, le dossier doit se trouver dans /data ou /share, p. ex. /share/mate. Pour un NAS, ajoutez-le à Home Assistant comme stockage réseau avec l'usage « Share » : il apparaît dans /share sous le nom que vous lui donnez. Un dossier dans /data, comme /data/backup, ne quitte la machine qu'avec les sauvegardes de Home Assistant, si elles incluent l'add-on.",
     "auto_backup_own_folder": "Choisissez un dossier hors de l'installation de Mate : dedans, la sauvegarde et la clé pourraient être téléchargées depuis la page web de Mate.",
     "auto_backup_data_folder": "Choisissez un autre dossier que le dossier de données de Mate lui-même : la clé serait copiée sur elle-même et les sauvegardes seraient à côté de la base qu'elles doivent protéger. Un dossier à l'intérieur, par exemple backup, convient.",
