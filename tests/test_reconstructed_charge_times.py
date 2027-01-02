@@ -66,6 +66,19 @@ def test_the_span_ends_are_allowed(tmp_path, monkeypatch):
                                                     "2026-11-25T09:53:00+00:00") is None
 
 
+def test_an_end_left_out_stays_to_the_second(tmp_path, monkeypatch):
+    """The readings carry seconds and the form does not: 17:17:42 came back as 17:17, before the span."""
+    pdb = _setup(tmp_path, monkeypatch)
+    _recovered(pdb, start="2026-11-19T17:17:42.512000+00:00", end="2026-11-23T09:53:08+00:00")
+    before = dict(_row(pdb, 1))
+    assert db_reader.set_reconstructed_charge_times(1, None, None) is None
+    assert dict(_row(pdb, 1)) == before
+    assert db_reader.set_reconstructed_charge_times(1, None, "2026-11-23T03:00:00+00:00") is None
+    assert (_row(pdb, 1)["started_at"], _row(pdb, 1)["ended_at"]) == (before["started_at"], "2026-11-23T03:00:00+00:00")
+    assert db_reader.set_reconstructed_charge_times(1, "2026-11-22T21:00:00+00:00", None) is None
+    assert (_row(pdb, 1)["started_at"], _row(pdb, 1)["duration_min"]) == ("2026-11-22T21:00:00+00:00", 360.0)
+
+
 def test_a_start_before_the_span_is_refused(tmp_path, monkeypatch):
     pdb = _setup(tmp_path, monkeypatch)
     _recovered(pdb)

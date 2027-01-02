@@ -4692,6 +4692,9 @@ async def reconstructed_charge_times_api(request: Request, charge_id: int):
     from datetime import datetime
     texts = []
     for d, h in (("date", "time"), ("end_date", "end_time")):
+        if d not in form and h not in form:             # not changed, so not sent
+            texts.append(None)
+            continue
         text = f"{(form.get(d) or '').strip()}T{(form.get(h) or '').strip()}:00"
         try:
             datetime.fromisoformat(text)

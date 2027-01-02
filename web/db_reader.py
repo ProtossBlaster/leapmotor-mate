@@ -3425,9 +3425,9 @@ def update_manual_charge(charge_id: int, started_at: str = _KEEP, energy_kwh: fl
 _RECONSTRUCT_MAX_KW = 250.0
 
 
-def set_reconstructed_charge_times(charge_id: int, started_at: str, ended_at: str) -> Optional[str]:
-    """Move the start and end of a RECONSTRUCTED charge (#501, @matttiaromano). Returns None when
-    saved, else the key of the message that says why not; nothing is written then.
+def set_reconstructed_charge_times(charge_id: int, started_at: Optional[str], ended_at: Optional[str]) -> Optional[str]:
+    """Move the start and end of a RECONSTRUCTED charge (#501, @matttiaromano); None leaves that end as it
+    is, to the second, which a form of hours and minutes cannot say. Returns None when saved, else the key of the message that says why not; nothing is written then.
 
     A recovered charge spans the gap between the last reading before the car went quiet and the
     first after it: 19/11 17:17 → 23/11 09:53 for a charge his wallbox ran on Saturday at 22:00. The
@@ -3457,7 +3457,10 @@ def set_reconstructed_charge_times(charge_id: int, started_at: str, ended_at: st
             return "charge_times_not_reconstructed"
         if _merged_piece_ids(db, charge_id):
             return "charge_times_merged"
-        new_s, new_e, old_s, old_e = _dt(started_at), _dt(ended_at), _dt(row["started_at"]), _dt(row["ended_at"])
+        old_s, old_e = _dt(row["started_at"]), _dt(row["ended_at"])
+        new_s, new_e = _dt(started_at) if started_at else old_s, _dt(ended_at) if ended_at else old_e
+        if (new_s, new_e) == (old_s, old_e):
+            return None
         if new_s is None or new_e is None or new_e <= new_s:
             return "charge_times_order"
         if old_s is None or old_e is None or new_s < old_s or new_e > old_e:
@@ -3466,7 +3469,7 @@ def set_reconstructed_charge_times(charge_id: int, started_at: str, ended_at: st
         if (row["energy_added_kwh"] or 0) / hours > _RECONSTRUCT_MAX_KW:
             return "charge_times_power"
         db.execute("UPDATE charges SET started_at=?, ended_at=?, duration_min=? WHERE id=?",
-                   (new_s.isoformat(), new_e.isoformat(), _span_minutes(started_at, ended_at), charge_id))
+                   (new_s.isoformat(), new_e.isoformat(), _span_minutes(new_s.isoformat(), new_e.isoformat()), charge_id))
         if row["location_type"] in CHARGE_TYPES:
             _update_charge_type(db, charge_id, row["location_type"])
     return None
