@@ -261,14 +261,14 @@ def _score(entity: dict, domains, keywords, dclass) -> int:
         return -999
     hay = f"{eid} {entity['name']}".lower()
     s = 0
-    if "wallbox" in hay or "pulsar" in hay:
-        s += 3
     for i, kw in enumerate(keywords):           # earlier keyword = stronger
         if kw in hay:
-            s += 5 - i
+            s += max(1, 5 - i)                  # the energy role has six: its last one still counts
             break
     if dclass and entity.get("device_class") == dclass:
         s += 2
+    if s and ("wallbox" in hay or "pulsar" in hay):     # the brand alone says nothing about the role
+        s += 3
     if any(n in hay for n in _NEG):
         s -= 4
     return s
@@ -314,11 +314,15 @@ def entities_for_role(role: str, entities: list[dict], selected_eid: str | None 
 
 
 def auto_map(entities: list[dict]) -> dict:
-    """Best-guess role→entity_id from a discovered entity list."""
+    """Best-guess role→entity_id from a discovered entity list, among those whose unit fits the role."""
     mapping = {}
     for role, (domains, keywords, dclass) in _ROLE_HINTS.items():
         best, best_s = None, 0
+        units = _ROLE_UNITS.get(role)
         for e in entities:
+            unit = (e.get("unit") or "").strip().lower()
+            if units and not (unit in units or (not unit and e.get("device_class") == dclass)):
+                continue
             sc = _score(e, domains, keywords, dclass)
             if sc > best_s:
                 best, best_s = e["entity_id"], sc
