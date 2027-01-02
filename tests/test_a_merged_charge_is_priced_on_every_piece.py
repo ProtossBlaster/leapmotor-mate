@@ -110,6 +110,36 @@ def test_a_manual_total_is_not_multiplied_by_the_pieces(tmp_path, monkeypatch):
     assert _rows(path)[2]["cost"] is None
 
 
+def _an_older_tariff(path):
+    with sqlite3.connect(path) as con:
+        con.execute("UPDATE charges SET cost=5.00 WHERE id=1")
+
+
+@pytest.mark.parametrize("before, after, merged", [
+    (_an_older_tariff, None, [5.00, 1.00]),                                    # a recorded cost stays
+    (lambda _: db_reader.set_charge_gross_kwh(1, 12.0), None, [2.40, 1.00]),   # the charger's figure of one piece
+    (None, lambda _: db_reader.set_charge_gross_kwh(1, 12.0), [2.40, None]),   # …and of the whole charge
+    (None, lambda _: db_reader.set_charge_cost(1, 9.90), [9.90, None]),        # a total typed for all of it
+])
+def test_the_price_a_piece_gets_by_itself_leaves_the_others_alone(tmp_path, monkeypatch, before, after, merged):
+    """«I always charge at home»: a piece arrives typed, and Mate prices it. Split again, it has its own price."""
+    path = _two_pieces(tmp_path, monkeypatch, child_type="HOME")
+    monkeypatch.setattr(db_reader, "_unpriceable", {"prices": None, "charges": set()})
+    monkeypatch.setattr(db_reader, "get_cost_config", lambda: {"mode": "flat", "modes": {}, "bands": []})
+    db_reader.set_setting("home_charges_default", "1")
+    db_reader.update_charge_type(1, "HOME")
+    if before:
+        before(path)
+    assert db_reader.merge_charges(1, 2)["ok"]
+    if after:
+        after(path)
+    db_reader.price_default_charges()
+    assert [r["cost"] for r in _rows(path).values()] == merged
+    db_reader.unmerge_charges(1)
+    db_reader.price_default_charges()
+    assert [r["cost"] for r in _rows(path).values()] == [merged[0], 1.00]
+
+
 def test_merging_into_an_unconfirmed_parent_leaves_a_confirmed_child_alone(tmp_path, monkeypatch):
     """GUARD. You price a charge, then notice it was split and join it to the piece before it —
     which you never confirmed. Merging is a marker, not a re-write: what you priced stays priced."""

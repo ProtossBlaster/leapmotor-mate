@@ -2612,11 +2612,16 @@ def price_charges_the_sensor_missed() -> int:
 
 
 def _paid_by_its_group(row: dict) -> bool:
-    """Whether this charge has no cost of its own because a total typed for the whole group pays for it."""
+    """Whether this charge has no cost of its own because a total or a charger's figure typed for the whole
+    group pays for it. A figure typed on another piece before the merge covers that piece only, see
+    `_gross_figures`."""
     if row.get("cost_manual"):
         return True
-    parent = get_charge(row["merged_into_id"]) if row.get("merged_into_id") else {}
-    return bool(parent.get("cost_manual") or (parent.get("gross_kwh") or 0) > 0)
+    if row.get("merged_into_id") and get_charge(row["merged_into_id"]).get("cost_manual"):
+        return True
+    holder = row.get("gross_kwh_from")
+    return bool(holder and holder in _merged_piece_ids(_get(), row["id"])
+                and (get_charge(holder).get("gross_kwh") or 0) > 0)
 
 
 def _update_charge_type(db, charge_id: int, location_type: str,
@@ -3019,7 +3024,10 @@ def price_default_charges() -> int:
     for r in rows:
         if r["id"] in skip:
             continue
-        if update_charge_type(r["id"], r["location_type"]).get("cost") is not None:
+        if _paid_by_its_group(get_charge(r["id"])):
+            continue
+        # One row at a time: the other pieces of a merged charge keep the cost they have.
+        if update_charge_type(r["id"], r["location_type"], _segment=True).get("cost") is not None:
             priced += 1
         elif r["id"] in _unanswered:                 # silent: the others would each wait for the timeout
             _sensor_ask_at = time.monotonic() + _SENSOR_RETRY_S
