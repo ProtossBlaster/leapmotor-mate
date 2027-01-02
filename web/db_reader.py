@@ -7890,10 +7890,10 @@ def _reev_stock_rows(vehicle_id) -> list[dict]:
     charges = [{"ts": g["ended_at"], "kwh": g["energy_added_kwh"], "cost": g["cost"],
                 "start_soc": g["start_soc"]}
                for g in _priced_charge_groups(vehicle_id)]
-    trips = db.execute(
-        "SELECT id, ended_at ts, ec_kwh, ec_stable, start_soc, end_soc FROM trips "
-        "WHERE vehicle_id = COALESCE(?, vehicle_id) AND ended_at IS NOT NULL AND merged_into_id IS NULL",
-        (vehicle_id,)).fetchall()
+    rows = db.execute("SELECT * FROM trips WHERE vehicle_id = COALESCE(?, vehicle_id) AND ended_at IS NOT NULL"
+                      " AND merged_into_id IS NULL", (vehicle_id,)).fetchall()
+    kids = _children_by_parent(db, rows)
+    trips = [_trip_group_stats(dict(r), kids.get(r["id"], [])) for r in rows]
 
     events = [{"kind": "charge", "ts": r["ts"], "kwh": r["kwh"], "cost": r["cost"],
                "start_soc": r["start_soc"]} for r in charges]
@@ -7904,7 +7904,7 @@ def _reev_stock_rows(vehicle_id) -> list[dict]:
             draw = soc_kwh(r["start_soc"] - r["end_soc"], cap)
         else:
             draw = 0.0
-        events.append({"kind": "draw", "ts": r["ts"], "id": r["id"], "kwh": max(0.0, draw)})
+        events.append({"kind": "draw", "ts": r["ended_at"], "id": r["id"], "kwh": max(0.0, draw)})
 
     # A charge and a trip can share a timestamp only by accident; when they do, settle the charge
     # first — you cannot spend energy that arrives in the same instant.
