@@ -7322,16 +7322,20 @@ def _prepared_trips(trips: list[dict]) -> list[dict]:
 
 def _localized_trips(trips: list[dict]) -> list[dict]:
     """_prepared_trips() plus what each trip cost (_add_trip_cost), for the Trips calendar, search,
-    Statistics and the Monthly Report. The prices are replayed once for the whole list."""
-    trips = list(trips)                                        # read twice: for its UTC starts, then prepared
-    utc_start = {id(t): t.get("started_at") for t in trips}   # the rate is looked up in UTC, as stored
-    out = _prepared_trips(trips)
+    Statistics and the Monthly Report."""
+    return _prepared_trips(priced_trips(trips))
+
+
+def priced_trips(trips: list[dict]) -> list[dict]:
+    """Trips with their times as stored, in UTC, which the prices are looked up by, and what each one cost
+    (_add_trip_cost). The prices are replayed once for the whole list."""
+    trips = list(trips)
     rate_at = _rate_lookup(_blend_timeline)
     stock = _reev_stock_by_trip()
     reev = is_reev_car()
-    for t in out:
-        _add_trip_cost(t, rate_at(t.get("vehicle_id"), utc_start[id(t)]), stock.get(t["id"]), reev)
-    return out
+    for t in trips:
+        _add_trip_cost(t, rate_at(t.get("vehicle_id"), t.get("started_at")), stock.get(t["id"]), reev)
+    return trips
 
 
 def _add_trip_cost(trip: dict, rate: Optional[float], stock: Optional[dict], reev: bool) -> None:
