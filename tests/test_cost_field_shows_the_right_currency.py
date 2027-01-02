@@ -56,7 +56,8 @@ def _env():
     env.globals["charge_energy"] = db_reader.charge_energy_view
     env.globals["charge_is_dc"] = db_reader.charge_is_dc
     env.globals["billed_kwh"] = db_reader._billed_kwh
-    env.globals["billed_basis"] = db_reader.billed_basis
+    env.globals["priced_kwh"] = db_reader.priced_kwh
+    env.globals["priced_basis"] = db_reader.priced_basis
     env.globals["solar_kwh_ok"] = lambda: True
     env.globals["solar_mode_on"] = lambda: False
     env.globals["dist_unit"] = lambda: "km"

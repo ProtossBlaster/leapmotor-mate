@@ -193,6 +193,8 @@
        the whole conversion loss between them. #}
     {% if r.price_cov and r.price_cov.partial %}
     <div class="text-[11px] text-slate-500 mt-0.5">{{ t('avg_price_partial').format(n=r.price_cov.priced_count, tot=r.price_cov.total_count) }}</div>
+    {% elif r.price_cov and r.price_cov.kwh_over %}
+    <div class="text-[11px] text-slate-500 mt-0.5">{{ t('trips_eff_over_km').format(km=r.price_cov.kwh_over[0]|nice ~ ' kWh', total=r.price_cov.kwh_over[1]|nice ~ ' kWh') }}</div>
     {% elif r.avg_price is not none %}
     <div class="text-[11px] text-slate-500 mt-0.5" title="{{ t('avg_price_basis_help') }}">{{ t('avg_price_basis') }}</div>
     {% endif %}

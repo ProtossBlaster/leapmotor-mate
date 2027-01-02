@@ -31,7 +31,8 @@ def _render(cost):
     # branch (#346) — both registered as template globals there
     import db_reader
     env.globals["billed_kwh"] = db_reader._billed_kwh
-    env.globals["billed_basis"] = db_reader.billed_basis
+    env.globals["priced_kwh"] = db_reader.priced_kwh
+    env.globals["priced_basis"] = db_reader.priced_basis
     return env.get_template("partials/charge_cost_cell.html").render(charge=charge, t=lambda k: k)
 
 

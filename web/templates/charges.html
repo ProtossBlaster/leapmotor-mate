@@ -390,6 +390,7 @@ document.body.addEventListener('htmx:afterSwap', function (e) {
       stats.avg_price | price3 if stats.avg_price is not none else '—',
       currency.symbol ~ '/kWh' if stats.avg_price is not none else '', 'text-emerald-400',
       t('avg_price_partial').format(n=stats.priced_count, tot=stats.total_count) if stats.partial
+        else t('trips_eff_over_km').format(km=stats.kwh_over[0]|nice ~ ' kWh', total=stats.kwh_over[1]|nice ~ ' kWh') if stats.kwh_over
         else (t('avg_price_basis') if stats.avg_price is not none else ''),
       t('avg_price_basis_help') if stats.avg_price is not none else '') }}
 

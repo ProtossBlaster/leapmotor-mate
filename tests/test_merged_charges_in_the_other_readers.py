@@ -206,3 +206,61 @@ def test_a_trip_after_a_joined_charge_costs_the_same_in_the_lists_and_on_its_pag
     assert db_reader.get_trips_calendar_day(2026, 8, 13)[0]["cost"] == pytest.approx(page)
     assert db_reader.get_trips_calendar_month(2026, 8)["total"]["cost"] == pytest.approx(page)
     assert db_reader.get_monthly_report("2026-08")["cur"]["elec_cost_driven"] == pytest.approx(page)
+
+
+def _cost_cell():
+    import main
+    return main.templates.env.from_string('{% include "partials/charge_cost_cell.html" %}').render(
+        charge=db_reader.get_charges()[0], t=lambda k: k)
+
+
+@pytest.mark.parametrize("prices, per_kwh", [((5.0, None), 0.50), ((None, 1.5), 0.30)])
+def test_a_joined_charge_priced_in_part_does_not_make_the_rest_free(tmp_path, monkeypatch, prices, per_kwh):
+    """Each piece has its own price here, and one has none: nobody knows what its kWh cost."""
+    p = _setup(tmp_path, monkeypatch)
+    _charge(p, 1, "2026-08-12T20:00:00+00:00", "2026-08-12T22:00:00+00:00", 40.0, 50.0, 10.0, prices[0])
+    _charge(p, 2, "2026-08-12T22:00:30+00:00", "2026-08-12T23:00:00+00:00", 50.0, 55.0, 5.0, prices[1])
+    db_reader.merge_charges(1, 2)
+
+    assert db_reader.blended_price_at(1, "2026-08-13T00:00:00+00:00") == pytest.approx(per_kwh)
+    assert db_reader.get_charge_stats()["avg_price"] == pytest.approx(per_kwh)
+    assert db_reader.get_monthly_report("2026-08")["avg_price"] == pytest.approx(per_kwh)
+    priced = 10.0 if prices[0] else 5.0
+    assert db_reader.get_charge_stats()["kwh_over"] == (priced, 15.0)                       # said under the price
+    assert db_reader.get_monthly_report("2026-08")["price_cov"]["kwh_over"] == (priced, 15.0)
+    assert "data-priced-part" in _cost_cell()
+    assert f"€{per_kwh:.2f}/kWh" in _cost_cell() or f"{per_kwh:.2f}\xa0€/kWh" in _cost_cell()
+
+
+@pytest.mark.parametrize("later, per_kwh", [(None, 0.30), (6.0, 0.40), (0.0, 0.0)])
+def test_a_charge_typed_in_without_a_cost_is_not_a_cost_typed_for_the_joined_charge(tmp_path, monkeypatch, later, per_kwh):
+    """10 kWh typed in without a cost, 5 kWh with 1.50, joined; `later` is typed on the joined charge."""
+    _setup(tmp_path, monkeypatch)
+    for start, end, kwh, soc, cost in (("10:00", "11:00", 10.0, 30.0, None), ("11:01", "11:31", 5.0, 50.0, 1.5)):
+        db_reader.add_manual_charge(f"2026-08-12T{start}:00+00:00", kwh, cost, ended_at=f"2026-08-12T{end}:00+00:00",
+                                    start_soc=soc, end_soc=soc + 2 * kwh)
+    assert db_reader.merge_charges(1, 2)["ok"]
+    if later is not None:
+        db_reader.set_charge_cost(1, later)
+
+    assert db_reader.blended_price_at(1, "2026-08-13T00:00:00+00:00") == pytest.approx(per_kwh)
+    assert db_reader.get_charge_stats()["avg_price"] == pytest.approx(per_kwh)
+
+
+@pytest.mark.parametrize("priced, basis", [(1, "energy_in_battery"), (2, "cal_kwh_delivered")])
+def test_the_rate_names_the_energy_of_the_piece_that_was_paid_for(tmp_path, monkeypatch, priced, basis):
+    p = _setup(tmp_path, monkeypatch); _manual_pair(p)
+    with sqlite3.connect(p) as con:
+        con.execute("UPDATE charges SET ac_energy_kwh=NULL WHERE id=1")      # the meter has the second piece only
+        con.execute("UPDATE charges SET cost=5.0 WHERE id=?", (priced,))
+    db_reader.merge_charges(1, 2)
+    assert basis in _cost_cell()
+
+
+def test_a_charger_figure_typed_before_joining_pays_for_its_own_piece(tmp_path, monkeypatch):
+    p = _setup(tmp_path, monkeypatch); _manual_pair(p)
+    with sqlite3.connect(p) as con:
+        con.execute("UPDATE charges SET gross_kwh=12, gross_kwh_from=1, cost=5.0 WHERE id=1")
+    db_reader.merge_charges(1, 2)
+
+    assert db_reader.blended_price_at(1, "2026-08-13T00:00:00+00:00") == pytest.approx(0.50)     # 5.00 for the 10 kWh

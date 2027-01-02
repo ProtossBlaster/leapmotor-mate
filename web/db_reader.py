@@ -7845,7 +7845,8 @@ def _priced_charge_groups(vehicle_id: int) -> list[dict]:
 
 
 def _charge_prices(vehicle_id: int) -> list[dict]:
-    """Le ricariche di un'auto, con i pezzi di una sessione unita **già ricomposti**.
+    """Le ricariche di un'auto, prezzate e no, con i pezzi di una sessione unita **già ricomposti** (o, se
+    di alcuni manca il prezzo, divisi secondo il prezzo che li copre: `_paid_together`).
 
     Chi accoppia il costo di una riga con l'energia della stessa riga non può leggere le righe
     grezze. Quando un gruppo unito è prezzato da un totale a mano — o da un lordo digitato (#222) —
@@ -7859,8 +7860,8 @@ def _charge_prices(vehicle_id: int) -> list[dict]:
     UNA somma sola, letta da due parti. Sommarli una seconda volta qui sarebbe stato il difetto di
     stanotte da capo. → [[feedback-gate-a-feature-find-every-copy]]
 
-    🔑 Il filtro sul prezzo si applica DOPO la ricomposizione: un figlio senza costo non è una
-    ricarica non prezzata, è mezzo gruppo."""
+    🔑 Il filtro sul prezzo si applica DOPO la ricomposizione: il costo di un figlio può stare sul
+    padre."""
     rows = [dict(r) for r in _get().execute(
         "SELECT * FROM charges WHERE vehicle_id = ? AND ended_at IS NOT NULL ORDER BY ended_at", (vehicle_id,))]
     figli: dict = {}
@@ -7871,8 +7872,19 @@ def _charge_prices(vehicle_id: int) -> list[dict]:
     for r in rows:
         if r.get("merged_into_id"):
             continue                                  # arriva dentro il suo gruppo
-        fuori.append(_charge_group_stats(r, figli.get(r["id"], [])))
+        fuori += [_charge_group_stats(part[0], part[1:]) for part in _paid_together([r, *figli.get(r["id"], [])])]
     return [g for g in fuori if (g.get("energy_added_kwh") or 0) > 0]
+
+
+def _paid_together(pieces: list[dict]) -> list[list[dict]]:
+    """A joined charge's pieces, its first one in front, as its price covers them: all at once, unless some of its
+    energy has no price. Each price then stands for its own pieces alone, and the rest is not taken for free."""
+    covered = _gross_figures(pieces)[1]
+    parts = [[p] for p in covered.pop(None, [])] + list(covered.values())
+    priced = all(any(p.get("cost") is not None or not p.get("energy_added_kwh") for p in part) for part in parts)
+    # A cost typed on the first piece is the whole charge's; a charge typed in without one is marked the same way.
+    typed = pieces[0].get("cost_manual") and pieces[0].get("cost") is not None
+    return [pieces] if priced or typed else parts
 
 
 def blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
@@ -10789,7 +10801,24 @@ def billed_basis(c) -> str:
     return "delivered" if (g and g > 0) else "battery"
 
 
-def price_coverage(cost_total, kwh_priced, priced_n, total_n) -> dict:
+def _priced_parts(c) -> list[dict]:
+    """A charge without the pieces nobody has priced, each part with its own cost (`_paid_together`)."""
+    parts = ([_charge_group_stats(part[0], part[1:]) for part in _paid_together(c["_pieces"])]
+             if c.get("_pieces") else [c])
+    return [p for p in parts if p.get("cost") is not None]
+
+
+def priced_kwh(c) -> float:
+    """The energy the cost of a charge pays for, as it was billed. What every €/kWh divides by."""
+    return sum(_billed_kwh(p) for p in _priced_parts(c))
+
+
+def priced_basis(c) -> str:
+    """'battery' or 'delivered': which kilowatt-hours `priced_kwh` counts."""
+    return "battery" if all(billed_basis(p) == "battery" for p in _priced_parts(c)) else "delivered"
+
+
+def price_coverage(cost_total, kwh_priced, priced_n, total_n, kwh_total=None) -> dict:
     """The €/kWh actually paid — over the PRICED charges ALONE — and how much of the period that
     covers. Single source of truth for the rule, because the obvious shortcut is wrong: a charge
     with no cost (untyped, or a type with no price configured) still has kWh, so dividing the
@@ -10799,12 +10828,15 @@ def price_coverage(cost_total, kwh_priced, priced_n, total_n) -> dict:
 
     The flip side is that `avg_price` is then NOT `total_cost ÷ total_kwh` as those two appear on
     screen — divide them and you get a third number. Hence `partial`: the caller must SAY what the
-    average was computed over instead of leaving the reader to do that division."""
+    average was computed over instead of leaving the reader to do that division. Every charge can have a price and a
+    piece of a joined one still none: then `kwh_over` is the energy the price is for, and all of it."""
     avg = (round(cost_total / kwh_priced, 3)
            if cost_total is not None and kwh_priced and kwh_priced > 0 else None)
     priced_n, total_n = priced_n or 0, total_n or 0
     return {"avg_price": avg, "priced_count": priced_n, "total_count": total_n,
-            "partial": avg is not None and priced_n < total_n}
+            "partial": avg is not None and priced_n < total_n,
+            "kwh_over": ((kwh_priced, kwh_total) if avg is not None and priced_n >= total_n
+                         and kwh_total and kwh_total - kwh_priced >= 0.01 else None)}
 
 
 def _filter_by_station(charges: list[dict], station: str) -> list[dict]:
@@ -11296,7 +11328,7 @@ def get_charge_stats() -> dict:
     d["session_count"] = len(groups)
     d["total_kwh"] = round(sum(_billed_kwh(g) for g in groups), 2) if groups else None
     d["priced_count"] = sum(1 for g in groups if g.get("cost") is not None)
-    prezzati = [_billed_kwh(g) for g in groups if g.get("cost") is not None]
+    prezzati = [priced_kwh(g) for g in groups if g.get("cost") is not None]
     d["priced_kwh"] = round(sum(prezzati), 2) if prezzati else None
     # A reconstructed charge has no duration to average: `duration_min` there is the length of the
     # BLACKOUT the SoC jump was found across, not of any charging. On the real database 27 observed
@@ -11313,7 +11345,7 @@ def get_charge_stats() -> dict:
               if g.get("end_soc") is not None and g.get("start_soc") is not None]
     d["avg_soc_delta"] = round(sum(deltas) / len(deltas), 1) if deltas else None
     d.update(price_coverage(d.get("total_cost"), d.get("priced_kwh"),
-                            d.get("priced_count"), d.get("session_count")))
+                            d.get("priced_count"), d.get("session_count"), d.get("total_kwh")))
     return d
 
 
@@ -11617,7 +11649,7 @@ def _collect_monthly_buckets() -> dict:
             b["charge_cost"] += cost
             b["has_cost"]     = True
             b["charge_count_priced"] += 1
-            b["charge_kwh_priced"]   += kwh
+            b["charge_kwh_priced"]   += priced_kwh(c)
         # Only the Manual charges move; everything else splits exactly as it always has, any
         # non-empty type other than HOME on the public side.
         grp = (b["home"] if lt == "HOME" else b["manual"] if is_manual_charge(c)
@@ -11741,7 +11773,7 @@ def get_monthly_report(month: Optional[str] = None) -> dict:
     # under-reported the month's price; one untagged charge out of ten was worth −20%.
     price_cov = price_coverage(cur["charge_cost"] if cur["has_cost"] else None,
                                cur["charge_kwh_priced"], cur["charge_count_priced"],
-                               cur["charge_count"])
+                               cur["charge_count"], cur["charge_kwh"])
     avg_price = price_cov["avg_price"]
 
     ndays = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]

@@ -9,7 +9,7 @@
    It was drawn in three places — the card, the type badge's OOB refresh, and now the gross-kWh
    block — each free to drift from the others.
 
-   ⚠️ The €/kWh line divides by _billed_kwh(), and by nothing else: that function is the declared
+   ⚠️ The €/kWh line divides by priced_kwh(): _billed_kwh() without what nobody priced. That function is the declared
    single source of truth for the energy SHOWN for a charge, and the period totals, get_charge_stats
    and the calendar divide by the same thing. It used to carry a copy of the rule —
 
@@ -21,7 +21,7 @@
    when Silvio aligned ENERGIA TOTALE on the same rule (04/08) — leaving it out now would print, on
    this card, a €/kWh divided by something no other page divides by. What a kWh in the BATTERY cost
    is a different question, asked and answered on the Overview under its own words. #}
-{% set _billed = billed_kwh(charge) or 0 %}
+{% set _billed = priced_kwh(charge) %}
 <div id="cost-{{ charge.id }}"{% if cost_oob %} hx-swap-oob="true"{% endif %}
      style="font-size:13px;font-weight:700;line-height:1.3"
      class="{% if charge.cost is not none %}text-green-400{% else %}text-slate-600{% endif %}"
@@ -40,13 +40,14 @@
      17,45/41,2 into the pack — and the screen called both of them €/kWh, so the only way to find
      out which was which was to open an issue.
 
-     🔑 `billed_basis` reads the very branches `_billed_kwh` took one line above. The card's own
+     🔑 `priced_basis` reads the very pieces `priced_kwh` counted one line above. The card's own
      headline could NOT be used: on his charge it says 'battery' (41,2 kWh in the pack) while the
      rate divides by the typed 47,28 — labelling the rate from the headline would have put the
      wrong word under a right number, which is this defect mirrored. #}
   {% if charge.cost is not none and _billed > 0 %}
-  {% set _basis = billed_basis(charge) %}
+  {% set _basis = priced_basis(charge) %}
   <div style="font-size:10px;color:var(--muted);font-weight:400"><span class="whitespace-nowrap">{{ (charge.cost / _billed) | money }}/kWh</span>
     <span class="whitespace-nowrap" style="font-size:10px;color:var(--faint)" title="{{ t('rate_basis_help') }}">{{
       t('energy_in_battery') if _basis == 'battery' else t('cal_kwh_delivered') }}</span>
+    {% if billed_kwh(charge) - _billed >= 0.01 %}<div class="whitespace-nowrap" data-priced-part>{{ t('trips_eff_over_km').format(km=_billed|nice ~ ' kWh', total=billed_kwh(charge)|nice ~ ' kWh') }}</div>{% endif %}
   </div>{% endif %}</div>
