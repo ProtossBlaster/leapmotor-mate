@@ -102,7 +102,7 @@ def test_edit_rewrites_every_field(tmp_path, monkeypatch):
     cid = db_reader.add_manual_charge("2026-07-02T04:45:00+00:00", 46.3, cost=14.0, charge_type="AC")
     assert db_reader.update_manual_charge(
         cid, "2026-07-02T04:45:00+00:00", 41.0, cost=12.30, charge_type="DC",
-        ended_at="2026-07-02T06:15:00+00:00", start_soc=18.0, end_soc=80.0)
+        ended_at="2026-07-02T06:15:00+00:00", start_soc=18.0, end_soc=80.0) is None
     r = _row(pdb, cid)
     assert r["energy_added_kwh"] == 41.0
     assert r["cost"] == 12.30
@@ -117,7 +117,7 @@ def test_edit_refuses_a_measured_charge(tmp_path, monkeypatch):
     _measured(pdb, 7, location_type="MANUAL")
     before = dict(_row(pdb, 7))
     assert db_reader.update_manual_charge(7, "2020-01-01T00:00:00+00:00", 999.0,
-                                          start_soc=1.0, end_soc=2.0) is False
+                                          start_soc=1.0, end_soc=2.0) == "charge_edit_not_manual"
     after = dict(_row(pdb, 7))
     assert after == before             # nothing moved
 

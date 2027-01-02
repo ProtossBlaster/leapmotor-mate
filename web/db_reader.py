@@ -3337,7 +3337,7 @@ def update_manual_charge(charge_id: int, started_at: str, energy_kwh: float,
                          cost: Optional[float] = None, charge_type: str = "AC",
                          ended_at: Optional[str] = None, start_soc: Optional[float] = None,
                          end_soc: Optional[float] = None,
-                         odometer_km: Optional[float] = None) -> bool:
+                         odometer_km: Optional[float] = None) -> Optional[str]:
     """Rewrite a charge the user typed in (#188) — @adoewa imported his whole history from a
     spreadsheet and could then change only its note, its AC/DC tag and its cost, while the times and
     the SoC (which the add form never even asked for) were frozen for good.
@@ -3349,33 +3349,27 @@ def update_manual_charge(charge_id: int, started_at: str, energy_kwh: float,
 
     Guarded on manual_entry=1, and that guard is the point: on a MEASURED charge these fields are
     readings, and handing them to a form would let a typo overwrite what the car reported. Returns
-    False — changing nothing — when the id isn't a typed-in charge."""
+    None when saved, else the key of the message that says why not; nothing is written then."""
     db = _conn_rw()
     try:
+        if not db.execute("SELECT 1 FROM charges WHERE id=? AND manual_entry=1", (charge_id,)).fetchone():
+            return "charge_edit_not_manual"
         loc_type, ct = manual_charge_type(charge_type)
+        sets = ("started_at=?, ended_at=?, energy_added_kwh=?, duration_min=?, charge_type=?, location_type=?, "
+                "cost=?, start_soc=?, end_soc=?")
+        values: list = [started_at, ended_at or started_at, energy_kwh, _span_minutes(started_at, ended_at),
+                        ct, loc_type, cost, start_soc, end_soc]
         # #237 — the odometer is written only where the column exists, and clearing it is a real
         # answer: someone who realises they typed the wrong reading must be able to take it back
         # out, not be stuck with a wrong kilometre for ever.
         if _charges_have_odometer(db):
-            cur = db.execute(
-                "UPDATE charges SET started_at=?, ended_at=?, energy_added_kwh=?, duration_min=?, "
-                "charge_type=?, location_type=?, cost=?, start_soc=?, end_soc=?, odometer_km=? "
-                "WHERE id=? AND manual_entry=1",
-                (started_at, ended_at or started_at, energy_kwh,
-                 _span_minutes(started_at, ended_at), ct, loc_type, cost, start_soc, end_soc,
-                 (float(odometer_km) if odometer_km else None), charge_id))
-            db.commit()
-            return cur.rowcount > 0
-        cur = db.execute(
-            "UPDATE charges SET started_at=?, ended_at=?, energy_added_kwh=?, duration_min=?, "
-            "charge_type=?, location_type=?, cost=?, start_soc=?, end_soc=? "
-            "WHERE id=? AND manual_entry=1",
-            (started_at, ended_at or started_at, energy_kwh, _span_minutes(started_at, ended_at),
-             ct, loc_type, cost, start_soc, end_soc, charge_id))
+            sets += ", odometer_km=?"
+            values.append(float(odometer_km) if odometer_km else None)
+        db.execute(f"UPDATE charges SET {sets} WHERE id=?", (*values, charge_id))
         db.commit()
-        return cur.rowcount > 0
     finally:
         db.close()
+    return None
 
 
 # The poller's ceiling for a reconstructed charge (poller/db.py _RECONSTRUCT_MAX_KW): above it the

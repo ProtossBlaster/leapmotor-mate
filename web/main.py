@@ -4670,8 +4670,9 @@ async def edit_manual_charge_api(request: Request, charge_id: int):
     payload, error = _typed_charge_payload(form)
     if error:
         return HTMLResponse(f'<span style="color:var(--red)">✗ {t(error)}</span>', status_code=400)
-    if not db_reader.update_manual_charge(charge_id, **payload):
-        return HTMLResponse(f'<span style="color:var(--red)">✗ {t("charge_edit_not_manual")}</span>', status_code=400)
+    error = db_reader.update_manual_charge(charge_id, **payload)
+    if error:
+        return HTMLResponse(f'<span style="color:var(--red)">✗ {t(error)}</span>', status_code=400)
     return HTMLResponse(f'<span style="color:var(--green)">✓ {t("charge_edit_saved")}</span>',
                         headers={"HX-Trigger": "chargeAdded"})
 

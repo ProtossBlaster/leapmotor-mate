@@ -58,7 +58,7 @@ def _type_of(path, charge_id=1):
 def test_correcting_the_cost_does_not_retype_a_home_charge(typed):
     """He edits the amount and nothing else; the charge must still be a Home charge."""
     assert db_reader.update_manual_charge(1, started_at=_iso(3), energy_kwh=18.4,
-                                          cost=5.10, charge_type="HOME")
+                                          cost=5.10, charge_type="HOME") is None
     assert _type_of(typed) == ("HOME", "AC")
 
 
@@ -73,14 +73,14 @@ def test_every_type_the_rest_of_mate_uses_survives_the_round_trip(typed, chosen,
                                                                   expected_loc, expected_tag):
     """The five of CHARGE_TYPES, not two. The AC/DC tag stays derived from the type."""
     assert db_reader.update_manual_charge(1, started_at=_iso(3), energy_kwh=18.4,
-                                          cost=4.60, charge_type=chosen)
+                                          cost=4.60, charge_type=chosen) is None
     assert _type_of(typed) == (expected_loc, expected_tag)
 
 
 def test_the_old_two_answers_still_mean_what_they_meant(typed):
     """A form, a script or an older page that still sends DC keeps working."""
     assert db_reader.update_manual_charge(1, started_at=_iso(3), energy_kwh=18.4,
-                                          cost=4.60, charge_type="DC")
+                                          cost=4.60, charge_type="DC") is None
     assert _type_of(typed) == ("FAST", "DC")
 
 
@@ -114,5 +114,5 @@ def test_a_measured_charge_is_still_refused(tmp_path, monkeypatch):
     con.execute("INSERT INTO charges (id, vehicle_id, started_at, energy_added_kwh, "
                 "location_type, manual_entry) VALUES (1, 1, ?, 10.0, 'HOME', 0)", (_iso(1),))
     con.commit(); con.close()
-    assert not db_reader.update_manual_charge(1, started_at=_iso(1), energy_kwh=99.0,
-                                              charge_type="HPC")
+    assert db_reader.update_manual_charge(1, started_at=_iso(1), energy_kwh=99.0,
+                                              charge_type="HPC") == "charge_edit_not_manual"
