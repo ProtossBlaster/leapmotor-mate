@@ -155,6 +155,18 @@ def test_a_joined_trip_is_compared_whole(pdb):
     assert [t["id"] for t in db_reader.get_similar_trips(2)] == [1]
 
 
+def test_the_consumption_is_the_one_the_trips_page_shows(pdb):
+    pdb._conn.execute("INSERT INTO vehicles (id, vin) VALUES (1, 'V1')")
+    _seed_trip(pdb, 1, _line_points(*A, *B))
+    _seed_trip(pdb, 2, _line_points(*A, *B), efficiency=18.0)
+    pdb._conn.execute("UPDATE trips SET ec_kwh=2.5, ec_stable=1 WHERE id=2")       # the car's record of those 10 km
+    pdb._conn.commit()
+    pdb.set_setting("is_reev", "0")
+    (other,) = db_reader.get_similar_trips(1)
+    (listed,) = [t for t in db_reader.get_trips() if t["id"] == 2]
+    assert other["efficiency_kwh_100km"] == listed["efficiency_kwh_100km"] == 25.0
+
+
 def test_result_carries_avg_speed_and_temperature_for_the_comparison_table(pdb):
     _seed_trip(pdb, 1, _line_points(*A, *B), outside_temp_start_c=18.0)
     _seed_trip(pdb, 2, _line_points(*A, *B), outside_temp_start_c=32.0)

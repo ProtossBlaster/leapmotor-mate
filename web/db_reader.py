@@ -8611,7 +8611,7 @@ def get_similar_trips(trip_id: int, overlap_threshold: float = _SIMILAR_TRIP_OVE
             candidates.append(_trip_group_stats(group[0], group[1:]))
 
     out = []
-    for c in candidates:
+    for c in _select_ev_energy(candidates):
         overlap = _jaccard(my_cells, _route_geohash_cells(db, c["id"]))
         if overlap < overlap_threshold:
             continue
