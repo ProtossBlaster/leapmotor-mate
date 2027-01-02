@@ -188,3 +188,21 @@ def test_the_statistics_average_price_divides_by_the_whole_group(tmp_path, monke
     assert st["priced_kwh"] == pytest.approx(15.0), (
         f"il denominatore è {st['priced_kwh']}: i kWh dei pezzi senza costo sono spariti")
     assert st["avg_price"] == pytest.approx(0.40, rel=0.01)
+
+
+def test_a_trip_after_a_joined_charge_costs_the_same_in_the_lists_and_on_its_page(tmp_path, monkeypatch):
+    """6.00 for the 15 kWh of both pieces is 0.40 a kWh: the lists divided it by the first piece's 10."""
+    p = _setup(tmp_path, monkeypatch); _manual_pair(p)
+    db_reader.merge_charges(1, 2)
+    db_reader.update_charge_type(1, "AC", manual_cost=6.00, cost_manual=True)
+    con = sqlite3.connect(p)
+    con.execute("INSERT INTO trips (id, vehicle_id, started_at, ended_at, distance_km, duration_min, start_soc, end_soc,"
+                " efficiency_kwh_100km) VALUES (7, 1, '2026-08-13T08:00:00+00:00', '2026-08-13T08:20:00+00:00',"
+                " 10, 20, 55, 52, 20)")
+    con.commit(); con.close()
+
+    page = db_reader.get_trip_detail(7)["cost"]
+    assert page == pytest.approx(0.80)                     # 2 kWh at 0.40
+    assert db_reader.get_trips_calendar_day(2026, 8, 13)[0]["cost"] == pytest.approx(page)
+    assert db_reader.get_trips_calendar_month(2026, 8)["total"]["cost"] == pytest.approx(page)
+    assert db_reader.get_monthly_report("2026-08")["cur"]["elec_cost_driven"] == pytest.approx(page)

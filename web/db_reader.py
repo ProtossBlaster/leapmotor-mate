@@ -7283,28 +7283,14 @@ def _energy_balance_kwh(db, km: float, basis: dict) -> tuple:
 
 
 def _trip_blended_rate_fn():
-    """Blended €/kWh-over-time lookup, built once from ALL priced charges (same basis as
-    get_trip_detail's own per-trip rate) — shared by the Trips calendar and search so every
-    view prices a trip identically."""
-    cost_bp: dict = {}
-    seen_ch: dict = {}
-    for c in _get().execute(
-            "SELECT vehicle_id, ended_at, start_soc, end_soc, cost, ac_energy_kwh, location_type, "
-            "energy_added_kwh FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
-            "AND ended_at IS NOT NULL AND cost IS NOT NULL "
-            "AND energy_added_kwh > 0 ORDER BY vehicle_id, ended_at", (_current_vehicle_id(),)).fetchall():
-        seen_ch.setdefault(c["vehicle_id"], []).append(dict(c))
-        cost_bp.setdefault(c["vehicle_id"], []).append(
-            (c["ended_at"], _wac_blend(seen_ch[c["vehicle_id"]])))
+    """Blended €/kWh-over-time lookup for a list of trips: each car's prices (_blend_timeline) are replayed once,
+    and read as blended_price_at reads them, so a trip costs the same in every list and on its own page."""
+    timelines: dict = {}
 
     def _rate_at(vehicle_id, ts_utc):
-        rate = None
-        for ended_at, wac in cost_bp.get(vehicle_id, ()):   # ascending → last ≤ ts wins
-            if ended_at <= ts_utc:
-                rate = wac
-            else:
-                break
-        return rate
+        if vehicle_id not in timelines:
+            timelines[vehicle_id] = _blend_timeline(vehicle_id)
+        return _price_at(timelines[vehicle_id], ts_utc)
     return _rate_at
 
 
@@ -7834,23 +7820,32 @@ def _wac_blend(charges) -> Optional[float]:
     what a trip consumes.
     """
     p = None
-    for c in charges:
-        ss, es = c.get("start_soc"), c.get("end_soc")
-        if ss is None or es is None or es <= 0 or es <= ss:
-            continue                         # need a real SoC rise to weight the mix
-        basis = c.get("energy_added_kwh")
-        cost = c.get("cost")
-        if cost is None or not basis or basis <= 0:
-            continue                         # unpriced → must not move the blend
-        rate = cost / basis
-        if rate < 0:
-            continue                         # below zero is not a price anyone paid → nonsense
-        p = rate if p is None else (ss * p + (es - ss) * rate) / es
+    for p in _wac_prices(charges):
+        pass
     return p
 
 
-def _priced_charge_groups(vehicle_id: int, extra_sql: str = "", params: tuple = ()) -> list[dict]:
-    """Le ricariche PREZZATE di un'auto, con i pezzi di una sessione unita **già ricomposti**.
+def _wac_prices(charges):
+    """The blended price after each of `charges` in turn (_wac_blend's rules); one that cannot move it repeats it."""
+    p = None
+    for c in charges:
+        ss, es = c.get("start_soc"), c.get("end_soc")
+        basis, cost = c.get("energy_added_kwh"), c.get("cost")
+        # A real SoC rise weighs the mix; an unpriced charge, or a price below zero, must not move it.
+        if (ss is not None and es is not None and es > 0 and es > ss
+                and cost is not None and basis and basis > 0 and cost >= 0):
+            rate = cost / basis
+            p = rate if p is None else (ss * p + (es - ss) * rate) / es
+        yield p
+
+
+def _priced_charge_groups(vehicle_id: int) -> list[dict]:
+    """The charges of _charge_prices that have a price."""
+    return [g for g in _charge_prices(vehicle_id) if g["cost"] is not None]
+
+
+def _charge_prices(vehicle_id: int) -> list[dict]:
+    """Le ricariche di un'auto, con i pezzi di una sessione unita **già ricomposti**.
 
     Chi accoppia il costo di una riga con l'energia della stessa riga non può leggere le righe
     grezze. Quando un gruppo unito è prezzato da un totale a mano — o da un lordo digitato (#222) —
@@ -7865,25 +7860,9 @@ def _priced_charge_groups(vehicle_id: int, extra_sql: str = "", params: tuple = 
     stanotte da capo. → [[feedback-gate-a-feature-find-every-copy]]
 
     🔑 Il filtro sul prezzo si applica DOPO la ricomposizione: un figlio senza costo non è una
-    ricarica non prezzata, è mezzo gruppo.
-
-    ⚠️ Le colonne facoltative si chiedono PRIMA di nominarle: su un archivio non ancora migrato non
-    esistono, e una lettura che le nomina comunque fa cadere la pagina invece di mostrare un dato in
-    meno. Senza unione non c'è niente da ricomporre e si torna alle righe grezze."""
-    db = _get()
-    unite = _charges_have_merge(db)
-    campi = ["id", "started_at", "ended_at", "start_soc", "end_soc", "cost", "ac_energy_kwh",
-             "location_type", "energy_added_kwh", "max_power_kw", "charge_type"]
-    if _charges_have_gross(db):
-        campi.append("gross_kwh")
-    if unite:
-        campi.append("merged_into_id")
-    rows = [dict(r) for r in db.execute(
-        f"SELECT {', '.join(campi)} FROM charges WHERE vehicle_id = ? AND ended_at IS NOT NULL "
-        f"{extra_sql} ORDER BY ended_at", (vehicle_id, *params)).fetchall()]
-    if not unite:
-        return [r for r in rows
-                if r.get("cost") is not None and (r.get("energy_added_kwh") or 0) > 0]
+    ricarica non prezzata, è mezzo gruppo."""
+    rows = [dict(r) for r in _get().execute(
+        "SELECT * FROM charges WHERE vehicle_id = ? AND ended_at IS NOT NULL ORDER BY ended_at", (vehicle_id,))]
     figli: dict = {}
     for r in rows:
         if r.get("merged_into_id"):
@@ -7892,10 +7871,8 @@ def _priced_charge_groups(vehicle_id: int, extra_sql: str = "", params: tuple = 
     for r in rows:
         if r.get("merged_into_id"):
             continue                                  # arriva dentro il suo gruppo
-        g = _charge_group_stats(r, figli.get(r["id"], []))
-        if g.get("cost") is not None and (g.get("energy_added_kwh") or 0) > 0:
-            fuori.append(g)
-    return fuori
+        fuori.append(_charge_group_stats(r, figli.get(r["id"], [])))
+    return [g for g in fuori if (g.get("energy_added_kwh") or 0) > 0]
 
 
 def blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
@@ -7903,7 +7880,23 @@ def blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
     effect for a trip starting then, set by every PRICED charge that ended at/before `ts`. None until
     the first priced charge (early trips stay uncosted, as today). Recomputed from history each call
     (no stored state) → self-corrects the moment a charge's cost is assigned/edited."""
-    return _wac_blend(_priced_charge_groups(vehicle_id, "AND ended_at <= ?", (ts,)))
+    return _price_at(_blend_timeline(vehicle_id), ts)
+
+
+def _blend_timeline(vehicle_id: int) -> list[tuple]:
+    """(end, blended €/kWh from then on) for every priced charge of a car, a joined one as the one charge it is."""
+    groups = sorted(_priced_charge_groups(vehicle_id), key=lambda g: g["ended_at"])
+    return list(zip((g["ended_at"] for g in groups), _wac_prices(groups)))
+
+
+def _price_at(timeline: list[tuple], ts: str) -> Optional[float]:
+    """The price of `timeline` in force at `ts`: the one set by the last charge that ended by then."""
+    price = None
+    for ended_at, p in timeline:
+        if not ts or ended_at > ts:
+            break
+        price = p
+    return price
 
 
 def current_blended_price() -> Optional[float]:
