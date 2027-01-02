@@ -7342,7 +7342,7 @@ def _add_trip_cost(trip: dict, rate: Optional[float], stock: Optional[dict]) -> 
     petrol. None is "not known": a price of 0 is a price."""
     energy = trip_energy_used(trip)
     if stock is not None:
-        cost = stock["cost"]
+        cost = stock["cost"] if stock["paid_kwh"] > 0 or not stock["unknown_kwh"] else None
     else:
         cost = energy * rate if energy is not None and rate is not None else None
     trip["cost"] = round(cost, 2) if cost is not None else None
@@ -7836,11 +7836,16 @@ def _paid_stock_replay(events, capacity_kwh: float) -> list[dict]:
     First-in-first-out is also the PHYSICAL order: the car empties the pack and only then fires the
     generator, so the accounting order and the car's behaviour are the same order.
 
+    Energy from a charge nobody has priced is neither paid nor the generator's. It is drawn after the
+    paid stock and counted in `unknown_kwh`. A draw nobody read (`kwh` None) takes nothing from the stock,
+    and its cost is None while anything bought is left in the pack.
+
     Each event is a dict: {"kind": "charge"|"draw", "id", "kwh", "cost", "start_soc"}. Pure (no DB)
     like `_wac_blend`, so it can be simulated and unit-tested. Returns one row per draw with
-    paid_kwh / free_kwh / cost / rate.
+    paid_kwh / free_kwh / unknown_kwh / cost / rate.
     """
     qp = v = 0.0            # kWh bought at the socket still in the pack, and what they cost
+    unpriced = 0.0          # kWh in the pack from charges without a price
     out = []
     for e in events:
         if e.get("kind") == "charge":
@@ -7854,8 +7859,11 @@ def _paid_stock_replay(events, capacity_kwh: float) -> list[dict]:
                 if anchor < qp:
                     v = v * (anchor / qp) if qp > 0 else 0.0
                     qp = anchor
+                unpriced = min(unpriced, anchor - qp)
             kwh, cost = e.get("kwh") or 0.0, e.get("cost")
-            if kwh > 0 and cost is not None and cost > 0:
+            if kwh > 0 and cost is None:
+                unpriced += kwh
+            elif kwh > 0 and cost > 0:
                 qp += kwh
                 v += cost
             continue
@@ -7864,14 +7872,18 @@ def _paid_stock_replay(events, capacity_kwh: float) -> list[dict]:
         cost = paid * (v / qp) if qp > 0 else 0.0
         qp -= paid
         v = max(0.0, v - cost)          # float drift must never leave a negative balance behind
+        unknown = min(draw - paid, unpriced)
+        unpriced -= unknown
+        if e.get("kwh") is None and round(qp + unpriced, 3) > 0:
+            cost = None
         out.append({"id": e.get("id"), "draw_kwh": round(draw, 3),
-                    "paid_kwh": round(paid, 3), "free_kwh": round(draw - paid, 3),
-                    "cost": round(cost, 4), "rate": round(cost / paid, 4) if paid > 0 else 0.0})
+                    "paid_kwh": round(paid, 3), "free_kwh": round(draw - paid - unknown, 3), "unknown_kwh": round(unknown, 3),
+                    "cost": round(cost, 4) if cost is not None else None, "rate": round(cost / paid, 4) if paid > 0 else 0.0})
     return out
 
 
 def _reev_stock_rows(vehicle_id) -> list[dict]:
-    """Replay a REEV's whole history — every priced charge and every trip draw, in time order — and
+    """Replay a REEV's whole history — every charge, priced or not, and every trip draw, in time order — and
     return the per-draw paid-stock rows (`_paid_stock_replay`). Shared by `reev_trip_electric_cost`
     (one trip, the detail) and `_reev_stock_by_trip` (the whole list, for `_localized_trips`),
     so the single-trip price and the list/Report price can never come from two different replays."""
@@ -7884,7 +7896,7 @@ def _reev_stock_rows(vehicle_id) -> list[dict]:
     # comprati dei pezzi scartati finivano contati come energia gratis del generatore.
     charges = [{"ts": g["ended_at"], "kwh": g["energy_added_kwh"], "cost": g["cost"],
                 "start_soc": g["start_soc"]}
-               for g in _priced_charge_groups(vehicle_id)]
+               for g in _charge_prices(vehicle_id)]
     rows = db.execute("SELECT * FROM trips WHERE vehicle_id = COALESCE(?, vehicle_id) AND ended_at IS NOT NULL"
                       " AND merged_into_id IS NULL", (vehicle_id,)).fetchall()
     kids = _children_by_parent(db, rows)
@@ -7898,8 +7910,8 @@ def _reev_stock_rows(vehicle_id) -> list[dict]:
         elif r["start_soc"] is not None and r["end_soc"] is not None:
             draw = soc_kwh(r["start_soc"] - r["end_soc"], cap)
         else:
-            draw = 0.0
-        events.append({"kind": "draw", "ts": r["ended_at"], "id": r["id"], "kwh": max(0.0, draw)})
+            draw = None
+        events.append({"kind": "draw", "ts": r["ended_at"], "id": r["id"], "kwh": max(0.0, draw) if draw is not None else None})
 
     # A charge and a trip can share a timestamp only by accident; when they do, settle the charge
     # first — you cannot spend energy that arrives in the same instant.
@@ -8333,7 +8345,7 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     trip_d["paid_kwh"] = trip_d["free_kwh"] = None
     _stock = reev_trip_electric_cost(trip["vehicle_id"], trip["id"])
     if _stock is not None:
-        if _stock["draw_kwh"] > 0:
+        if _stock["draw_kwh"] > 0 and not _stock["unknown_kwh"]:
             trip_d["paid_kwh"], trip_d["free_kwh"] = _stock["paid_kwh"], _stock["free_kwh"]
         trip_d["cost_per_kwh"] = _stock["rate"] or None
     # The trip's real bill = electricity drawn from the pack + the petrol burned getting there.

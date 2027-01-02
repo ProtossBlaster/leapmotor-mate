@@ -95,6 +95,17 @@ def test_the_calendar_adds_the_petrol_to_the_electricity(reev):
     assert db_reader.get_trips_calendar_month(2026, 7)["total"]["cost"] == pytest.approx(8.0)
 
 
+def test_a_drive_after_an_unpriced_charge_has_no_known_cost(reev):
+    """Nobody has typed a price yet: the electricity is not free, its cost is not known."""
+    _charge(reev, 1, None)
+    _seed(reev, 1, 5, ec_kwh=10)
+    _charge(reev, 10, 8.0)
+    _seed(reev, 2, 12, ec_kwh=10)
+    trips = {t["id"]: t["cost"] for t in db_reader.search_trips()}
+    assert trips == {1: None, 2: pytest.approx(2.0)}
+    assert db_reader.get_trip_detail(1)["cost"] is None
+
+
 def test_the_trip_detail_page_still_reads_the_same_field():
     """It was the only surface that had it right, and it stays the reference: whatever the day
     shows must be the same quantity a trip shows."""
