@@ -1484,6 +1484,7 @@
     "no_bands": "Zatím žádná pásma — začněte přidáním prvního.",
     "costs_save": "Uložit",
     "costs_saved": "✓ Uloženo",
+    "price_bad": "Neuloženo: cena musí být číslo, 0 nebo více.",
     "costs_future_note": "Změny cen se projeví jen u budoucích nabíjení — již vypočtené náklady se nemění.",
     "band_blank_hint": "Šedě zobrazená cena je základní cena a uplatní se automaticky. Hodnotu zadejte jen tehdy, chcete-li ji pro toto pásmo změnit, nebo 0, pokud je zdarma.",
     "dow_mon": "Po",

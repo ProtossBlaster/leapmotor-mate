@@ -88,43 +88,39 @@ def test_save_includes_prices_in_snapshot(tmp_path, monkeypatch):
     assert saved["wallbox_auto_home"] == "1"
 
 
-def test_load_restores_prices(tmp_path, monkeypatch):
-    """Loading a profile must write the snapshotted prices back to settings."""
+def test_a_profile_keeps_its_prices_and_the_missing_ones_too(tmp_path, monkeypatch):
+    """Two homes, switched through the routes: each gets back its own prices, and an emptied one stays
+    empty instead of keeping the other home's. A profile from before a price was kept leaves it alone."""
+    from fastapi.testclient import TestClient
     _setup(tmp_path, monkeypatch)
-    # Persist a profile with specific prices.
-    profile = {
-        "id": "deadbeef",
-        "name": "Home A",
-        "ha_url": "http://home-a.local",
-        "ha_token": "",
-        "wb_keywords": "",
-        "wallbox_entities": "{}",
-        "wallbox_enabled": "1",
-        "wallbox_auto_home": "0",
-        "price_home_kwh": 0.20,
-        "price_ac_kwh":   0.22,
-        "price_fast_kwh": 0.50,
-        "price_hpc_kwh":  0.65,
-    }
-    main._set_wallbox_profiles([profile])
-    # Set a different current price to confirm load overwrites it.
-    db_reader.update_charge_price("price_home_kwh", 0.45)
+    main._set_wallbox_profiles([
+        {"id": "a", "name": "A", "wallbox_enabled": "1", "price_home_kwh": 0.20, "price_ac_kwh": 0.22},
+        {"id": "b", "name": "B", "wallbox_enabled": "1", "price_home_kwh": 0.40, "price_ac_kwh": None}])
+    db_reader.update_charge_price("price_fast_kwh", 0.60)
+    client = TestClient(main.app)
 
-    # Simulate what the load handler does.
-    monkeypatch.setattr(db_reader, "get_latest_status", lambda: {"charging": 0})
-    for price_key in ("price_home_kwh", "price_ac_kwh", "price_fast_kwh", "price_hpc_kwh"):
-        val = profile.get(price_key)
-        if val is not None:
-            db_reader.update_charge_price(price_key, float(val))
-    db_reader.set_setting("wallbox_enabled",   profile["wallbox_enabled"])
-    db_reader.set_setting("wallbox_auto_home", profile["wallbox_auto_home"])
-    db_reader.set_setting("wallbox_active_profile", "deadbeef")
-
-    prices = db_reader.get_charge_prices()
-    assert prices["price_home_kwh"] == 0.20   # restored, not 0.45
-    assert prices["price_ac_kwh"]   == 0.22
+    def load(profile):
+        assert client.post(f"/api/settings/wallbox-profiles/{profile}/load").status_code == 204
+        return db_reader.get_charge_prices()
+    assert load("a") == {"price_home_kwh": 0.20, "price_ac_kwh": 0.22, "price_fast_kwh": 0.60}
     assert db_reader.get_setting("wallbox_enabled") == "1"
-    assert db_reader.get_setting("wallbox_active_profile") == "deadbeef"
+    assert db_reader.get_setting("wallbox_active_profile") == "a"
+    assert load("b") == {"price_home_kwh": 0.40, "price_fast_kwh": 0.60}
+    load("a")
+    client.post("/api/settings/prices", data={"price_home_kwh": "", "price_ac_kwh": "0"})
+    assert db_reader.get_charge_prices() == {"price_ac_kwh": 0.0, "price_fast_kwh": 0.60}
+    load("b")
+    assert load("a") == {"price_ac_kwh": 0.0, "price_fast_kwh": 0.60}
+
+
+@pytest.mark.parametrize("typed", ["-0.1", "abc", "nan", "inf"])
+def test_a_price_that_is_not_one_is_refused_and_none_is_saved(tmp_path, monkeypatch, typed):
+    from fastapi.testclient import TestClient
+    _setup(tmp_path, monkeypatch)
+    db_reader.update_charge_price("price_home_kwh", 0.20)
+    r = TestClient(main.app).post("/api/settings/prices", data={"price_home_kwh": "0.3", "price_ac_kwh": typed})
+    assert r.status_code == 400 and "a price must be a number" in r.text
+    assert db_reader.get_charge_prices() == {"price_home_kwh": 0.20}
 
 
 def test_delete_removes_profile(tmp_path, monkeypatch):
@@ -265,16 +261,6 @@ def test_stale_indicator_cleared_after_direct_ha_edit(tmp_path, monkeypatch):
     db_reader.set_setting("wallbox_active_profile", "some_profile_id")
     # Simulate what save_ha does after our change.
     db_reader.set_setting("ha_url", "http://new.ha.local")
-    db_reader.set_setting("wallbox_active_profile", "")
-    assert db_reader.get_setting("wallbox_active_profile", "") == ""
-
-
-def test_stale_indicator_cleared_after_direct_price_edit(tmp_path, monkeypatch):
-    """Editing prices directly (not via a profile load) must clear the active indicator."""
-    _setup(tmp_path, monkeypatch)
-    db_reader.set_setting("wallbox_active_profile", "some_profile_id")
-    # Simulate what save_prices does after our change.
-    db_reader.update_charge_price("price_home_kwh", 0.99)
     db_reader.set_setting("wallbox_active_profile", "")
     assert db_reader.get_setting("wallbox_active_profile", "") == ""
 

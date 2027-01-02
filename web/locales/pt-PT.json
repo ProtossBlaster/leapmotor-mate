@@ -1484,6 +1484,7 @@
     "no_bands": "Ainda sem períodos — adiciona um para começar.",
     "costs_save": "Guardar",
     "costs_saved": "✓ Guardado",
+    "price_bad": "Não guardado: um preço deve ser um número, 0 ou mais.",
     "costs_future_note": "Alterações de custo aplicam-se apenas a carregamentos futuros — os custos já calculados não são modificados.",
     "band_blank_hint": "O preço acinzentado é o preço base e aplica-se automaticamente. Introduz um valor apenas para o alterar nesse período, ou 0 se for gratuito.",
     "dow_mon": "2.ª",

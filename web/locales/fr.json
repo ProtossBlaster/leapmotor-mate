@@ -1484,6 +1484,7 @@
     "no_bands": "Aucune plage — ajoutez-en une pour commencer.",
     "costs_save": "Enregistrer",
     "costs_saved": "✓ Enregistré",
+    "price_bad": "Non enregistré : un prix doit être un nombre, 0 ou plus.",
     "costs_future_note": "Les modifications de coûts s'appliquent uniquement aux recharges futures — les coûts déjà calculés ne sont pas modifiés.",
     "band_blank_hint": "Le prix en gris est le prix de base et s'applique automatiquement. Saisissez une valeur uniquement pour le modifier dans cette plage, ou 0 si c'est gratuit.",
     "dow_mon": "Lu",

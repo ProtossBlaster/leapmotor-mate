@@ -1484,6 +1484,7 @@
     "no_bands": "Još nema pojaseva — dodajte jedan za početak.",
     "costs_save": "Spremi",
     "costs_saved": "✓ Spremljeno",
+    "price_bad": "Nije spremljeno: cijena mora biti broj, 0 ili veći.",
     "costs_future_note": "Promjene cijena primjenjuju se samo na buduća punjenja — već izračunati troškovi ne mijenjaju se.",
     "band_blank_hint": "Posivljena cijena je osnovna cijena i primjenjuje se automatski. Upišite vrijednost samo ako je želite promijeniti za taj pojas, ili 0 ako je besplatno.",
     "dow_mon": "Po",

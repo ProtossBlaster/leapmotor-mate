@@ -45,7 +45,7 @@
       <span id="base-note-dynamic" class="{% if 'dynamic' not in cost_modes.values() %}hidden{% endif %}">{{ t('cost_dynamic_base_note') }}</span>
     </p>
 
-    <form hx-post="api/settings/prices" hx-target="#prices-feedback" hx-swap="innerHTML" style="margin:0">
+    <form id="prices-form" hx-post="api/settings/prices" hx-target="#prices-feedback" hx-swap="innerHTML" style="margin:0">
       <div class="space-y-3">
         {% for key, icon, label, setting_key, color in price_rows %}
         <div class="bg-slate-950 rounded-xl p-3 sm:p-4 border border-slate-900">
@@ -440,6 +440,16 @@
     block.append(row1, row2);
     return block;
   }
+
+  // A base price just saved is what an empty cell of every band falls back to.
+  document.getElementById('prices-form').addEventListener('htmx:afterRequest', (e) => {
+    if (e.detail.elt.id !== 'prices-form' || !e.detail.successful) return;
+    TOU_TYPES.forEach((t) => {
+      BASE_PRICES[t] = e.detail.requestConfig.parameters[document.getElementById('price-input-' + t).name];
+      document.querySelectorAll('.band-price[data-type="' + t + '"]')
+        .forEach((inp) => { inp.placeholder = BASE_PRICES[t]; });
+    });
+  });
 
   function refreshEmpty() {
     const has = document.querySelectorAll('#bands-list .band-block').length > 0;

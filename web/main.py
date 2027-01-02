@@ -7,6 +7,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import sys
@@ -2935,12 +2936,13 @@ async def maintenance_log(request: Request):
 
 
 def _form_number(raw) -> "float | None":
-    """A number typed in a form, comma or dot as the decimal mark; blank or not a number → None."""
+    """A number typed in a form, comma or dot as the decimal mark; blank or not a finite number → None."""
     raw = (raw or "").strip().replace(",", ".")
     try:
-        return float(raw) if raw else None
+        number = float(raw) if raw else None
     except ValueError:
         return None
+    return number if number is None or math.isfinite(number) else None
 
 
 @app.post("/api/maintenance/event", response_class=HTMLResponse)
@@ -4061,11 +4063,11 @@ async def wallbox_profile_load(request: Request, profile_id: str):
     db_reader.set_setting("wallbox_entities", profile.get("wallbox_entities", ""))
     db_reader.set_setting("wallbox_enabled", profile.get("wallbox_enabled", "0"))
     db_reader.set_setting("wallbox_auto_home", profile.get("wallbox_auto_home", "0"))
-    for price_key in ("price_home_kwh", "price_ac_kwh", "price_fast_kwh", "price_hpc_kwh"):
-        val = profile.get(price_key)
-        if val is not None:
+    for price_key in db_reader.PRICE_KEYS.values():
+        if price_key in profile:                     # null: the profile has no price there
             try:
-                db_reader.update_charge_price(price_key, float(val))
+                val = profile[price_key]
+                db_reader.update_charge_price(price_key, None if val is None else float(val))
             except (ValueError, TypeError):
                 pass
     db_reader.set_setting("wallbox_active_profile", profile_id)
@@ -4784,34 +4786,27 @@ def _charge_facts(curve: dict) -> dict:
 
 @app.post("/api/settings/prices", response_class=HTMLResponse)
 async def save_prices(request: Request):
+    """Save the base prices the form sends: an empty field is no price, a field not sent stays as it is."""
     form = await request.form()
-    for key in ["price_home_kwh", "price_ac_kwh", "price_fast_kwh", "price_hpc_kwh"]:
-        val = form.get(key)
-        if val:
-            try:
-                db_reader.update_charge_price(key, float(val))
-            except ValueError:
-                pass
+    t = i18n.get_t(db_reader.get_language())
+    prices = {}
+    for key in db_reader.PRICE_KEYS.values():
+        if key in form:
+            typed, price = form[key].strip(), _form_number(form[key])
+            if (typed and price is None) or (price is not None and price < 0):
+                return _refusal(t("price_bad"))
+            prices[key] = price
+    for key, price in prices.items():
+        db_reader.update_charge_price(key, price)
     # If a profile is active, keep the indicator and sync the new prices into its snapshot
     # so that reloading the profile later restores the updated values.
     active_id = db_reader.get_setting("wallbox_active_profile", "")
-    if active_id:
-        profiles = _get_wallbox_profiles()
-        updated = False
-        for p in profiles:
-            if p["id"] == active_id:
-                for price_key in ("price_home_kwh", "price_ac_kwh", "price_fast_kwh", "price_hpc_kwh"):
-                    val = form.get(price_key)
-                    if val:
-                        try:
-                            p[price_key] = float(val)
-                            updated = True
-                        except ValueError:
-                            pass
-                break
-        if updated:
+    profiles = _get_wallbox_profiles() if active_id else []
+    for p in profiles:
+        if p["id"] == active_id:
+            p.update(prices)
             _set_wallbox_profiles(profiles)
-    t = i18n.get_t(db_reader.get_language())
+            break
     return HTMLResponse(f'<span style="color:var(--green);font-size:13px">{t("costs_saved")}</span>')
 
 

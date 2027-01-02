@@ -1484,6 +1484,7 @@
     "no_bands": "Brak przedziałów — dodaj jeden, żeby zacząć.",
     "costs_save": "Zapisz",
     "costs_saved": "✓ Zapisano",
+    "price_bad": "Nie zapisano: cena musi być liczbą, 0 lub więcej.",
     "costs_future_note": "Zmiany cen dotyczą tylko przyszłych ładowań — koszty już obliczone nie są modyfikowane.",
     "band_blank_hint": "Wyszarzona cena to cena bazowa i jest stosowana automatycznie. Wpisz wartość tylko żeby ją zmienić dla tego przedziału, lub 0 jeśli jest darmowa.",
     "dow_mon": "Pn",

@@ -1484,6 +1484,7 @@
     "no_bands": "Todavía no hay franjas — añade una para empezar.",
     "costs_save": "Guardar",
     "costs_saved": "✓ Guardado",
+    "price_bad": "No se ha guardado: un precio debe ser un número, 0 o más.",
     "costs_future_note": "Los cambios de coste valen solo para las cargas futuras — los costes ya calculados no se modifican.",
     "band_blank_hint": "El precio en gris es el precio base y se aplica solo. Escribe un valor únicamente si quieres cambiarlo en esa franja, o 0 si es gratis.",
     "dow_mon": "Lu",

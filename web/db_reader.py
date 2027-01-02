@@ -3196,12 +3196,17 @@ def save_trip_note(trip_id: int, note: str,
     db.commit()
 
 
-def update_charge_price(key: str, value: float) -> None:
-    """Persist a base €/kWh price. Per the 'new charges only' rule, this does NOT
+def update_charge_price(key: str, value: Optional[float]) -> None:
+    """Persist a base €/kWh price; None removes it. Per the 'new charges only' rule, this does NOT
     retroactively recompute already-recorded charges: a charge's cost is frozen
     when its type is confirmed, and only charges confirmed from here on use the
     new price. Same goes for time-of-use band/mode edits."""
-    set_setting(key, str(value))
+    if value is None:
+        db = _conn_rw()
+        db.execute("DELETE FROM settings WHERE key = ?", (key,))
+        db.commit()
+    else:
+        set_setting(key, str(value))
 
 
 def import_charge_row(row: dict) -> str:
