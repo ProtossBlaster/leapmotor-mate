@@ -130,3 +130,13 @@ def test_wallbox_ac_present_but_not_home_uses_battery(tmp_path, monkeypatch):
     _trip(pdb, 10)
     d = db_reader.get_trip_detail(10)
     assert d["cost_per_kwh"] == 0.4                  # 4.0 / 10 (battery), NOT 4.0/11
+
+
+def test_a_trip_nobody_can_price_has_no_cost_in_the_lists_and_a_free_one_costs_nothing(tmp_path, monkeypatch):
+    pdb = _setup(tmp_path, monkeypatch)
+    _trip(pdb, 10, started="2026-06-10T13:20:00+00:00")          # before the first priced charge
+    _charge(pdb, 1, location_type="FREE", energy_added=8.0, cost=0.0)
+    _trip(pdb, 11)
+    assert {t["id"]: t["cost"] for t in db_reader.search_trips()} == {10: None, 11: 0.0}
+    days = db_reader.get_trips_calendar_month(2026, 6)["days"]
+    assert days[10]["cost"] is None and days[12]["cost"] == 0.0

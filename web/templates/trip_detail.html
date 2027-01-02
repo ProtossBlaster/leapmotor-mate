@@ -183,15 +183,13 @@
       <div class="flex items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2.5">
         <div class="min-w-0">
           <div class="stat-label">{{ t('total_cost') }}</div>
-          {% if trip.cost_total is not none %}<div class="stat-value text-green-400">{{ trip.cost_total | money }}</div>
+          {% if trip.cost_total is not none %}<div class="stat-value text-green-400">{% with cost = trip.cost_total, partial = not trip.cost_whole %}{% include "partials/_cost_amount.html" %}{% endwith %}</div>
           {% else %}<div class="stat-value text-slate-500">—</div>{% endif %}
+          {# It may not wrap: it broke as "1,40 €/100" over "km", the orphaned unit of #199. #}
+          {% if trip.cost_100km is not none %}
+          <div class="text-sm text-slate-200 whitespace-nowrap">{{ cost100_val(trip.cost_100km) | money }}/{{ dist100_unit() }}</div>
+          {% endif %}
         </div>
-        {# The label beside it may wrap (the Italian "COSTO TOTALE" and the Polish "ŁĄCZNY KOSZT" do at a
-           1024px window); the figure may not — it broke as "1,40 €/100" over "km", the orphaned
-           unit of #199. #}
-        {% if trip.cost_total is not none and trip.distance_km %}
-        <div class="text-xs text-slate-400 text-right whitespace-nowrap">{{ cost100_val(trip.cost_total / trip.distance_km * 100) | money }}/{{ dist100_unit() }}</div>
-        {% endif %}
       </div>
 
       {% if is_reev and trip.engine_ran %}

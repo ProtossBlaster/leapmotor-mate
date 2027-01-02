@@ -514,7 +514,7 @@ def _reev_engine_on(db, vehicle_id, started_at, ended_at) -> Optional[dict]:
 
 def _cloud_fuel_index() -> dict:
     """{trip_id: litres} from the car's own cloud, for `_reev_trip_fuel` to prefer. Built ONCE per
-    read like `_trip_fuel_rate_fn`: the match walks every staged record, which is fine once and
+    read like `_rate_lookup`: the match walks every staged record, which is fine once and
     quadratic per trip. Empty on a BEV, on an install whose cloud has never synced, and for any
     drive outside the cloud's 28-day window — and an empty index simply leaves the tank's answer."""
     try:
@@ -6388,7 +6388,7 @@ def get_trips(limit: int = 500, since: str | None = None, until: str | None = No
     kids = _children_by_parent(db, rows)
     # Built ONCE for the whole list — the fuel twin of the electric rate timeline. Per trip it would
     # replay every refuel from the beginning, which is quadratic down a long list.
-    _fuel_rate_at = _trip_fuel_rate_fn()
+    _fuel_rate_at = _rate_lookup(_fuel_timeline)
     _cloud_fuel = _cloud_fuel_index()
     cloud_ids = _cloud_trip_ids(db)
     gps_ids = {r[0] for r in db.execute(
@@ -6417,11 +6417,8 @@ def get_trips(limit: int = 500, since: str | None = None, until: str | None = No
         # totals carrying petrol nobody could price, and those totals showed the electric half of a
         # range-extender's bill — 0.08 € on a day that burned 8.3 L (@michapr, beta #11). The rate
         # timeline is built once per call, not per trip.
-        td["fuel_cost"] = None
-        if td.get("fuel_used_l"):
-            _fp = _fuel_rate_at(r["vehicle_id"], r["started_at"])
-            if _fp and _fp > 0:
-                td["fuel_cost"] = round(td["fuel_used_l"] * _fp, 2)
+        td["fuel_cost"] = (_petrol_cost(td["fuel_used_l"], _fuel_rate_at(r["vehicle_id"], r["started_at"]))
+                           if td.get("fuel_used_l") else None)
         # …and the ELECTRIC counterpart, the same call the detail page makes. Without it the list
         # can only ever show one of the two energies: a generator trip has its efficiency blanked on
         # purpose (finalize_trip), so the ⚡ pill has nothing to print and only the ⛽ line survives —
@@ -6679,7 +6676,7 @@ def reev_fuel_summary() -> Optional[dict]:
     # €/L blended over time, built ONCE — the same lookup the trips list and the calendar use, so
     # the cost card cannot disagree with them (beta #25: the card said 116 €, the Trips page 18.54 €
     # for the same 9.6 litres, because the card was summing the PURCHASES).
-    _fuel_rate_at = _trip_fuel_rate_fn()
+    _fuel_rate_at = _rate_lookup(_fuel_timeline)
     total_l, engine_km, engine_l, n = 0.0, 0.0, 0.0, 0
     total_cost = 0.0
     total_km = 0.0        # EVERY kilometre driven — the L/100 km denominator, as the car's own is
@@ -6704,7 +6701,7 @@ def reev_fuel_summary() -> Optional[dict]:
         total_l += drop_l
         rate = _fuel_rate_at(r["vehicle_id"], r["started_at"])
         if rate:
-            total_cost += drop_l * rate
+            total_cost += _petrol_cost(drop_l, rate)
         if eng:
             engine_km += eng["engine_km"]
             engine_l += eng["engine_fuel_pct"] / 100.0 * tank
@@ -7282,38 +7279,22 @@ def _energy_balance_kwh(db, km: float, basis: dict) -> tuple:
     return round(consumed * 100.0 / km, 1), counted, missing
 
 
-def _trip_blended_rate_fn():
-    """Blended €/kWh-over-time lookup, built once from ALL priced charges (same basis as
-    get_trip_detail's own per-trip rate) — shared by the Trips calendar and search so every
-    view prices a trip identically."""
-    cost_bp: dict = {}
-    seen_ch: dict = {}
-    for c in _get().execute(
-            "SELECT vehicle_id, ended_at, start_soc, end_soc, cost, ac_energy_kwh, location_type, "
-            "energy_added_kwh FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
-            "AND ended_at IS NOT NULL AND cost IS NOT NULL "
-            "AND energy_added_kwh > 0 ORDER BY vehicle_id, ended_at", (_current_vehicle_id(),)).fetchall():
-        seen_ch.setdefault(c["vehicle_id"], []).append(dict(c))
-        cost_bp.setdefault(c["vehicle_id"], []).append(
-            (c["ended_at"], _wac_blend(seen_ch[c["vehicle_id"]])))
+def _rate_lookup(timeline_of):
+    """(vehicle_id, ts) → the price in force then, for a list of trips: each car's prices (`timeline_of`, _blend_timeline
+    or _fuel_timeline) are replayed once, and read as its trips' own pages read them, so the two agree."""
+    timelines: dict = {}
 
     def _rate_at(vehicle_id, ts_utc):
-        rate = None
-        for ended_at, wac in cost_bp.get(vehicle_id, ()):   # ascending → last ≤ ts wins
-            if ended_at <= ts_utc:
-                rate = wac
-            else:
-                break
-        return rate
+        if vehicle_id not in timelines:
+            timelines[vehicle_id] = timeline_of(vehicle_id)
+        return _price_at(timelines[vehicle_id], ts_utc)
     return _rate_at
 
 
 def _prepared_trips(trips: list[dict]) -> list[dict]:
     """A trip list made ready to show: a trip with no readable start is left out, and the rest get local
     start/end times, the ec_pending flag (the car's own energy figure still to come, ⏳) and a private
-    `_dt` (aware, local-tz datetime) for the caller's OWN day/date bucketing or filtering. What they
-    cost is _localized_trips()'s to add: a list that shows none, as the Overview's, takes this alone,
-    since pricing replays the whole charge history."""
+    `_dt` (aware, local-tz datetime) for the caller's OWN day/date bucketing or filtering."""
     ec_on = get_setting("ec_trip_energy_enabled", "1") == "1"
     ec_cutoff = get_setting("ec_trip_since", "")
     now_ts = datetime.now(timezone.utc).timestamp()
@@ -7338,35 +7319,64 @@ def _prepared_trips(trips: list[dict]) -> list[dict]:
 
 
 def _localized_trips(trips: list[dict]) -> list[dict]:
-    """_prepared_trips() plus `cost`, shared by the Trips calendar, search, Statistics and the Monthly
-    Report: the electric cost of the trip, priced the SAME way the trip detail prices it so every page
-    agrees. On a REEV that is the depleting PAID STOCK (reev_trip_electric_cost, generator kWh free); on
-    a BEV it is efficiency × distance × the blended €/kWh in effect AT the trip's time (_wac_blend),
-    unchanged."""
-    trips = list(trips)                                        # read twice: for its UTC starts, then prepared
-    utc_start = {id(t): t.get("started_at") for t in trips}   # the rate is looked up in UTC, as stored
-    out = _prepared_trips(trips)
-    rate_at = _trip_blended_rate_fn()
-    reev_costs = _reev_electric_cost_by_trip()   # {} on a BEV → the BEV branch below runs unchanged
-    for t in out:
-        if reev_costs:
-            # REEV: the electric cost from the depleting PAID STOCK the trip detail uses, so list,
-            # calendar, Statistics and Report all agree — and generator kWh come out free (already
-            # paid in litres). See _paid_stock_replay / reev_trip_electric_cost.
-            t["cost"] = reev_costs.get(t["id"], 0.0)
-        else:
-            # BEV: the blended €/kWh — every kWh in the pack has an invoice. UNCHANGED from before.
-            km = t.get("distance_km") or 0
-            eff = t.get("efficiency_kwh_100km")
-            energy = (t["energy_kwh"] if t.get("energy_source") else ((eff * km / 100) if (eff and km) else 0))
-            rate = rate_at(t.get("vehicle_id"), utc_start[id(t)]) if energy else None
-            t["cost"] = (energy * rate) if (energy and rate) else 0
-    return out
+    """_prepared_trips() plus what each trip cost (_add_trip_cost), for the Trips calendar, search,
+    the Overview, Statistics and the Monthly Report."""
+    return _prepared_trips(priced_trips(trips))
+
+
+def priced_trips(trips: list[dict]) -> list[dict]:
+    """Trips with their times as stored, in UTC, which the prices are looked up by, and what each one cost
+    (_add_trip_cost). The prices are replayed once for the whole list."""
+    trips = list(trips)
+    rate_at = _rate_lookup(_blend_timeline)
+    stock = _reev_stock_by_trip()
+    reev = is_reev_car()
+    for t in trips:
+        _add_trip_cost(t, rate_at(t.get("vehicle_id"), t.get("started_at")), stock.get(t["id"]), reev)
+    return trips
+
+
+def _add_trip_cost(trip: dict, rate: Optional[float], stock: Optional[dict], reev: bool) -> None:
+    """What a trip cost, for every list and for its own page: `cost`, its electricity at the battery's
+    €/kWh (`rate`), or on a range-extender from the paid stock it drew (`stock`); `cost_total`, with the
+    petrol; `cost_whole`, whether no part of it is missing; `cost_100km`, only for a whole one. None is
+    "not known": a price of 0 is a price."""
+    energy = trip_energy_used(trip)
+    if stock is not None:
+        cost = stock["cost"] if stock["paid_kwh"] > 0 or not stock["unknown_kwh"] else None
+    else:
+        cost = energy * rate if energy is not None and rate is not None else None
+    trip["cost"] = round(cost, 2) if cost is not None else None
+    parts = [c for c in (trip["cost"], trip.get("fuel_cost")) if c is not None]
+    trip["cost_total"] = round(sum(parts), 2) if parts else None
+    trip["cost_whole"] = (trip["cost"] is not None and not (stock or {}).get("unknown_kwh")
+                          and (not reev or _petrol_bill_known(trip)))
+    trip["cost_100km"] = _cost_100km(trip["cost_total"], trip.get("distance_km")) if trip["cost_whole"] else None
+    if not trip["cost_whole"] and not trip["cost_total"]:
+        trip["cost_total"] = None                # "at least 0.00" says nothing
+
+
+def _petrol_bill_known(trip: dict) -> bool:
+    """Whether a range-extender's trip has its petrol priced, or its tank shows that it burned none to speak of."""
+    if trip.get("fuel_used_l") is not None:
+        return trip["fuel_used_l"] == 0 or trip.get("fuel_cost") is not None
+    # No litres worked out: the tank stood still within the noise, filled up on the way, or was not read.
+    start, end = trip.get("fuel_start_l"), trip.get("fuel_end_l")
+    if start is not None and end is not None:
+        return start >= end and not trip.get("fuel_refuelled")
+    return (trip.get("fuel_start_pct") is not None and trip.get("fuel_end_pct") is not None
+            and not trip.get("fuel_refuelled"))
+
+
+def _cost_100km(cost: Optional[float], km: Optional[float]) -> Optional[float]:
+    """Cost per 100 km, or None over half a kilometre or less, as the consumption of a period."""
+    return cost / km * 100 if cost is not None and (km or 0) > 0.5 else None
 
 
 def _totals_node() -> dict:
-    return {"count": 0, "cloud_zero_count": 0, "km": 0.0, "regen": 0.0, "cost": 0.0, "fuel_l": 0.0,
-            "_eff_wsum": 0.0, "_eff_wdist": 0.0, "_ec_kwh": 0.0, "_ec_km": 0.0, "_kwh": []}
+    return {"count": 0, "cloud_zero_count": 0, "km": 0.0, "regen": 0.0, "cost": None, "fuel_l": 0.0,
+            "_cost_whole": 0.0, "_cost_km": 0.0, "_cost_missing": False, "_eff_wsum": 0.0, "_eff_wdist": 0.0, "_ec_kwh": 0.0, "_ec_km": 0.0,
+            "_kwh": []}
 
 
 def _totals_add(node: dict, trip: dict) -> None:
@@ -7381,14 +7391,14 @@ def _totals_add(node: dict, trip: dict) -> None:
     node["cloud_zero_count"] = node.get("cloud_zero_count", 0) + int(bool(trip.get("cloud_zero_segment")))
     node["km"] = round(node["km"] + km, 2)
     node["regen"] = round(node["regen"] + (trip.get("regen_kwh") or 0), 3)
-    # `cost_total`, not `cost`: the latter is the ELECTRIC line by design (see get_trip_detail — the
-    # petrol is a field of its own so every existing reader keeps the meaning it had). Folding the
-    # electric half alone gave @michapr a 28 July of "129 km · 8.3 L · 0.08 €" and a July strip of
-    # "416 km · 9.6 L · 9.02 €" (beta #11): his generator drives carry no efficiency, so they have no
-    # electric cost at all, and the tank they emptied was in no total. On a BEV `fuel_cost` is None,
-    # so `cost_total` IS `cost` and nothing moves.
-    node["cost"] = round(node["cost"] + (trip.get("cost") or 0)
-                         + (trip.get("fuel_cost") or 0), 2)
+    # Electricity and petrol (@michapr, beta #11). None until a trip of the period has a price.
+    if trip.get("cost_total") is not None:
+        node["cost"] = round((node["cost"] or 0) + trip["cost_total"], 2)
+    if not trip.get("cost_whole"):
+        node["_cost_missing"] = True
+    elif km > 0:
+        node["_cost_whole"] += trip["cost_total"]
+        node["_cost_km"] += km
     # The petrol half, for a range-extender. Straight off the trip, which get_trips already worked
     # out through _reev_trip_fuel — the one reader — so the day line, the month line and the drawer
     # header cannot drift from the trips they are made of (@michapr, BetaTester #11: "missing the
@@ -7446,6 +7456,16 @@ def _totals_seal(node: dict) -> dict:
     # the answer is "not all of it" — a consumption over 44% of the kilometres, printed beside a
     # L/100 km over all of them, is two numbers under one word if nothing marks the difference.
     node["kwh_100km_km"] = round(_ec_km, 1) if node["kwh_100km"] is not None else None
+    # A trip with a part of its cost unknown makes the sum the least it can be, and "at least 0.00" says nothing.
+    missing = node.pop("_cost_missing")
+    if missing and not node["cost"]:
+        node["cost"] = None
+    node["cost_partial"] = missing and node["cost"] is not None
+    # Per 100 km only over the trips whose whole bill is known, and how many kilometres those are when it is not all
+    # of them (to the one decimal the pages show).
+    node["cost_100km"] = _cost_100km(node.pop("_cost_whole"), node["_cost_km"])
+    covered = round(node.pop("_cost_km"), 2)
+    node["cost_km"] = covered if node["cost_100km"] is not None and round(node["km"] - covered, 2) >= 0.1 else None
     del node["_eff_wsum"]
     del node["_eff_wdist"]
     del node["_ec_kwh"]
@@ -7645,107 +7665,6 @@ def get_trip_local_date(trip_id: int) -> "date | None":
     return dt.date() if dt else None
 
 
-def get_trips_grouped() -> list[dict]:
-    """Return trips nested as year → month → day for the sidebar tree view."""
-    trips = get_trips()
-    _zone = _local_tz()          # once for the tree, not once per trip
-    from collections import OrderedDict
-
-    def _node(label):
-        return {"label": label, "km": 0, "count": 0, "regen": 0.0, "cost": 0.0,
-                "_eff_wsum": 0.0, "_eff_wdist": 0.0, "avg_eff": None}
-
-    def _add(node, km, eff, regen, cost):
-        node["km"]    = round(node["km"] + km, 2)
-        node["count"] += 1
-        node["regen"] = round(node["regen"] + (regen or 0), 3)
-        node["cost"]  = round(node["cost"] + (cost or 0), 2)
-        if eff and km > 0:
-            node["_eff_wsum"]  += km * eff
-            node["_eff_wdist"] += km
-
-    def _finalize(node):
-        if node["_eff_wdist"] > 0:
-            node["avg_eff"] = round(node["_eff_wsum"] / node["_eff_wdist"], 1)
-
-    lang = get_language()
-    # Provisional-SoC marker per trip (same rule as get_trip_detail) so the list shows which trips are
-    # still waiting for the official cloud value. Settings read once, not per trip.
-    _ec_on = get_setting("ec_trip_energy_enabled", "1") == "1"
-    _ec_cutoff = get_setting("ec_trip_since", "")
-    _now_ts = datetime.now(timezone.utc).timestamp()
-    # Cost per group = Σ per-trip cost, each at the battery's blended €/kWh AT the trip's time (#53,
-    # same basis as get_trip_detail). The blend only moves when a PRICED charge ends, so build that
-    # (ended_at → blended price) timeline ONCE per vehicle instead of calling blended_price_at per trip.
-    _cost_bp: dict = {}
-    _seen_ch: dict = {}
-    for _c in _get().execute(
-            "SELECT vehicle_id, ended_at, start_soc, end_soc, cost, ac_energy_kwh, location_type, "
-            "energy_added_kwh FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
-            "AND ended_at IS NOT NULL AND cost IS NOT NULL "
-            "AND energy_added_kwh > 0 ORDER BY vehicle_id, ended_at", (_current_vehicle_id(),)).fetchall():
-        _seen_ch.setdefault(_c["vehicle_id"], []).append(dict(_c))
-        _cost_bp.setdefault(_c["vehicle_id"], []).append(
-            (_c["ended_at"], _wac_blend(_seen_ch[_c["vehicle_id"]])))
-
-    def _rate_at(vehicle_id, ts_utc):
-        """Blended €/kWh in effect at ts_utc = the last breakpoint whose charge ended at/before it."""
-        rate = None
-        for ended_at, wac in _cost_bp.get(vehicle_id, ()):   # ascending → last ≤ ts wins
-            if ended_at <= ts_utc:
-                rate = wac
-            else:
-                break
-        return rate
-
-    years: dict = OrderedDict()
-    for t in trips:
-        if not t.get("started_at"):
-            continue
-        dt = _local_dt(t["started_at"], _zone)
-        if dt is None:
-            continue
-        # ec_pending + cost rate must use the RAW (UTC) started_at — capture before the local rewrite.
-        _raw_start = t["started_at"]
-        _ee = _trip_epoch(t.get("ended_at")) if t.get("ended_at") else None
-        t["ec_pending"] = bool(
-            _ec_on and not t.get("ec_stable") and _ec_cutoff
-            and t["started_at"] >= _ec_cutoff
-            and _ee and (_now_ts - _ee) < 6 * 3600)
-        # Rewrite to local-time ISO so the template (started_at[11:16]) shows local
-        t["started_at"] = dt.isoformat()
-        t["ended_at"] = _local_iso(t.get("ended_at"), _zone)
-
-        yr  = dt.strftime("%Y")
-        mo  = i18n.fmt_month_year(lang, dt)
-        day = i18n.fmt_day_month_year(lang, dt)
-
-        years.setdefault(yr, {**_node(yr), "months": OrderedDict()})
-        years[yr]["months"].setdefault(mo, {**_node(mo), "days": OrderedDict()})
-        years[yr]["months"][mo]["days"].setdefault(day, {**_node(day), "trips": []})
-
-        years[yr]["months"][mo]["days"][day]["trips"].append(t)
-
-        km  = t.get("distance_km") or 0
-        eff = t.get("efficiency_kwh_100km")
-        regen = t.get("regen_kwh") or 0
-        energy = (eff * km / 100) if (eff and km) else 0
-        rate = _rate_at(t.get("vehicle_id"), _raw_start) if energy else None
-        cost = (energy * rate) if (energy and rate) else 0
-        for node in [years[yr], years[yr]["months"][mo], years[yr]["months"][mo]["days"][day]]:
-            _add(node, km, eff, regen, cost)
-
-    # Compute weighted avg efficiency for every node
-    for yr_node in years.values():
-        _finalize(yr_node)
-        for mo_node in yr_node["months"].values():
-            _finalize(mo_node)
-            for day_node in mo_node["days"].values():
-                _finalize(day_node)
-
-    return list(years.values())
-
-
 def get_trips_summary() -> dict:
     """Grand totals for the trips dashboard hero (no extra polling — pure SQL).
 
@@ -7834,23 +7753,33 @@ def _wac_blend(charges) -> Optional[float]:
     what a trip consumes.
     """
     p = None
-    for c in charges:
-        ss, es = c.get("start_soc"), c.get("end_soc")
-        if ss is None or es is None or es <= 0 or es <= ss:
-            continue                         # need a real SoC rise to weight the mix
-        basis = c.get("energy_added_kwh")
-        cost = c.get("cost")
-        if cost is None or not basis or basis <= 0:
-            continue                         # unpriced → must not move the blend
-        rate = cost / basis
-        if rate < 0:
-            continue                         # below zero is not a price anyone paid → nonsense
-        p = rate if p is None else (ss * p + (es - ss) * rate) / es
+    for p in _wac_prices(charges):
+        pass
     return p
 
 
-def _priced_charge_groups(vehicle_id: int, extra_sql: str = "", params: tuple = ()) -> list[dict]:
-    """Le ricariche PREZZATE di un'auto, con i pezzi di una sessione unita **già ricomposti**.
+def _wac_prices(charges):
+    """The blended price after each of `charges` in turn (_wac_blend's rules); one that cannot move it repeats it."""
+    p = None
+    for c in charges:
+        ss, es = c.get("start_soc"), c.get("end_soc")
+        basis, cost = c.get("energy_added_kwh"), c.get("cost")
+        # A real SoC rise weighs the mix; an unpriced charge, or a price below zero, must not move it.
+        if (ss is not None and es is not None and es > 0 and es > ss
+                and cost is not None and basis and basis > 0 and cost >= 0):
+            rate = cost / basis
+            p = rate if p is None else (ss * p + (es - ss) * rate) / es
+        yield p
+
+
+def _priced_charge_groups(vehicle_id: int) -> list[dict]:
+    """The charges of _charge_prices that have a price."""
+    return [g for g in _charge_prices(vehicle_id) if g["cost"] is not None]
+
+
+def _charge_prices(vehicle_id: int) -> list[dict]:
+    """Le ricariche di un'auto, prezzate e no, con i pezzi di una sessione unita **già ricomposti** (o, se
+    di alcuni manca il prezzo, divisi secondo il prezzo che li copre: `_paid_together`).
 
     Chi accoppia il costo di una riga con l'energia della stessa riga non può leggere le righe
     grezze. Quando un gruppo unito è prezzato da un totale a mano — o da un lordo digitato (#222) —
@@ -7864,26 +7793,10 @@ def _priced_charge_groups(vehicle_id: int, extra_sql: str = "", params: tuple = 
     UNA somma sola, letta da due parti. Sommarli una seconda volta qui sarebbe stato il difetto di
     stanotte da capo. → [[feedback-gate-a-feature-find-every-copy]]
 
-    🔑 Il filtro sul prezzo si applica DOPO la ricomposizione: un figlio senza costo non è una
-    ricarica non prezzata, è mezzo gruppo.
-
-    ⚠️ Le colonne facoltative si chiedono PRIMA di nominarle: su un archivio non ancora migrato non
-    esistono, e una lettura che le nomina comunque fa cadere la pagina invece di mostrare un dato in
-    meno. Senza unione non c'è niente da ricomporre e si torna alle righe grezze."""
-    db = _get()
-    unite = _charges_have_merge(db)
-    campi = ["id", "started_at", "ended_at", "start_soc", "end_soc", "cost", "ac_energy_kwh",
-             "location_type", "energy_added_kwh", "max_power_kw", "charge_type"]
-    if _charges_have_gross(db):
-        campi.append("gross_kwh")
-    if unite:
-        campi.append("merged_into_id")
-    rows = [dict(r) for r in db.execute(
-        f"SELECT {', '.join(campi)} FROM charges WHERE vehicle_id = ? AND ended_at IS NOT NULL "
-        f"{extra_sql} ORDER BY ended_at", (vehicle_id, *params)).fetchall()]
-    if not unite:
-        return [r for r in rows
-                if r.get("cost") is not None and (r.get("energy_added_kwh") or 0) > 0]
+    🔑 Il filtro sul prezzo si applica DOPO la ricomposizione: il costo di un figlio può stare sul
+    padre."""
+    rows = [dict(r) for r in _get().execute(
+        "SELECT * FROM charges WHERE vehicle_id = ? AND ended_at IS NOT NULL ORDER BY ended_at", (vehicle_id,))]
     figli: dict = {}
     for r in rows:
         if r.get("merged_into_id"):
@@ -7892,10 +7805,19 @@ def _priced_charge_groups(vehicle_id: int, extra_sql: str = "", params: tuple = 
     for r in rows:
         if r.get("merged_into_id"):
             continue                                  # arriva dentro il suo gruppo
-        g = _charge_group_stats(r, figli.get(r["id"], []))
-        if g.get("cost") is not None and (g.get("energy_added_kwh") or 0) > 0:
-            fuori.append(g)
-    return fuori
+        fuori += [_charge_group_stats(part[0], part[1:]) for part in _paid_together([r, *figli.get(r["id"], [])])]
+    return [g for g in fuori if (g.get("energy_added_kwh") or 0) > 0]
+
+
+def _paid_together(pieces: list[dict]) -> list[list[dict]]:
+    """A joined charge's pieces, its first one in front, as its price covers them: all at once, unless some of its
+    energy has no price. Each price then stands for its own pieces alone, and the rest is not taken for free."""
+    covered = _gross_figures(pieces)[1]
+    parts = [[p] for p in covered.pop(None, [])] + list(covered.values())
+    priced = all(any(p.get("cost") is not None or not p.get("energy_added_kwh") for p in part) for part in parts)
+    # A cost typed on the first piece is the whole charge's; a charge typed in without one is marked the same way.
+    typed = pieces[0].get("cost_manual") and pieces[0].get("cost") is not None
+    return [pieces] if priced or typed else parts
 
 
 def blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
@@ -7903,7 +7825,23 @@ def blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
     effect for a trip starting then, set by every PRICED charge that ended at/before `ts`. None until
     the first priced charge (early trips stay uncosted, as today). Recomputed from history each call
     (no stored state) → self-corrects the moment a charge's cost is assigned/edited."""
-    return _wac_blend(_priced_charge_groups(vehicle_id, "AND ended_at <= ?", (ts,)))
+    return _price_at(_blend_timeline(vehicle_id), ts)
+
+
+def _blend_timeline(vehicle_id: int) -> list[tuple]:
+    """(end, blended €/kWh from then on) for every priced charge of a car, a joined one as the one charge it is."""
+    groups = sorted(_priced_charge_groups(vehicle_id), key=lambda g: g["ended_at"])
+    return list(zip((g["ended_at"] for g in groups), _wac_prices(groups)))
+
+
+def _price_at(timeline: list[tuple], ts: str) -> Optional[float]:
+    """The price of `timeline` in force at `ts`: the one set by the last charge that ended by then."""
+    price = None
+    for ended_at, p in timeline:
+        if not ts or ended_at > ts:
+            break
+        price = p
+    return price
 
 
 def current_blended_price() -> Optional[float]:
@@ -7937,11 +7875,16 @@ def _paid_stock_replay(events, capacity_kwh: float) -> list[dict]:
     First-in-first-out is also the PHYSICAL order: the car empties the pack and only then fires the
     generator, so the accounting order and the car's behaviour are the same order.
 
+    Energy from a charge nobody has priced is neither paid nor the generator's. It is drawn after the
+    paid stock and counted in `unknown_kwh`. A draw nobody read (`kwh` None) takes nothing from the stock,
+    and its cost is None while anything bought is left in the pack.
+
     Each event is a dict: {"kind": "charge"|"draw", "id", "kwh", "cost", "start_soc"}. Pure (no DB)
     like `_wac_blend`, so it can be simulated and unit-tested. Returns one row per draw with
-    paid_kwh / free_kwh / cost / rate.
+    paid_kwh / free_kwh / unknown_kwh / cost / rate.
     """
     qp = v = 0.0            # kWh bought at the socket still in the pack, and what they cost
+    unpriced = 0.0          # kWh in the pack from charges without a price
     out = []
     for e in events:
         if e.get("kind") == "charge":
@@ -7955,8 +7898,11 @@ def _paid_stock_replay(events, capacity_kwh: float) -> list[dict]:
                 if anchor < qp:
                     v = v * (anchor / qp) if qp > 0 else 0.0
                     qp = anchor
+                unpriced = min(unpriced, anchor - qp)
             kwh, cost = e.get("kwh") or 0.0, e.get("cost")
-            if kwh > 0 and cost is not None and cost > 0:
+            if kwh > 0 and cost is None:
+                unpriced += kwh
+            elif kwh > 0 and cost > 0:
                 qp += kwh
                 v += cost
             continue
@@ -7965,16 +7911,20 @@ def _paid_stock_replay(events, capacity_kwh: float) -> list[dict]:
         cost = paid * (v / qp) if qp > 0 else 0.0
         qp -= paid
         v = max(0.0, v - cost)          # float drift must never leave a negative balance behind
+        unknown = min(draw - paid, unpriced)
+        unpriced -= unknown
+        if e.get("kwh") is None and round(qp + unpriced, 3) > 0:
+            cost = None
         out.append({"id": e.get("id"), "draw_kwh": round(draw, 3),
-                    "paid_kwh": round(paid, 3), "free_kwh": round(draw - paid, 3),
-                    "cost": round(cost, 4), "rate": round(cost / paid, 4) if paid > 0 else 0.0})
+                    "paid_kwh": round(paid, 3), "free_kwh": round(draw - paid - unknown, 3), "unknown_kwh": round(unknown, 3),
+                    "cost": round(cost, 4) if cost is not None else None, "rate": round(cost / paid, 4) if paid > 0 else 0.0})
     return out
 
 
 def _reev_stock_rows(vehicle_id) -> list[dict]:
-    """Replay a REEV's whole history — every priced charge and every trip draw, in time order — and
+    """Replay a REEV's whole history — every charge, priced or not, and every trip draw, in time order — and
     return the per-draw paid-stock rows (`_paid_stock_replay`). Shared by `reev_trip_electric_cost`
-    (one trip, the detail) and `_reev_electric_cost_by_trip` (the whole list, for `_localized_trips`),
+    (one trip, the detail) and `_reev_stock_by_trip` (the whole list, for `_localized_trips`),
     so the single-trip price and the list/Report price can never come from two different replays."""
     cap = get_battery_capacity_kwh()
     db = _get()
@@ -7985,11 +7935,11 @@ def _reev_stock_rows(vehicle_id) -> list[dict]:
     # comprati dei pezzi scartati finivano contati come energia gratis del generatore.
     charges = [{"ts": g["ended_at"], "kwh": g["energy_added_kwh"], "cost": g["cost"],
                 "start_soc": g["start_soc"]}
-               for g in _priced_charge_groups(vehicle_id)]
-    trips = db.execute(
-        "SELECT id, ended_at ts, ec_kwh, ec_stable, start_soc, end_soc FROM trips "
-        "WHERE vehicle_id = COALESCE(?, vehicle_id) AND ended_at IS NOT NULL AND merged_into_id IS NULL",
-        (vehicle_id,)).fetchall()
+               for g in _charge_prices(vehicle_id)]
+    rows = db.execute("SELECT * FROM trips WHERE vehicle_id = COALESCE(?, vehicle_id) AND ended_at IS NOT NULL"
+                      " AND merged_into_id IS NULL", (vehicle_id,)).fetchall()
+    kids = _children_by_parent(db, rows)
+    trips = [_trip_group_stats(dict(r), kids.get(r["id"], [])) for r in rows]
 
     events = [{"kind": "charge", "ts": r["ts"], "kwh": r["kwh"], "cost": r["cost"],
                "start_soc": r["start_soc"]} for r in charges]
@@ -7999,8 +7949,8 @@ def _reev_stock_rows(vehicle_id) -> list[dict]:
         elif r["start_soc"] is not None and r["end_soc"] is not None:
             draw = soc_kwh(r["start_soc"] - r["end_soc"], cap)
         else:
-            draw = 0.0
-        events.append({"kind": "draw", "ts": r["ts"], "id": r["id"], "kwh": max(0.0, draw)})
+            draw = None
+        events.append({"kind": "draw", "ts": r["ended_at"], "id": r["id"], "kwh": max(0.0, draw) if draw is not None else None})
 
     # A charge and a trip can share a timestamp only by accident; when they do, settle the charge
     # first — you cannot spend energy that arrives in the same instant.
@@ -8036,15 +7986,12 @@ def reev_trip_electric_cost(vehicle_id: int, trip_id: int) -> Optional[dict]:
     return None
 
 
-def _reev_electric_cost_by_trip() -> dict:
-    """{trip_id: electric €} from ONE paid-stock replay — the batch twin of `reev_trip_electric_cost`,
-    so `_localized_trips` prices a REEV's whole list from the SAME depleting stock the trip detail
-    uses, in O(history) instead of O(trips × history). Returns {} on a BEV — which is exactly what
-    keeps the BEV branch of `_localized_trips` on `_wac_blend`, byte-for-byte unchanged."""
+def _reev_stock_by_trip() -> dict:
+    """{trip_id: its paid-stock row} from ONE replay, the batch twin of `reev_trip_electric_cost` for a
+    list of trips. {} on a BEV."""
     if not is_reev_car():
         return {}
-    return {row["id"]: row["cost"] for row in _reev_stock_rows(_current_vehicle_id())
-            if row.get("id") is not None}
+    return {row["id"]: row for row in _reev_stock_rows(_current_vehicle_id()) if row.get("id") is not None}
 
 
 def _fuel_wac_blend(purchases, tank_l: float = _REEV_TANK_L) -> Optional[float]:
@@ -8064,56 +8011,46 @@ def _fuel_wac_blend(purchases, tank_l: float = _REEV_TANK_L) -> Optional[float]:
     is unknown (fuel_before_pct=None — e.g. no car data before it) can't weight the mix → it only
     bootstraps if it's the first, else carries the blend forward unchanged."""
     p = None
+    for p in _fuel_wac_prices(purchases, tank_l):
+        pass
+    return p
+
+
+def _fuel_wac_prices(purchases, tank_l: float):
+    """The blended €/L after each of `purchases` in turn (_fuel_wac_blend's rules); one that cannot move it repeats it."""
+    p = None
     for pur in purchases:
         rate = pur.get("price_per_l")
         liters = pur.get("liters")
         if rate is None or rate <= 0 or not liters or liters <= 0:
-            continue                         # unpriced / empty → can't price, must not move the blend
+            yield p                          # unpriced / empty → can't price, must not move the blend
+            continue
         fs = pur.get("fuel_before_pct")
         if fs is None or fs < 0:
-            if p is None:
-                p = rate                     # first refuel, unknown residual → bootstrap to its rate
-            continue                         # else carry-forward (an unknown residual can't weight)
+            p = rate if p is None else p     # the first refuel sets it; a later unknown residual can't weight
+            yield p
+            continue
         add_pct = liters / tank_l * 100.0
         p = rate if p is None else (fs * p + add_pct * rate) / (fs + add_pct)
-    return p
+        yield p
 
 
-def _trip_fuel_rate_fn():
-    """Blended €/L-over-time lookup, built ONCE from every refuel — the fuel twin of
-    `_trip_blended_rate_fn`, and for the same reason: `fuel_blended_price_at` replays the whole
-    history on each call, which is fine for one trip detail and quadratic down a 500-trip list.
+def _petrol_cost(litres: Optional[float], price_per_l: Optional[float]) -> Optional[float]:
+    """What the petrol of a trip cost, to the cent: None with nothing burned, or with no price for it."""
+    return round(litres * price_per_l, 2) if litres and price_per_l and price_per_l > 0 else None
 
-    Exists because the day and month totals were showing the ELECTRIC half of a range-extender's
-    bill: the trips the calendar folds carried `fuel_used_l` and no price to multiply it by, since
-    nobody computed one outside the detail page (@michapr, beta #11 — "8.3 litres ... should be more
-    as 0.05€"). Returns (vehicle_id, ts) → €/L, or None before that car's first logged refuel."""
-    seen: dict = {}
-    time_line: dict = {}
+
+def _fuel_timeline(vehicle_id) -> list[tuple]:
+    """(when, blended €/L of the tank from then on) for every refuel of a car, and every one that names no car."""
     db = _get()
     try:
         _ensure_fuel_purchases(db)
-        rows = db.execute(
-            "SELECT vehicle_id, ts, fuel_before_pct, liters, price_per_l FROM fuel_purchases "
-            "WHERE vehicle_id = COALESCE(?, vehicle_id) ORDER BY vehicle_id, ts, id",
-            (_current_vehicle_id(),)).fetchall()
+        rows = [dict(r) for r in db.execute(
+            "SELECT ts, fuel_before_pct, liters, price_per_l FROM fuel_purchases "
+            "WHERE (vehicle_id = ? OR vehicle_id IS NULL) ORDER BY ts, id", (vehicle_id,))]
     except sqlite3.Error:
-        rows = []
-    tank = reev_tank_l()
-    for p in rows:
-        vid = p["vehicle_id"]
-        seen.setdefault(vid, []).append(dict(p))
-        time_line.setdefault(vid, []).append((p["ts"], _fuel_wac_blend(seen[vid], tank)))
-
-    def rate_at(vehicle_id, ts_utc):
-        best = None
-        for when, price in time_line.get(vehicle_id, ()):      # ascending → last ≤ ts wins
-            if ts_utc and when <= ts_utc:
-                best = price
-            else:
-                break
-        return best
-    return rate_at
+        return []
+    return list(zip((r["ts"] for r in rows), _fuel_wac_prices(rows, reev_tank_l())))
 
 
 def fuel_blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
@@ -8122,16 +8059,7 @@ def fuel_blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
     refuel (engine trips before it stay uncosted, like the battery before its first priced charge).
     Recomputed from history each call (no stored state) → self-corrects when a refuel is added/edited.
     The FUEL twin of blended_price_at."""
-    db = _conn_rw()
-    try:
-        _ensure_fuel_purchases(db)
-        rows = db.execute(
-            "SELECT fuel_before_pct, liters, price_per_l FROM fuel_purchases "
-            "WHERE (vehicle_id = ? OR vehicle_id IS NULL) AND ts <= ? ORDER BY ts, id",
-            (vehicle_id, ts)).fetchall()
-        return _fuel_wac_blend([dict(r) for r in rows], reev_tank_l())
-    finally:
-        db.close()
+    return _price_at(_fuel_timeline(vehicle_id), ts)
 
 
 def get_adjacent_trips(trip_id: int) -> dict:
@@ -8176,9 +8104,7 @@ def _trip_stop_charges(db, vehicle_id, raw_ended_at) -> list[dict]:
         "SELECT MIN(started_at) AS s FROM trips WHERE vehicle_id = COALESCE(?, vehicle_id) "
         "AND merged_into_id IS NULL AND started_at > ?", (vehicle_id, raw_ended_at)).fetchone()
     hi = nxt["s"] if nxt and nxt["s"] else None
-    q = ("SELECT id, latitude, longitude, location_name, location_url, charge_type, cost, "
-         "energy_added_kwh, ac_energy_kwh, location_type, started_at, ended_at"
-         + (", gross_kwh" if _charges_have_gross(db) else "") + " FROM charges "
+    q = ("SELECT * FROM charges "
          "WHERE vehicle_id = COALESCE(?, vehicle_id) AND ended_at IS NOT NULL "
          + ("AND merged_into_id IS NULL " if _charges_have_merge(db) else "")
          + "AND latitude IS NOT NULL AND longitude IS NOT NULL AND started_at >= ?")
@@ -8197,9 +8123,10 @@ def _trip_stop_charges(db, vehicle_id, raw_ended_at) -> list[dict]:
         # from the trip it was attached to).
         if not c.get("latitude") or not c.get("longitude") or _is_home_charge(c, home):
             continue
-        c["kwh"] = round(_billed_kwh(c), 2)
-        c["started_at"] = _local_iso(c["started_at"])
-        out.append(c)
+        c = whole_charge(c)                  # a joined charge is one stop, with all its energy and its cost
+        # Only what the marker says: the page carries these rows in its script.
+        out.append({**{k: c.get(k) for k in ("id", "latitude", "longitude", "location_name", "cost")},
+                    "kwh": round(_billed_kwh(c), 2), "started_at": _local_iso(c["started_at"])})
     return out
 
 
@@ -8412,14 +8339,13 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
         _fp = fuel_blended_price_at(trip["vehicle_id"], trip["started_at"])
         if _fp and _fp > 0:
             trip_d["fuel_price_per_l"] = round(_fp, 3)
-            trip_d["fuel_cost"] = round(trip_d["fuel_used_l"] * _fp, 2)
+            trip_d["fuel_cost"] = _petrol_cost(trip_d["fuel_used_l"], _fp)
     # Cost = trip energy × the battery's BLENDED €/kWh at the trip's start (weighted-average-cost,
     # GitHub #53). Replaces the old "rate of the single last charge", which over-billed every trip
     # after an expensive top-up (a small public charge made all the cheaper home energy bill at the
     # premium rate). The blend mixes every PRICED charge by the energy it added (blended_price_at /
     # _wac_blend); unconfirmed charges don't move it (Mate's "no cost until confirmed, HOME excluded").
     # Stores the number only — the `money` filter applies the currency. Final trip cost → 2 decimals.
-    trip_d["cost"] = None
     trip_d["cost_per_kwh"] = None
     # A rate of ZERO is a rate. `if rate and rate > 0` treated 0.0 as "no price known" and the tile
     # printed "—", which says we don't know — to the one owner who knows exactly: the pack he
@@ -8427,11 +8353,9 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     # say. Same defect as #218 seen from the other end: there free energy left the price too HIGH,
     # here it erases it. `is None` is the only "unknown" (no priced charge yet); negatives can't
     # reach here, `_wac_blend` drops them.
-    if trip_d["energy_kwh"] is not None:
-        rate = blended_price_at(trip["vehicle_id"], trip["started_at"])
-        if rate is not None and rate >= 0:
-            trip_d["cost_per_kwh"] = round(rate, 4)
-            trip_d["cost"] = round(trip_d["energy_kwh"] * rate, 2)
+    rate = blended_price_at(trip["vehicle_id"], trip["started_at"])
+    if trip_d["energy_kwh"] is not None and rate is not None:
+        trip_d["cost_per_kwh"] = round(rate, 4)
     # REEV — the blend above cannot answer this car. Its pack also takes kWh from the generator,
     # which are energy but not SPEND: they were already paid for in litres, on the trip that burned
     # them, and a price that only charges can move would bill them again at grid rate (an owner who
@@ -8440,16 +8364,15 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     # numbers rather than adding a third: the electric line of a trip has one right answer.
     trip_d["paid_kwh"] = trip_d["free_kwh"] = None
     _stock = reev_trip_electric_cost(trip["vehicle_id"], trip["id"])
-    if _stock is not None and _stock["draw_kwh"] > 0:
-        trip_d["paid_kwh"], trip_d["free_kwh"] = _stock["paid_kwh"], _stock["free_kwh"]
-        trip_d["cost"] = round(_stock["cost"], 2)
+    if _stock is not None:
+        if _stock["draw_kwh"] > 0 and not _stock["unknown_kwh"]:
+            trip_d["paid_kwh"], trip_d["free_kwh"] = _stock["paid_kwh"], _stock["free_kwh"]
         trip_d["cost_per_kwh"] = _stock["rate"] or None
     # The trip's real bill = electricity drawn from the pack + the petrol burned getting there.
     # Kept as its OWN field: `cost` stays the electric line (every existing reader expects that),
     # and a REEV trip whose electricity cost 0 still cost money — which is why the headline tile
     # showing "—" on a 24,63 € tank of petrol was wrong.
-    _parts = [c for c in (trip_d.get("cost"), trip_d.get("fuel_cost")) if c is not None]
-    trip_d["cost_total"] = round(sum(_parts), 2) if _parts else None
+    _add_trip_cost(trip_d, rate, _stock, is_reev_car())
 
     # Provisional-SoC marker: a getEC-candidate trip (feature on, started on/after the cutoff) whose
     # official cloud value hasn't locked yet is showing the SoC ESTIMATE for energy/efficiency/cost.
@@ -8580,29 +8503,34 @@ def get_similar_trips(trip_id: int, overlap_threshold: float = _SIMILAR_TRIP_OVE
     if parent_id != row["id"]:
         row = dict(db.execute("SELECT * FROM trips WHERE id=? AND vehicle_id = COALESCE(?, vehicle_id)",
                               (parent_id, _current_vehicle_id())).fetchone())
-    if row.get("start_lat") is None or row.get("end_lat") is None:
+    if row.get("start_lat") is None:
         return []
 
     my_cells = _route_geohash_cells(db, parent_id)
     if not my_cells:
         return []   # no GPS trace on THIS trip → nothing to validate a match against
 
+    # A joined trip ends where its last piece does; its own row keeps the first piece's end.
+    last = max([row, *_children_by_parent(db, [row]).get(parent_id, [])], key=lambda t: t["started_at"])
+    if last.get("end_lat") is None:
+        return []
     start_gh = row.get("start_geohash") or geohash.encode(row["start_lat"], row["start_lon"])
-    end_gh = row.get("end_geohash") or geohash.encode(row["end_lat"], row["end_lon"])
+    end_gh = last.get("end_geohash") or geohash.encode(last["end_lat"], last["end_lon"])
     start_cells = {start_gh} | geohash.neighbors(start_gh)
     end_cells = {end_gh} | geohash.neighbors(end_gh)
-    ph_s = ",".join("?" * len(start_cells))
-    ph_e = ",".join("?" * len(end_cells))
-    candidates = db.execute(
+    rows = db.execute(
         f"SELECT * FROM trips WHERE vehicle_id = COALESCE(?, vehicle_id) AND merged_into_id IS NULL "
-        f"AND id != ? AND ended_at IS NOT NULL "
-        f"AND start_geohash IN ({ph_s}) AND end_geohash IN ({ph_e})",
-        [_current_vehicle_id(), parent_id] + list(start_cells) + list(end_cells)
-    ).fetchall()
+        f"AND id != ? AND ended_at IS NOT NULL AND start_geohash IN ({','.join('?' * len(start_cells))})",
+        [_current_vehicle_id(), parent_id, *start_cells]).fetchall()
+    pieces = _children_by_parent(db, rows)
+    candidates = []
+    for r in rows:
+        group = [dict(r), *pieces.get(r["id"], [])]
+        if max(group, key=lambda t: t["started_at"]).get("end_geohash") in end_cells:
+            candidates.append(_trip_group_stats(group[0], group[1:]))
 
     out = []
-    for c in candidates:
-        c = dict(c)
+    for c in _select_ev_energy(candidates):
         overlap = _jaccard(my_cells, _route_geohash_cells(db, c["id"]))
         if overlap < overlap_threshold:
             continue
@@ -10796,7 +10724,24 @@ def billed_basis(c) -> str:
     return "delivered" if (g and g > 0) else "battery"
 
 
-def price_coverage(cost_total, kwh_priced, priced_n, total_n) -> dict:
+def _priced_parts(c) -> list[dict]:
+    """A charge without the pieces nobody has priced, each part with its own cost (`_paid_together`)."""
+    parts = ([_charge_group_stats(part[0], part[1:]) for part in _paid_together(c["_pieces"])]
+             if c.get("_pieces") else [c])
+    return [p for p in parts if p.get("cost") is not None]
+
+
+def priced_kwh(c) -> float:
+    """The energy the cost of a charge pays for, as it was billed. What every €/kWh divides by."""
+    return sum(_billed_kwh(p) for p in _priced_parts(c))
+
+
+def priced_basis(c) -> str:
+    """'battery' or 'delivered': which kilowatt-hours `priced_kwh` counts."""
+    return "battery" if all(billed_basis(p) == "battery" for p in _priced_parts(c)) else "delivered"
+
+
+def price_coverage(cost_total, kwh_priced, priced_n, total_n, kwh_total=None) -> dict:
     """The €/kWh actually paid — over the PRICED charges ALONE — and how much of the period that
     covers. Single source of truth for the rule, because the obvious shortcut is wrong: a charge
     with no cost (untyped, or a type with no price configured) still has kWh, so dividing the
@@ -10806,12 +10751,15 @@ def price_coverage(cost_total, kwh_priced, priced_n, total_n) -> dict:
 
     The flip side is that `avg_price` is then NOT `total_cost ÷ total_kwh` as those two appear on
     screen — divide them and you get a third number. Hence `partial`: the caller must SAY what the
-    average was computed over instead of leaving the reader to do that division."""
+    average was computed over instead of leaving the reader to do that division. Every charge can have a price and a
+    piece of a joined one still none: then `kwh_over` is the energy the price is for, and all of it."""
     avg = (round(cost_total / kwh_priced, 3)
            if cost_total is not None and kwh_priced and kwh_priced > 0 else None)
     priced_n, total_n = priced_n or 0, total_n or 0
     return {"avg_price": avg, "priced_count": priced_n, "total_count": total_n,
-            "partial": avg is not None and priced_n < total_n}
+            "partial": avg is not None and priced_n < total_n,
+            "kwh_over": ((kwh_priced, kwh_total) if avg is not None and priced_n >= total_n
+                         and kwh_total and kwh_total - kwh_priced >= 0.01 else None)}
 
 
 def _filter_by_station(charges: list[dict], station: str) -> list[dict]:
@@ -11009,16 +10957,6 @@ def charges_totals(charges: list) -> dict:
             total["cost"] = round(total["cost"] + (c["cost"] or 0), 2)
             total["has_cost"] = True
     return total
-
-
-def search_results_total_trips(trips: list) -> dict:
-    """Totals for a list of SEARCHED trips (disc #263) — built on `_totals_add`/`_totals_seal`, the
-    same machinery behind the Trips calendar and the Statistics page, so a searched period and a
-    calendar month never disagree about the same trips. Cost is electricity + fuel, as everywhere."""
-    node = _totals_node()
-    for t in trips:
-        _totals_add(node, t)
-    return _totals_seal(node)
 
 
 def get_charges_calendar_month(year: int, month: int, station: str | None = None) -> dict:
@@ -11303,7 +11241,7 @@ def get_charge_stats() -> dict:
     d["session_count"] = len(groups)
     d["total_kwh"] = round(sum(_billed_kwh(g) for g in groups), 2) if groups else None
     d["priced_count"] = sum(1 for g in groups if g.get("cost") is not None)
-    prezzati = [_billed_kwh(g) for g in groups if g.get("cost") is not None]
+    prezzati = [priced_kwh(g) for g in groups if g.get("cost") is not None]
     d["priced_kwh"] = round(sum(prezzati), 2) if prezzati else None
     # A reconstructed charge has no duration to average: `duration_min` there is the length of the
     # BLACKOUT the SoC jump was found across, not of any charging. On the real database 27 observed
@@ -11320,7 +11258,7 @@ def get_charge_stats() -> dict:
               if g.get("end_soc") is not None and g.get("start_soc") is not None]
     d["avg_soc_delta"] = round(sum(deltas) / len(deltas), 1) if deltas else None
     d.update(price_coverage(d.get("total_cost"), d.get("priced_kwh"),
-                            d.get("priced_count"), d.get("session_count")))
+                            d.get("priced_count"), d.get("session_count"), d.get("total_kwh")))
     return d
 
 
@@ -11520,7 +11458,7 @@ def _month_shift(month_key: str, delta: int) -> str:
 
 def _report_bucket() -> dict:
     return {
-        "trip_count": 0, "total_km": 0.0, "total_kwh_used": 0.0, "_kwh": [],
+        "trip_count": 0, "total_km": 0.0, "total_kwh_used": 0.0, "_kwh": [], "_trips": _totals_node(),
         "regen_kwh": 0.0, "drive_min": 0.0,
         "_eff_wsum": 0.0, "_eff_wdist": 0.0, "avg_efficiency": None,
         "charge_count": 0, "charge_kwh": 0.0, "charge_cost": 0.0, "has_cost": False,
@@ -11532,12 +11470,7 @@ def _report_bucket() -> dict:
         # and their € (the per-trip WAC the Trips list already prices) come from the trips; litres and
         # € BOUGHT come from the refuels he entered, because a tank is filled on one day and burned
         # over the next fortnight — the two are different questions and summing them would answer neither.
-        # The DRIVING cost, per trip, from the SAME machinery the Trips and Statistics pages use
-        # (_localized_trips → t["cost"] = electric energy × the battery's blended €/kWh at the trip's
-        # time; t["fuel_cost"] = the tank's WAC). NOT charge_cost/km, which counts energy charged but
-        # not yet driven and so climbs on a charge alone, with the car parked (@michapr, #36 follow-up).
-        "elec_cost_driven": 0.0,
-        "fuel_l_burned": 0.0, "fuel_cost_burned": 0.0, "fuel_engine_km": 0.0,
+        "fuel_l_burned": 0.0, "fuel_engine_km": 0.0,
         # Electric consumption MEASURED by the car (getEC per trip), so a month with generator
         # driving in it still gets an electric average. avg_efficiency above cannot: on a
         # range-extender trip Mate blanks efficiency_kwh_100km on purpose, and that average then
@@ -11573,6 +11506,7 @@ def _collect_monthly_buckets() -> dict:
         km  = tr.get("distance_km") or 0
         figured = not zero_unvouched(tr)
         eff = tr.get("efficiency_kwh_100km") if figured else None
+        _totals_add(b["_trips"], tr)
         b["trip_count"]     += 1
         b["total_km"]       += km
         b["_kwh"].append(trip_energy_used(tr))
@@ -11589,14 +11523,6 @@ def _collect_monthly_buckets() -> dict:
         # engine_km, not km: the L/100 km of a range-extender trip is over the distance the
         # generator actually drove, not the whole trip — the same basis reev_fuel_summary uses.
         b["fuel_l_burned"]  += tr.get("fuel_used_l") or 0
-        # …and what those litres COST — the per-trip WAC get_trips allocates (litres × the tank's
-        # blended €/L at the trip's start). The petrol half of "what did 100 km cost", so the Report's
-        # cost tile stops showing only the electric charge on a month that ran on the generator (#36).
-        b["fuel_cost_burned"] += tr.get("fuel_cost") or 0
-        # …and the ELECTRIC driving cost — t["cost"] from _localized_trips (energy × the battery's
-        # blended €/kWh at the trip's time). This + the fuel above is exactly node["cost"] in
-        # _totals_add, so the Report's cost per 100 km equals the Trips and Statistics pages'.
-        b["elec_cost_driven"] += tr.get("cost") or 0
         # getEC TOTAL (ec_kwh), NOT the driving share (ec_driving) — the SAME quantity the Trips and
         # Statistics pages divide by, so the three cannot print three different kWh/100km for one
         # month (beta #35, @michapr: the Report read 8.8 from ec_driving while the others read 10.1
@@ -11624,7 +11550,7 @@ def _collect_monthly_buckets() -> dict:
             b["charge_cost"] += cost
             b["has_cost"]     = True
             b["charge_count_priced"] += 1
-            b["charge_kwh_priced"]   += kwh
+            b["charge_kwh_priced"]   += priced_kwh(c)
         # Only the Manual charges move; everything else splits exactly as it always has, any
         # non-empty type other than HOME on the public side.
         grp = (b["home"] if lt == "HOME" else b["manual"] if is_manual_charge(c)
@@ -11663,6 +11589,10 @@ def _collect_monthly_buckets() -> dict:
 
     for b in buckets.values():
         b["total_kwh_used"] = energy_used_total(b.pop("_kwh")) or 0.0
+        # The DRIVING cost per 100 km, as on the Trips page. NOT charge_cost/km, which counts energy charged but
+        # not yet driven and so climbs on a charge alone, with the car parked (@michapr, #36 follow-up).
+        driven = _totals_seal(b.pop("_trips"))
+        b["cost_100km"], b["cost_km"] = driven["cost_100km"], driven["cost_km"]
         if b["_eff_wdist"] > 0:
             b["avg_efficiency"] = round(b["_eff_wsum"] / b["_eff_wdist"], 1)
         # The measured twin, over EVERY trip the cloud answered for — generator ones included.
@@ -11673,7 +11603,7 @@ def _collect_monthly_buckets() -> dict:
         if b["_ec_km"] > 0:
             b["avg_efficiency_measured"] = round(b["_ec_kwh"] / b["_ec_km"] * 100, 1)
         for k in ("total_km", "regen_kwh", "charge_kwh", "charge_cost",
-                  "charge_kwh_priced", "fuel_cost_burned", "elec_cost_driven"):
+                  "charge_kwh_priced"):
             b[k] = round(b[k], 2)
         b["drive_min"] = int(round(b["drive_min"]))
         for g in ("home", "public", "manual"):
@@ -11748,7 +11678,7 @@ def get_monthly_report(month: Optional[str] = None) -> dict:
     # under-reported the month's price; one untagged charge out of ten was worth −20%.
     price_cov = price_coverage(cur["charge_cost"] if cur["has_cost"] else None,
                                cur["charge_kwh_priced"], cur["charge_count_priced"],
-                               cur["charge_count"])
+                               cur["charge_count"], cur["charge_kwh"])
     avg_price = price_cov["avg_price"]
 
     ndays = calendar.monthrange(int(month[:4]), int(month[5:7]))[1]

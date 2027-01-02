@@ -349,6 +349,8 @@
     "report_fuel_burned": "Consumati",
     "trips_eff_over_km": "su {km} di {total}",
     "trips_eff_over_km_hint": "Valore per i chilometri con dati di energia registrati dal cloud",
+    "cost_over_km_hint": "Per i viaggi di cui si conosce il costo completo",
+    "cost_partial_hint": "Una parte del costo non è nota: la cifra reale può essere più alta",
     "trips_fuel_hint": "Benzina consumata nel mese, e litri per 100 km su tutti i suoi chilometri — la stessa base del display dell'auto.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Rifornito",

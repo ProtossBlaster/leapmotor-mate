@@ -44,8 +44,6 @@
   {% if is_reev and day_totals.fuel_l %}
   <span class="text-amber-400 font-medium whitespace-nowrap" tabindex="0" data-tip="{{ t('trips_fuel_hint') }}">⛽ {{ day_totals.fuel_l | nice }} L{% if day_totals.fuel_l_100km %} · {{ day_totals.fuel_l_100km | nice }} L/100km{% endif %}</span>
   {% endif %}
-  {% if day_totals.cost %}
-  <span class="text-slate-300 whitespace-nowrap" tabindex="0" data-tip="{{ t('cost') }}">{{ day_totals.cost | money }}</span>
-  {% endif %}
+  {% with tot = day_totals, cls = "text-slate-300" %}{% include "partials/_cost_total.html" %}{% endwith %}
 </div>
 {% endif %}

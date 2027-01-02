@@ -35,7 +35,8 @@ def test_says_when_it_is_only_part_of_the_period():
 def test_says_nothing_when_every_charge_is_priced():
     """No note to show — the average covers everything, and an unconditional note would
     be noise on the card of every user who tags their charges."""
-    assert db_reader.price_coverage(20.0, 80.0, 5, 5)["partial"] is False
+    cov = db_reader.price_coverage(20.0, 80.0, 5, 5, 80.0)
+    assert (cov["partial"], cov["kwh_over"]) == (False, None)
 
 
 def test_no_priced_charge_means_no_price_at_all():

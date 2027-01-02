@@ -481,7 +481,8 @@ templates.env.globals.update(
     tyre_status=db_reader.tyre_status, tyre_warning=db_reader.tyre_warning,
     # …and the figure the €/kWh on the cost cell divides by, the same one the totals sum.
     billed_kwh=db_reader._billed_kwh,
-    billed_basis=db_reader.billed_basis,
+    priced_kwh=db_reader.priced_kwh,
+    priced_basis=db_reader.priced_basis,
     # #144 — the temperature sensors this car has never once reported, so the status card can leave
     # them out instead of promising a number that will never arrive. A GLOBAL for exactly the reason
     # above: `status_card.html` is rendered by the Overview AND by partials that build their own
@@ -880,9 +881,8 @@ async def logout(request: Request):
 async def overview(request: Request):
     vehicle, settings = db_reader.get_vehicle()
     status = db_reader.get_latest_status()
-    # Made ready as the Trips lists make theirs, for the same row (local times, a figure still provisional),
-    # but not priced: its rows show no cost.
-    trips = db_reader._prepared_trips(db_reader.get_trips(limit=3))
+    # Made ready as the Trips page's rows are.
+    trips = db_reader._localized_trips(db_reader.get_trips(limit=3))
     lang = db_reader.get_language()
     for tr in trips:            # its rows stand on their own, as a search result's do: each says its day
         dt = db_reader._local_dt(tr.get("started_at"))
@@ -1147,7 +1147,7 @@ def _trips_search_ctx(filters: dict[str, str], year: int, month: int) -> dict | 
         "address_credit": db_reader.places_credit(trips),      # search_trips named every trip's places
         # disc #263 — the period's own total (km, fuel, cost) for whatever the filters selected, so a
         # custom billing cycle reads off the results instead of being added up by hand.
-        "search_total": db_reader.search_results_total_trips(trips),
+        "search_total": db_reader.trips_totals(trips),
         # The search as the page's address has it, and the page's address a result's trip page leads back to:
         # with the month Back to calendar opens, today's unsaid as on the calendar.
         "search_qs": search_qs,
@@ -5208,7 +5208,7 @@ def _csv_safe(v):
 
 @app.get("/api/export/trips.csv")
 async def export_trips_csv():
-    trips = db_reader.get_trips(limit=1_000_000)
+    trips = db_reader.priced_trips(db_reader.get_trips(limit=1_000_000))
     db_reader.trip_places(trips)                     # start_place, end_place: the note no longer holds them
     for t in trips:
         for key in ("search_text", "start_place_osm", "end_place_osm", "start_place_charging", "end_place_charging"):

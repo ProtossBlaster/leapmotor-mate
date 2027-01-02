@@ -45,8 +45,8 @@ def _render(gross=None, energy=8.0, cost=None, cost_oob=False, location="AC"):
         charge={"id": 7, "gross_kwh": gross, "energy_added_kwh": energy, "cost": cost,
                 "location_type": location, "ac_energy_kwh": None},
         # the same global the app registers, for the same reason as `gross_kwh_ok` elsewhere
-        charge_energy=db_reader.charge_energy_view, billed_kwh=db_reader._billed_kwh,
-        billed_basis=db_reader.billed_basis,
+        charge_energy=db_reader.charge_energy_view, billed_kwh=db_reader._billed_kwh, priced_kwh=db_reader.priced_kwh,
+        priced_basis=db_reader.priced_basis,
         currency={"symbol": "€"}, t=lambda k: k, cost_oob=cost_oob)
 
 
@@ -303,15 +303,15 @@ def test_the_cost_cell_is_written_once():
 
 
 def test_the_price_per_kwh_divides_by_the_energy_mate_shows():
-    """It calls _billed_kwh() — the declared single source of truth for the energy shown for a
+    """It calls priced_kwh(), which is _billed_kwh() without what nobody priced — the declared single source of truth for the energy shown for a
     charge — because the period totals, get_charge_stats and the calendar divide by that same rule.
     It used to MIRROR the rule in Jinja, three branches in the same order, and the mirror held for
     one row and not for a merged charge, whose pieces bill on their own figures. The call, and no
     copy of a branch beside it, or this card prints a €/kWh no other page agrees with."""
-    assert "billed_kwh(charge)" in CELL
+    assert "priced_kwh(charge)" in CELL
     for branch in ("charge.ac_energy_kwh if", "charge.gross_kwh if", "charge.energy_added_kwh"):
         assert branch not in CELL, f"a copy of the rule is back: {branch}"
-    assert "billed_kwh=db_reader._billed_kwh," in MAIN, "the cell reads it as a template global"
+    assert "priced_kwh=db_reader.priced_kwh," in MAIN, "the cell reads it as a template global"
 
 
 def test_the_cost_is_refreshed_when_the_figure_changes():

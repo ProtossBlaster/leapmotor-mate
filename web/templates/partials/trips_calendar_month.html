@@ -58,7 +58,7 @@
     {% if is_reev and total.fuel_l %}
     <span class="text-amber-400 font-semibold" tabindex="0" data-tip="{{ t('trips_fuel_hint') }}">⛽ {{ total.fuel_l | nice }} L{% if total.fuel_l_100km %} · {{ total.fuel_l_100km | nice }} L/100km{% endif %}</span>
     {% endif %}
-    {% if total.cost %}<span class="text-slate-300 font-semibold" tabindex="0" data-tip="{{ t('cost') }}">{{ total.cost | money }}</span>{% endif %}
+    {% with tot = total, cls = "text-slate-300 font-semibold" %}{% include "partials/_cost_total.html" %}{% endwith %}
   </div>
   {% endif %}
 

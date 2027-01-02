@@ -114,3 +114,19 @@ def test_a_key_that_is_a_list_on_one_row_and_scalar_on_another_is_dropped_everyw
     assert "[2, 3]" not in body
     reader = csv.DictReader(io.StringIO(body))
     assert reader.fieldnames == ["id"]
+
+
+def test_export_trips_csv_says_what_each_trip_cost(tmp_path, monkeypatch):
+    """As its row on the Trips page does, the times still as stored, in UTC."""
+    pytest.importorskip("fastapi", reason="web.main needs fastapi (absent in the minimal CI test env)")
+    import main
+    pdb = _setup(tmp_path, monkeypatch)
+    pdb._conn.execute("INSERT INTO charges (vehicle_id, started_at, ended_at, start_soc, end_soc, energy_added_kwh, cost)"
+                      " VALUES (1, '2026-07-01T08:00:00+00:00', '2026-07-01T09:00:00+00:00', 10, 30, 10, 2.5)")
+    _seed_trip(pdb, 1, "2026-06-30T10:00:00+00:00")                     # before the first price
+    _seed_trip(pdb, 2, "2026-07-02T10:00:00+00:00")                     # 1.8 kWh at 0.25
+
+    rows = list(csv.DictReader(io.StringIO(asyncio.run(main.export_trips_csv()).body.decode())))
+
+    assert [(r["id"], r["started_at"], r["cost_total"], r["cost_100km"]) for r in rows] == [
+        ("2", "2026-07-02T10:00:00+00:00", "0.45", "4.5"), ("1", "2026-06-30T10:00:00+00:00", "", "")]

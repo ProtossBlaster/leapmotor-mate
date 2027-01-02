@@ -13,7 +13,7 @@ every refuel — while ~50 of the ~60 litres he bought were still in the tank, w
 on kilometres this window has never seen.
 
 🔑 **Everywhere else Mate multiplies litres burned by a blended €/L** (`_fuel_wac_blend` /
-`_trip_fuel_rate_fn`), written for this same tester on beta #11. So the Trips page said that petrol
+`_fuel_timeline`), written for this same tester on beta #11. So the Trips page said that petrol
 cost 18.54 € while the Statistics card said 116 € — two numbers under one word, same program, same
 period, same car. This does not invent a rule; it removes the one place that ignored it.
 

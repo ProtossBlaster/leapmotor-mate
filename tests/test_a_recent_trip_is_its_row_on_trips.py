@@ -1,9 +1,8 @@
-"""A recent trip on the Overview is its row on the Trips page without the route: the same partial, fed by the
-same preparation (db_reader._prepared_trips and trip_places), with the day over its times as a search result
-has it. So it says what the Trips row says: where the trip went, the battery, the energy, that a figure is
-still provisional, and that a merged trip's duration is its driving only. An address from OpenStreetMap is
-credited once, as on every view that shows one. Unlike the Trips lists it prices nothing: its rows show no
-cost.
+"""A recent trip on the Overview is its row on the Trips page: the same partial, fed by the same preparation
+(db_reader._localized_trips and trip_places), with the day over its times as a search result has it. So it says
+what the Trips row says: where the trip went, the battery, the energy, what it cost, that a figure is still
+provisional, and that a merged trip's duration is its driving only. An address from OpenStreetMap is credited
+once, as on every view that shows one.
 """
 import re
 from datetime import datetime, timedelta, timezone
@@ -43,13 +42,15 @@ def test_a_recent_trip_says_when_where_and_how_much(car):
     address(HOME, road="Via Roma", locality="Torino")
     address(WORK, road="Corso Francia", locality="Torino")
     tid = driven(car)
+    car._conn.execute("INSERT INTO trip_positions (trip_id, recorded_at, latitude, longitude) VALUES (?, ?, 45.1, 7.6)", (tid, DAY.isoformat()))
+    car._conn.commit()
     row = recent(car)
     assert lines(row) == [("Via Roma, Torino", "Corso Francia, Torino")]
     words = text(row)
     for part in ("15 Sep 2026 08:00 → 08:20 20 min", "80.0→76.5% (−3.5%)", "5 km 0.9 kWh 18 kWh/100km"):
         assert part in words, part
     assert 'class="soc-mini"' in row
-    assert "trip-thumb" not in row and f"trips/{tid}/route.svg" not in row
+    assert f'src="trips/{tid}/route.svg"' in row
 
 
 def test_a_figure_still_provisional_says_so(car):
@@ -74,10 +75,8 @@ def test_an_openstreetmap_address_is_credited_once(car, provider, credits):
     assert car.client.get("/").text.count(CREDIT) == credits
 
 
-def test_the_overview_prices_no_trip(car, monkeypatch):
-    def priced():
-        raise AssertionError("the Overview priced its trips")
-    monkeypatch.setattr(db_reader, "_trip_blended_rate_fn", priced)       # replays the whole charge history
-    monkeypatch.setattr(db_reader, "_reev_electric_cost_by_trip", priced)
-    driven(car)
-    assert "5 km 0.9 kWh" in text(recent(car))
+def test_a_recent_trip_says_what_it_cost(car):
+    car._conn.execute("INSERT INTO charges (vehicle_id, started_at, ended_at, start_soc, end_soc, energy_added_kwh, cost)"
+                      " VALUES (1, '2026-09-01T01:00:00+00:00', '2026-09-01T05:00:00+00:00', 10, 90, 40, 10)")
+    driven(car)                                                          # 0.9 kWh at 0.25
+    assert "5 km 0.9 kWh · 0.23 € 18 kWh/100km 4.60 €/100 km" in text(recent(car))

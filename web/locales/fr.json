@@ -349,6 +349,8 @@
     "report_fuel_burned": "Brûlé",
     "trips_eff_over_km": "sur {km} de {total}",
     "trips_eff_over_km_hint": "Valeur pour les kilomètres dont les données d'énergie ont été enregistrées depuis le cloud",
+    "cost_over_km_hint": "Pour les trajets dont le coût complet est connu",
+    "cost_partial_hint": "Une partie du coût n'est pas connue : le montant réel peut être plus élevé",
     "trips_fuel_hint": "Essence brûlée dans le mois, et litres aux 100 km sur tous ses kilomètres — la même base que l'affichage de la voiture.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Plein fait",

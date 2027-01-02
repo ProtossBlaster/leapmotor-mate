@@ -349,6 +349,8 @@
     "report_fuel_burned": "Verbruikt",
     "trips_eff_over_km": "over {km} van {total}",
     "trips_eff_over_km_hint": "Waarde voor de kilometers met energiegegevens uit de cloud",
+    "cost_over_km_hint": "Voor de ritten waarvan de volledige kosten bekend zijn",
+    "cost_partial_hint": "Een deel van de kosten is niet bekend: het werkelijke bedrag kan hoger zijn",
     "trips_fuel_hint": "Verbrande benzine deze maand, en liter per 100 km over al zijn kilometers — dezelfde basis als het display van de auto.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Getankt",

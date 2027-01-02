@@ -70,7 +70,7 @@ def test_unpriced_charge_does_not_enter_the_stock():
     rows = db_reader._paid_stock_replay(
         [_charge(10.0, 2.50), _charge(10.0, None), _draw(20.0)], CAP)
     assert rows[0]["paid_kwh"] == 10.0
-    assert rows[0]["free_kwh"] == 10.0
+    assert rows[0]["unknown_kwh"] == 10.0 and rows[0]["free_kwh"] == 0.0     # not the generator's either
     assert rows[0]["cost"] == 2.50
 
 
@@ -104,6 +104,27 @@ def test_vampire_drain_between_charges_does_not_leave_phantom_paid_kwh():
     assert rows[0]["cost"] == 4.90              # senza ri-ancoraggio sarebbe 5,60 (42 kWh, 8,40 €)
     assert rows[0]["rate"] == 0.175             # …e la tariffa 0,200
     assert rows[1]["cost"] == 0.0               # la scorta e' finita: senza, resterebbero 14 kWh
+
+
+def test_the_stock_follows_the_pack_at_a_charge_without_a_price_too():
+    """10 kWh paid 5.00, and at the next charge, which nobody priced, only 3 of them are left (CAP 28)."""
+    full = [_charge(10.0, 5.00), _charge(25.0, None, start_soc=3 / CAP * 100), _draw(4.0)]
+    row = db_reader._paid_stock_replay(full, CAP)[0]
+    assert (row["paid_kwh"], row["unknown_kwh"], row["cost"]) == (3.0, 1.0, 1.5)
+
+
+def test_energy_without_a_price_runs_out_too():
+    """5 kWh without a price: the second trip has 2 of them left, and at the next charge the pack holds 1."""
+    rows = db_reader._paid_stock_replay([_charge(5.0, None), _draw(3.0), _draw(3.0)], CAP)
+    assert [(r["unknown_kwh"], r["free_kwh"]) for r in rows] == [(3.0, 0.0), (2.0, 1.0)]
+    rows = db_reader._paid_stock_replay([_charge(5.0, None), _charge(1.0, None, start_soc=1 / CAP * 100), _draw(3.0)], CAP)
+    assert (rows[0]["unknown_kwh"], rows[0]["free_kwh"]) == (2.0, 1.0)
+
+
+def test_a_draw_nobody_read_costs_nothing_only_when_nothing_bought_is_left():
+    unread = {**_draw(0.0), "kwh": None}
+    rows = db_reader._paid_stock_replay([unread, _charge(10.0, 2.0), unread, _draw(10.0), unread, _charge(5.0, None), unread], CAP)
+    assert [r["cost"] for r in rows] == [0.0, None, 2.0, 0.0, None]
 
 
 def test_reanchor_never_inflates_the_stock():

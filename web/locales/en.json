@@ -349,6 +349,8 @@
     "report_fuel_burned": "Burned",
     "trips_eff_over_km": "over {km} of {total}",
     "trips_eff_over_km_hint": "Value for the kilometres with energy data recorded from the cloud",
+    "cost_over_km_hint": "Over the trips whose whole cost is known",
+    "cost_partial_hint": "A part of the cost is not known: the real figure may be higher",
     "trips_fuel_hint": "Petrol burned this month, and litres per 100 km over all its kilometres — the same basis the car's own display uses.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Refuelled",

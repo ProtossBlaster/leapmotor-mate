@@ -7,7 +7,7 @@ which raises a €/kWh nothing consumes — wrong for a range-extender, and it m
 with the detail (measured on @michapr: 9.01 € vs 11.35 €). `_localized_trips` now takes the REEV cost
 from the same paid-stock replay, so every page agrees.
 
-⚠️ A pure BEV must be BYTE-FOR-BYTE unchanged: on a BEV `_reev_electric_cost_by_trip()` returns {},
+⚠️ A pure BEV must be BYTE-FOR-BYTE unchanged: on a BEV `_reev_stock_by_trip()` returns {},
 so the old `_wac_blend` branch runs exactly as before.
 """
 import db as D
@@ -57,7 +57,7 @@ def _trip(d, day, km, eff, ec=None):
 
 def test_a_bev_trip_is_still_priced_by_the_blend(bev):
     """The invariant Silvio insisted on: no regression for a pure EV. With no is_reev,
-    `_reev_electric_cost_by_trip()` returns {} and the BEV branch (efficiency × distance × the blended
+    `_reev_stock_by_trip()` returns {} and the BEV branch (efficiency × distance × the blended
     €/kWh) runs exactly as before."""
     _charge(bev, 1, cost=6.0, kwh=30.0)             # blended rate = 6/30 = 0.20 €/kWh
     _trip(bev, 5, km=100.0, eff=15.0)               # energy 15 kWh → 15 × 0.20 = 3.00 €
@@ -96,3 +96,19 @@ def test_generator_energy_comes_out_free_for_a_reev(reev):
     _trip(reev, 5, km=200.0, eff=15.0, ec=25.0)     # draws 25 kWh: 10 paid (6 €) + 15 free
     t = db_reader._localized_trips(db_reader.get_trips(1_000_000))[0]
     assert t["cost"] == pytest.approx(6.0)          # the 15 generator kWh cost nothing
+
+
+@pytest.mark.parametrize("first, second, cost", [
+    ((60, 58), (58, 50), 0.80),             # 4 kWh of what was bought at 0.20
+    ((60, 60), (60, 50), 0.80),
+    ((60, 62), (62, 52), 0.64),             # the generator charged the pack on the first piece
+])
+def test_a_joined_trip_draws_the_energy_of_all_its_pieces(reev, first, second, cost):
+    _charge(reev, 1, cost=6.0, kwh=30.0)
+    for start, end, (soc, soc_end) in (("09:00", "09:10", first), ("09:13", "09:40", second)):
+        reev._conn.execute("INSERT INTO trips (vehicle_id, started_at, ended_at, distance_km, duration_min, start_soc, end_soc)"
+                           " VALUES (1, ?, ?, 10, 10, ?, ?)", (f"2026-07-05T{start}:00+00:00", f"2026-07-05T{end}:00+00:00", soc, soc_end))
+    reev._conn.commit()
+    assert db_reader.merge_trips(1, 2)["ok"]
+    (listed,) = db_reader._localized_trips(db_reader.get_trips())
+    assert listed["cost"] == db_reader.get_trip_detail(1)["cost"] == pytest.approx(cost)

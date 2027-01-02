@@ -349,6 +349,8 @@
     "report_fuel_burned": "Queimado",
     "trips_eff_over_km": "em {km} de {total}",
     "trips_eff_over_km_hint": "Valor para os quilómetros com dados de energia registados a partir da nuvem",
+    "cost_over_km_hint": "Para as viagens cujo custo total é conhecido",
+    "cost_partial_hint": "Uma parte do custo não é conhecida: o valor real pode ser mais alto",
     "trips_fuel_hint": "Gasolina queimada no mês e litros por 100 km em todos os seus quilómetros — a mesma base do mostrador do carro.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Abastecido",

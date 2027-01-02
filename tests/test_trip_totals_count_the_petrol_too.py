@@ -67,50 +67,51 @@ def test_a_trip_with_petrol_and_no_electricity_still_counts(reev):
 
 def test_a_trip_with_neither_adds_nothing(reev):
     t = db_reader.trips_totals([_trip(km=40.0)])
-    assert t["cost"] == 0
+    assert t["cost"] is None
 
 
-# ── the same fold, in the source ─────────────────────────────────────────────
+# ── the same trips, read from a database ─────────────────────────────────────
 
-def test_the_live_folder_adds_the_two_halves_itself():
-    """The two FIELDS, not the derived `cost_total` — and that distinction cost a near-miss.
-
-    Folding `cost_total` looked right and passed every unit test, because the tests built their trip
-    dicts by hand and put it there. On Silvio's real database it produced **0.00 €** across three
-    months: `cost_total` is computed in `get_trip_detail`, and the trips the calendar folds had never
-    been through it. Reading two fields that ARE there beats reading one derived somewhere else.
-
-    Anchored to the code, not to the word 'cost' — that word is also in the comment above it."""
-    import pathlib
-    src = (pathlib.Path(__file__).resolve().parent.parent / "web" / "db_reader.py").read_text()
-    fold = src.split("def _totals_add(", 1)[1].split("\ndef ", 1)[0]
-    assert '(trip.get("cost") or 0)' in fold and '(trip.get("fuel_cost") or 0)' in fold, \
-        "_totals_add is not adding the electric and the petrol halves"
-    # The CALL, not the word: `cost_total` is named in the comment above these lines, and searching
-    # for it bare finds the explanation instead of the code. Fourth time today — anchor to the form.
-    assert 'trip.get("cost_total")' not in fold, \
-        "cost_total is not computed on the trips this folds — read the two fields instead"
+def _seed(reev, tid, day, ec_kwh=None, litres=None):
+    reev._conn.execute(
+        "INSERT INTO trips (id, vehicle_id, started_at, ended_at, distance_km, duration_min, start_soc, end_soc, ec_kwh,"
+        " ec_stable, fuel_start_l, fuel_end_l) VALUES (?, 1, ?, ?, 50, 60, 60, 50, ?, 1, 40, ?)",
+        (tid, f"2026-07-{day:02d}T10:00:00+00:00", f"2026-07-{day:02d}T11:00:00+00:00", ec_kwh, 40 - (litres or 0)))
+    reev._conn.commit()
 
 
-def test_the_other_folder_is_dead_and_stays_that_way():
-    """There is a SECOND accumulator with the same shape, `get_trips_grouped._add`, and it also
-    sums an electric-only cost — but it computes that cost itself from `energy × rate` and never
-    sees a `fuel_cost` at all. Looking for every copy of this defect turned up that it has **no
-    callers**: nothing on any page reaches it.
+def _charge(reev, day, cost):
+    reev._conn.execute(
+        "INSERT INTO charges (vehicle_id, started_at, ended_at, start_soc, end_soc, energy_added_kwh, cost)"
+        " VALUES (1, ?, ?, 20, 80, 40, ?)", (f"2026-07-{day:02d}T01:00:00+00:00", f"2026-07-{day:02d}T05:00:00+00:00", cost))
+    reev._conn.commit()
 
-    Left alone rather than half-corrected, and pinned here instead: the day someone wires it to a
-    screen, this test fails and says why. A dead function carrying a live defect is the trap."""
-    import pathlib
-    root = pathlib.Path(__file__).resolve().parent.parent
-    callers = []
-    for p in list((root / "web").rglob("*.py")) + list((root / "web").rglob("*.html")):
-        if p.name == "db_reader.py":
-            continue
-        if "get_trips_grouped" in p.read_text(encoding="utf-8"):
-            callers.append(p.name)
-    assert not callers, (
-        f"get_trips_grouped is now reached from {callers} — it folds an ELECTRIC-ONLY cost "
-        "(energy × rate, no fuel_cost anywhere), so give it the petrol before showing it")
+
+def test_the_calendar_adds_the_petrol_to_the_electricity(reev):
+    _charge(reev, 1, 8.0)                                       # 0.20 a kWh
+    db_reader.add_fuel_purchase("2026-07-02T08:00:00+00:00", 20, price_per_l=2.0)
+    _seed(reev, 1, 5, ec_kwh=10, litres=3)
+    assert db_reader.get_trip_detail(1)["cost_total"] == pytest.approx(8.0)
+    assert db_reader.get_trips_calendar_month(2026, 7)["total"]["cost"] == pytest.approx(8.0)
+
+
+def test_a_refuel_that_names_no_car_prices_the_trip_in_the_lists_too(reev):
+    db_reader.add_fuel_purchase("2026-07-02T08:00:00+00:00", 20, price_per_l=2.0)
+    reev._conn.execute("UPDATE fuel_purchases SET vehicle_id = NULL")
+    _seed(reev, 1, 5, ec_kwh=10, litres=3)                      # also commits
+    assert db_reader.get_trip_detail(1)["fuel_cost"] == 6.0
+    assert db_reader.search_trips()[0]["fuel_cost"] == 6.0
+
+
+def test_a_drive_after_an_unpriced_charge_has_no_known_cost(reev):
+    """Nobody has typed a price yet: the electricity is not free, its cost is not known."""
+    _charge(reev, 1, None)
+    _seed(reev, 1, 5, ec_kwh=10)
+    _charge(reev, 10, 8.0)
+    _seed(reev, 2, 12, ec_kwh=10)
+    trips = {t["id"]: t["cost"] for t in db_reader.search_trips()}
+    assert trips == {1: None, 2: pytest.approx(2.0)}
+    assert db_reader.get_trip_detail(1)["cost"] is None
 
 
 def test_the_trip_detail_page_still_reads_the_same_field():
@@ -119,7 +120,7 @@ def test_the_trip_detail_page_still_reads_the_same_field():
     import pathlib
     tpl = (pathlib.Path(__file__).resolve().parent.parent / "web" / "templates"
            / "trip_detail.html").read_text()
-    assert "trip.cost_total | money" in tpl
+    assert "cost = trip.cost_total" in tpl
 
 
 # ── and the same thing through the REAL query ────────────────────────────────

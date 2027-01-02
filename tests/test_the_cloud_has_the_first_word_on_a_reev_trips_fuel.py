@@ -257,7 +257,7 @@ def test_every_reader_of_the_litres_asks_the_cloud():
 
 def test_the_index_is_built_once_per_read_and_not_per_trip():
     """The match walks every staged record, which is fine once and quadratic per trip — the same
-    reason `_trip_fuel_rate_fn` exists. Measured on the lab's real database (598 trips, 189 records):
+    reason `_rate_lookup` exists. Measured on the lab's real database (598 trips, 189 records):
     0.1 ms on a plain electric car, where it correctly finds nothing, and 7.8 ms as a range-extender,
     where it matches the same 114 trips the energy selection matches."""
     import pathlib

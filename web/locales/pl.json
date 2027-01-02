@@ -349,6 +349,8 @@
     "report_fuel_burned": "Spalone",
     "trips_eff_over_km": "na {km} z {total}",
     "trips_eff_over_km_hint": "Wartość dla kilometrów z danymi o energii zapisanymi z chmury",
+    "cost_over_km_hint": "Dla przejazdów, których pełny koszt jest znany",
+    "cost_partial_hint": "Część kosztu nie jest znana: rzeczywista kwota może być wyższa",
     "trips_fuel_hint": "Spalona benzyna w tym miesiącu i litry na 100 km na wszystkich kilometrach — ta sama podstawa co wyświetlacz auta.",
     "report_fuel_per100": "L/100 km",
     "report_fuel_bought": "Zatankowano",

@@ -54,7 +54,7 @@ def _reev_trip(**over):
     t = {"id": 7, "started_at": "2026-09-01T07:10:00+02:00", "ended_at": "2026-09-01T08:20:00+02:00",
          "distance_km": 97.0, "duration_min": 70.0, "start_soc": 50.0, "end_soc": 23.0,
          "ec_kwh": 4.8, "ec_stable": 1, "ec_driving": 4.0, "ec_ac": 0.5, "ec_other": 0.3,
-         "efficiency_kwh_100km": None, "cost": 1.34, "fuel_cost": 11.14, "cost_total": 12.48,
+         "efficiency_kwh_100km": None, "cost": 1.34, "fuel_cost": 11.14, "cost_total": 12.48, "cost_100km": 12.87, "cost_whole": True,
          "cost_per_kwh": 0.279, "fuel_used_l": 5.28, "fuel_l_100km": 5.4, "engine_ran": True,
          "engine_km": 62.0, "fuel_start_pct": 30.8, "fuel_end_pct": 20.3, "reconstructed": 0,
          "positions": [], "start_odometer_km": 12000.0, "end_odometer_km": 12097.0,

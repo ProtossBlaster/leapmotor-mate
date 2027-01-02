@@ -139,6 +139,34 @@ def test_excludes_merged_children_only_parents_are_candidates(pdb):
     assert db_reader.get_similar_trips(1) == []
 
 
+def test_a_joined_trip_is_compared_whole(pdb):
+    """Its own row keeps the first piece alone: the end and the figures are those of all the pieces."""
+    half = ((A[0] + B[0]) / 2, (A[1] + B[1]) / 2)
+    _seed_trip(pdb, 1, _line_points(*A, *B))
+    _seed_trip(pdb, 2, _line_points(*A, *half), started="2026-07-08T10:00:00+00:00", ended="2026-07-08T10:15:00+00:00")
+    _seed_trip(pdb, 3, _line_points(*half, *B), started="2026-07-08T10:20:00+00:00",
+               ended="2026-07-08T10:35:00+00:00", merged_into_id=2)
+
+    _seed_trip(pdb, 4, _line_points(*A, *half), started="2026-07-09T10:00:00+00:00", ended="2026-07-09T10:15:00+00:00")
+    assert db_reader.get_similar_trips(4, overlap_threshold=0.3) == []      # it ends where the first piece does, not the trip
+
+    (joined,) = db_reader.get_similar_trips(1)
+    assert (joined["id"], joined["distance_km"]) == (2, 20.0)
+    assert [t["id"] for t in db_reader.get_similar_trips(2)] == [1]
+
+
+def test_the_consumption_is_the_one_the_trips_page_shows(pdb):
+    pdb._conn.execute("INSERT INTO vehicles (id, vin) VALUES (1, 'V1')")
+    _seed_trip(pdb, 1, _line_points(*A, *B))
+    _seed_trip(pdb, 2, _line_points(*A, *B), efficiency=18.0)
+    pdb._conn.execute("UPDATE trips SET ec_kwh=2.5, ec_stable=1 WHERE id=2")       # the car's record of those 10 km
+    pdb._conn.commit()
+    pdb.set_setting("is_reev", "0")
+    (other,) = db_reader.get_similar_trips(1)
+    (listed,) = [t for t in db_reader.get_trips() if t["id"] == 2]
+    assert other["efficiency_kwh_100km"] == listed["efficiency_kwh_100km"] == 25.0
+
+
 def test_result_carries_avg_speed_and_temperature_for_the_comparison_table(pdb):
     _seed_trip(pdb, 1, _line_points(*A, *B), outside_temp_start_c=18.0)
     _seed_trip(pdb, 2, _line_points(*A, *B), outside_temp_start_c=32.0)
