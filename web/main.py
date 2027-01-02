@@ -881,9 +881,8 @@ async def logout(request: Request):
 async def overview(request: Request):
     vehicle, settings = db_reader.get_vehicle()
     status = db_reader.get_latest_status()
-    # Made ready as the Trips lists make theirs, for the same row (local times, a figure still provisional),
-    # but not priced: its rows show no cost.
-    trips = db_reader._prepared_trips(db_reader.get_trips(limit=3))
+    # Made ready as the Trips page's rows are.
+    trips = db_reader._localized_trips(db_reader.get_trips(limit=3))
     lang = db_reader.get_language()
     for tr in trips:            # its rows stand on their own, as a search result's do: each says its day
         dt = db_reader._local_dt(tr.get("started_at"))

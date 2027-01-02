@@ -1,5 +1,5 @@
 {# Single trip row — reused by the day-drawer (plain and in 🔗 merge mode), search results and the
-   Overview's Recent Trips, which sets `route_thumb` false: its rows have no route. `back`, set by the Overview
+   Overview's Recent Trips. `back`, set by the Overview
    and by a search, is the list's address: the trip page leads back to it, to this row (scroll-mt: below the
    bars that stick).
    Expects `trip` in scope, plus the page-level `t`/`fmt_dur`/`is_reev`/`research` already in
@@ -21,8 +21,7 @@
 {% macro places(row, cls) %}{% if row.start_place or row.end_place %}<div class="trip-places text-[11px] text-slate-400 {{ cls }}" data-trip-places><span{% if row.start_place %} title="{{ row.start_place }}"{% endif %}>{{ place_name(row.start_place, row.start_place_charging) if row.start_place else '—' }}</span><span class="text-slate-600">→</span><span{% if row.end_place %} title="{{ row.end_place }}"{% endif %}>{{ place_name(row.end_place, row.end_place_charging) if row.end_place else '—' }}</span></div>{% endif %}{% endmacro %}
 <a href="trips/{{ trip.id }}{% if back is defined %}?back={{ (back ~ '#trip-row-' ~ trip.id)|urlencode }}{% endif %}"{% if back is defined %} id="trip-row-{{ trip.id }}"{% endif %} data-trip-id="{{ trip.id }}" class="trip-row flex-wrap scroll-mt-32">
 
-  {% if route_thumb is defined and not route_thumb %}
-  {% elif trip.has_gps is defined and not trip.has_gps %}
+  {% if trip.has_gps is defined and not trip.has_gps %}
   <div class="trip-thumb flex items-center justify-center text-slate-500 text-[10px] text-center px-1"
        title="{{ t('gps_unavailable') }}">{{ t('gps_unavailable') }}</div>
   {% elif trip.reconstructed %}
@@ -33,40 +32,45 @@
   {% endif %}
 
   <div class="min-w-0 flex-1">
-    {# Only a row standing on its own carries a date (a search result, the Overview: #191's split) — in
-       the day drawer the date is the heading above these rows, and printing it here too would repeat
-       that heading once per trip. #}
-    {% if trip.date_label %}
-    <div class="text-[11px] text-slate-500 leading-tight">{{ trip.date_label }}</div>
-    {% endif %}
-    <div class="text-white text-sm font-medium">
-      {{ trip.started_at[11:16] if trip.started_at else '—' }}
-      <span class="text-slate-500 font-normal text-xs ml-1 whitespace-nowrap">
-        → {{ trip.ended_at|end_time(trip.started_at) if trip.ended_at else '' }}
-      </span>
-      {% if trip.is_merged %}<span style="font-size:10px" class="text-yellow-400" title="{{ trip.merged_count }} {{ t('merge_segments') }}">🔗</span>{% endif %}
-      {% if trip.reconstructed %}<span style="font-size:10px" class="text-amber-400/90 ml-1" title="{{ t('trip_reconstructed_hint') }}">✨ {{ t('trip_reconstructed') }}</span>{% endif %}
+    {# The battery beside the times, and the places under both: beside the route two addresses need that width. #}
+    <div class="flex items-center justify-between gap-3">
+      <div class="min-w-0">
+      {# Only a row standing on its own carries a date (a search result, the Overview: #191's split) — in
+         the day drawer the date is the heading above these rows, and printing it here too would repeat
+         that heading once per trip. #}
+      {% if trip.date_label %}
+      <div class="text-[11px] text-slate-500 leading-tight">{{ trip.date_label }}</div>
+      {% endif %}
+      <div class="text-white text-sm font-medium">
+        {{ trip.started_at[11:16] if trip.started_at else '—' }}
+        <span class="text-slate-500 font-normal text-xs ml-1 whitespace-nowrap">
+          → {{ trip.ended_at|end_time(trip.started_at) if trip.ended_at else '' }}
+        </span>
+        {% if trip.is_merged %}<span style="font-size:10px" class="text-yellow-400" title="{{ trip.merged_count }} {{ t('merge_segments') }}">🔗</span>{% endif %}
+        {% if trip.reconstructed %}<span style="font-size:10px" class="text-amber-400/90 ml-1" title="{{ t('trip_reconstructed_hint') }}">✨ {{ t('trip_reconstructed') }}</span>{% endif %}
+      </div>
+      <div class="text-slate-500 text-xs">{{ fmt_dur(trip.duration_min) }}{% if trip.is_merged %} · {{ t('driving_only') }}{% endif %}</div>
+      </div>
+      {# As wide as "100.0→100.0%", and the next column as "22.85 kWh · 41.13 €": the gauges of the rows stay in line. #}
+      <div class="trip-soc flex-col items-center gap-1 flex-shrink-0 text-center leading-tight" style="width:80px">
+        {% if trip.start_soc is not none and trip.end_soc is not none %}
+        <div class="soc-mini" title="{{ '%.0f'|format(trip.start_soc or 0) }}% → {{ '%.0f'|format(trip.end_soc or 0) }}%">
+          <i class="soc-rem"  style="width:{{ (trip.end_soc or 0) }}%"></i>
+          <i class="soc-used" style="left:{{ (trip.end_soc or 0) }}%;width:{{ (used if used > 0 else 0) }}%"></i>
+        </div>
+        <div class="text-slate-500 text-[11px]">
+          {{ trip.start_soc|dec(1) }}→{{ trip.end_soc|dec(1) }}% {{ soc.change(trip.start_soc, trip.end_soc) }}
+        </div>
+        {% else %}<div class="text-slate-500 text-[11px]">{{ t('soc_unavailable') }}</div>{% endif %}
+      </div>
     </div>
-    <div class="text-slate-500 text-xs">{{ fmt_dur(trip.duration_min) }}{% if trip.is_merged %} · {{ t('driving_only') }}{% endif %}</div>
     {{ places(trip, 'trip-places-beside') }}
     {% if trip.is_cloud %}<div class="text-slate-400 text-[10px]">{{ t('cloud_source') }}</div>{% endif %}
     {# A narrow row has no battery column, so its figures, or why there are none, come here. #}
     <div class="trip-soc-line text-slate-500 text-[10px]">{% if trip.start_soc is none or trip.end_soc is none %}{{ t('soc_unavailable') }}{% else %}<span class="whitespace-nowrap">{{ trip.start_soc|dec(1) }}→{{ trip.end_soc|dec(1) }}%</span> <span class="whitespace-nowrap">{{ soc.change(trip.start_soc, trip.end_soc) }}</span>{% endif %}</div>
   </div>
 
-  <div class="trip-soc flex-col items-end gap-1 flex-shrink-0">
-    {% if trip.start_soc is not none and trip.end_soc is not none %}
-    <div class="soc-mini" title="{{ '%.0f'|format(trip.start_soc or 0) }}% → {{ '%.0f'|format(trip.end_soc or 0) }}%">
-      <i class="soc-rem"  style="width:{{ (trip.end_soc or 0) }}%"></i>
-      <i class="soc-used" style="left:{{ (trip.end_soc or 0) }}%;width:{{ (used if used > 0 else 0) }}%"></i>
-    </div>
-    <div class="text-slate-500 text-[11px]">
-      {{ trip.start_soc|dec(1) }}→{{ trip.end_soc|dec(1) }}% {{ soc.change(trip.start_soc, trip.end_soc) }}
-    </div>
-    {% else %}<div class="text-slate-500 text-[11px]">{{ t('soc_unavailable') }}</div>{% endif %}
-  </div>
-
-  <div class="text-right flex-shrink-0" style="min-width:84px">
+  <div class="text-right flex-shrink-0" style="min-width:112px">
     <div class="text-white text-sm font-bold">{{ (trip.distance_km or 0) | dist(1) }}</div>
     {# The energy its day's heading adds up; a range-extender's totals have none, so neither has its row. #}
     {% set kwh = trip_kwh_used(trip) %}
@@ -74,8 +78,7 @@
        and the parked part is said under the energy, which stays the trip's whole figure. #}
     {% set split = trip_energy_split(trip) if not is_reev else none %}
     {% set energy = kwh if kwh is not none and not is_reev else (trip.ec_kwh if trip.cloud_zero_segment else none) %}
-    {# None on the Overview, whose rows are not priced. #}
-    {% set cost = trip.cost_total if trip.cost_total is defined else none %}
+    {% set cost = trip.cost_total %}
     {% if energy is not none or cost is not none %}
     <div class="text-slate-400 text-[11px]">{% if energy is not none %}<span class="whitespace-nowrap">{{ energy|nice }} kWh</span>{% endif %}{% if energy is not none and cost is not none %} · {% endif %}{% if cost is not none %}<span class="text-slate-200 whitespace-nowrap" data-trip-cost>{% with partial = not trip.cost_whole %}{% include "partials/_cost_amount.html" %}{% endwith %}</span>{% endif %}</div>
     {% endif %}
@@ -144,7 +147,7 @@
     <span class="block mt-0.5 text-amber-400/60 text-[11px] font-semibold"
           title="{{ t('reev_fuel_refuelled') }}">⛽ —</span>
     {% endif %}
-    {% if trip.cost_100km is defined and trip.cost_100km is not none %}
+    {% if trip.cost_100km is not none %}
     <div class="text-slate-400 text-[11px] mt-0.5 whitespace-nowrap" data-trip-cost-100>{{ cost100_val(trip.cost_100km) | money }}/{{ dist100_unit() }}</div>
     {% endif %}
     {% if trip.ec_pending %}

@@ -7294,9 +7294,7 @@ def _rate_lookup(timeline_of):
 def _prepared_trips(trips: list[dict]) -> list[dict]:
     """A trip list made ready to show: a trip with no readable start is left out, and the rest get local
     start/end times, the ec_pending flag (the car's own energy figure still to come, ⏳) and a private
-    `_dt` (aware, local-tz datetime) for the caller's OWN day/date bucketing or filtering. What they
-    cost is _localized_trips()'s to add: a list that shows none, as the Overview's, takes this alone,
-    since pricing replays the whole charge history."""
+    `_dt` (aware, local-tz datetime) for the caller's OWN day/date bucketing or filtering."""
     ec_on = get_setting("ec_trip_energy_enabled", "1") == "1"
     ec_cutoff = get_setting("ec_trip_since", "")
     now_ts = datetime.now(timezone.utc).timestamp()
@@ -7322,7 +7320,7 @@ def _prepared_trips(trips: list[dict]) -> list[dict]:
 
 def _localized_trips(trips: list[dict]) -> list[dict]:
     """_prepared_trips() plus what each trip cost (_add_trip_cost), for the Trips calendar, search,
-    Statistics and the Monthly Report."""
+    the Overview, Statistics and the Monthly Report."""
     return _prepared_trips(priced_trips(trips))
 
 
