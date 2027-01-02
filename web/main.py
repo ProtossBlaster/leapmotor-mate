@@ -1148,7 +1148,7 @@ def _trips_search_ctx(filters: dict[str, str], year: int, month: int) -> dict | 
         "address_credit": db_reader.places_credit(trips),      # search_trips named every trip's places
         # disc #263 — the period's own total (km, fuel, cost) for whatever the filters selected, so a
         # custom billing cycle reads off the results instead of being added up by hand.
-        "search_total": db_reader.search_results_total_trips(trips),
+        "search_total": db_reader.trips_totals(trips),
         # The search as the page's address has it, and the page's address a result's trip page leads back to:
         # with the month Back to calendar opens, today's unsaid as on the calendar.
         "search_qs": search_qs,

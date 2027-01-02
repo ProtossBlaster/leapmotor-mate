@@ -92,27 +92,6 @@ def test_the_live_folder_adds_the_two_halves_itself():
         "cost_total is not computed on the trips this folds — read the two fields instead"
 
 
-def test_the_other_folder_is_dead_and_stays_that_way():
-    """There is a SECOND accumulator with the same shape, `get_trips_grouped._add`, and it also
-    sums an electric-only cost — but it computes that cost itself from `energy × rate` and never
-    sees a `fuel_cost` at all. Looking for every copy of this defect turned up that it has **no
-    callers**: nothing on any page reaches it.
-
-    Left alone rather than half-corrected, and pinned here instead: the day someone wires it to a
-    screen, this test fails and says why. A dead function carrying a live defect is the trap."""
-    import pathlib
-    root = pathlib.Path(__file__).resolve().parent.parent
-    callers = []
-    for p in list((root / "web").rglob("*.py")) + list((root / "web").rglob("*.html")):
-        if p.name == "db_reader.py":
-            continue
-        if "get_trips_grouped" in p.read_text(encoding="utf-8"):
-            callers.append(p.name)
-    assert not callers, (
-        f"get_trips_grouped is now reached from {callers} — it folds an ELECTRIC-ONLY cost "
-        "(energy × rate, no fuel_cost anywhere), so give it the petrol before showing it")
-
-
 def test_the_trip_detail_page_still_reads_the_same_field():
     """It was the only surface that had it right, and it stays the reference: whatever the day
     shows must be the same quantity a trip shows."""

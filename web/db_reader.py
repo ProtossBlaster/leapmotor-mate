@@ -7631,107 +7631,6 @@ def get_trip_local_date(trip_id: int) -> "date | None":
     return dt.date() if dt else None
 
 
-def get_trips_grouped() -> list[dict]:
-    """Return trips nested as year → month → day for the sidebar tree view."""
-    trips = get_trips()
-    _zone = _local_tz()          # once for the tree, not once per trip
-    from collections import OrderedDict
-
-    def _node(label):
-        return {"label": label, "km": 0, "count": 0, "regen": 0.0, "cost": 0.0,
-                "_eff_wsum": 0.0, "_eff_wdist": 0.0, "avg_eff": None}
-
-    def _add(node, km, eff, regen, cost):
-        node["km"]    = round(node["km"] + km, 2)
-        node["count"] += 1
-        node["regen"] = round(node["regen"] + (regen or 0), 3)
-        node["cost"]  = round(node["cost"] + (cost or 0), 2)
-        if eff and km > 0:
-            node["_eff_wsum"]  += km * eff
-            node["_eff_wdist"] += km
-
-    def _finalize(node):
-        if node["_eff_wdist"] > 0:
-            node["avg_eff"] = round(node["_eff_wsum"] / node["_eff_wdist"], 1)
-
-    lang = get_language()
-    # Provisional-SoC marker per trip (same rule as get_trip_detail) so the list shows which trips are
-    # still waiting for the official cloud value. Settings read once, not per trip.
-    _ec_on = get_setting("ec_trip_energy_enabled", "1") == "1"
-    _ec_cutoff = get_setting("ec_trip_since", "")
-    _now_ts = datetime.now(timezone.utc).timestamp()
-    # Cost per group = Σ per-trip cost, each at the battery's blended €/kWh AT the trip's time (#53,
-    # same basis as get_trip_detail). The blend only moves when a PRICED charge ends, so build that
-    # (ended_at → blended price) timeline ONCE per vehicle instead of calling blended_price_at per trip.
-    _cost_bp: dict = {}
-    _seen_ch: dict = {}
-    for _c in _get().execute(
-            "SELECT vehicle_id, ended_at, start_soc, end_soc, cost, ac_energy_kwh, location_type, "
-            "energy_added_kwh FROM charges WHERE vehicle_id = COALESCE(?, vehicle_id) "
-            "AND ended_at IS NOT NULL AND cost IS NOT NULL "
-            "AND energy_added_kwh > 0 ORDER BY vehicle_id, ended_at", (_current_vehicle_id(),)).fetchall():
-        _seen_ch.setdefault(_c["vehicle_id"], []).append(dict(_c))
-        _cost_bp.setdefault(_c["vehicle_id"], []).append(
-            (_c["ended_at"], _wac_blend(_seen_ch[_c["vehicle_id"]])))
-
-    def _rate_at(vehicle_id, ts_utc):
-        """Blended €/kWh in effect at ts_utc = the last breakpoint whose charge ended at/before it."""
-        rate = None
-        for ended_at, wac in _cost_bp.get(vehicle_id, ()):   # ascending → last ≤ ts wins
-            if ended_at <= ts_utc:
-                rate = wac
-            else:
-                break
-        return rate
-
-    years: dict = OrderedDict()
-    for t in trips:
-        if not t.get("started_at"):
-            continue
-        dt = _local_dt(t["started_at"], _zone)
-        if dt is None:
-            continue
-        # ec_pending + cost rate must use the RAW (UTC) started_at — capture before the local rewrite.
-        _raw_start = t["started_at"]
-        _ee = _trip_epoch(t.get("ended_at")) if t.get("ended_at") else None
-        t["ec_pending"] = bool(
-            _ec_on and not t.get("ec_stable") and _ec_cutoff
-            and t["started_at"] >= _ec_cutoff
-            and _ee and (_now_ts - _ee) < 6 * 3600)
-        # Rewrite to local-time ISO so the template (started_at[11:16]) shows local
-        t["started_at"] = dt.isoformat()
-        t["ended_at"] = _local_iso(t.get("ended_at"), _zone)
-
-        yr  = dt.strftime("%Y")
-        mo  = i18n.fmt_month_year(lang, dt)
-        day = i18n.fmt_day_month_year(lang, dt)
-
-        years.setdefault(yr, {**_node(yr), "months": OrderedDict()})
-        years[yr]["months"].setdefault(mo, {**_node(mo), "days": OrderedDict()})
-        years[yr]["months"][mo]["days"].setdefault(day, {**_node(day), "trips": []})
-
-        years[yr]["months"][mo]["days"][day]["trips"].append(t)
-
-        km  = t.get("distance_km") or 0
-        eff = t.get("efficiency_kwh_100km")
-        regen = t.get("regen_kwh") or 0
-        energy = (eff * km / 100) if (eff and km) else 0
-        rate = _rate_at(t.get("vehicle_id"), _raw_start) if energy else None
-        cost = (energy * rate) if (energy and rate) else 0
-        for node in [years[yr], years[yr]["months"][mo], years[yr]["months"][mo]["days"][day]]:
-            _add(node, km, eff, regen, cost)
-
-    # Compute weighted avg efficiency for every node
-    for yr_node in years.values():
-        _finalize(yr_node)
-        for mo_node in yr_node["months"].values():
-            _finalize(mo_node)
-            for day_node in mo_node["days"].values():
-                _finalize(day_node)
-
-    return list(years.values())
-
-
 def get_trips_summary() -> dict:
     """Grand totals for the trips dashboard hero (no extra polling — pure SQL).
 
@@ -11038,16 +10937,6 @@ def charges_totals(charges: list) -> dict:
             total["cost"] = round(total["cost"] + (c["cost"] or 0), 2)
             total["has_cost"] = True
     return total
-
-
-def search_results_total_trips(trips: list) -> dict:
-    """Totals for a list of SEARCHED trips (disc #263) — built on `_totals_add`/`_totals_seal`, the
-    same machinery behind the Trips calendar and the Statistics page, so a searched period and a
-    calendar month never disagree about the same trips. Cost is electricity + fuel, as everywhere."""
-    node = _totals_node()
-    for t in trips:
-        _totals_add(node, t)
-    return _totals_seal(node)
 
 
 def get_charges_calendar_month(year: int, month: int, station: str | None = None) -> dict:

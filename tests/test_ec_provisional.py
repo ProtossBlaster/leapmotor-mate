@@ -53,25 +53,17 @@ def test_not_pending_when_feature_off(tmp_path, monkeypatch):
     assert db_reader.get_trip_detail(1)["ec_pending"] is False
 
 
-# ── same marker in the trips LIST (get_trips_grouped) ─────────────────────────
+# ── same marker in the trips lists ─────────────────────────
 
-def _grouped_trip(grouped, tid):
-    for y in grouped:
-        for m in y["months"].values():
-            for d in m["days"].values():
-                for t in d["trips"]:
-                    if t["id"] == tid:
-                        return t
-    return None
+def _listed_trip(tid):
+    return next(t for t in db_reader.search_trips() if t["id"] == tid)
 
 
 def test_list_marks_pending_trip(tmp_path, monkeypatch):
     _mk(tmp_path, monkeypatch, ended_min_ago=20, ec_stable=0)
-    t = _grouped_trip(db_reader.get_trips_grouped(), 1)
-    assert t is not None and t["ec_pending"] is True
+    assert _listed_trip(1)["ec_pending"] is True
 
 
 def test_list_no_mark_when_stable(tmp_path, monkeypatch):
     _mk(tmp_path, monkeypatch, ended_min_ago=20, ec_stable=1)
-    t = _grouped_trip(db_reader.get_trips_grouped(), 1)
-    assert t is not None and t["ec_pending"] is False
+    assert _listed_trip(1)["ec_pending"] is False

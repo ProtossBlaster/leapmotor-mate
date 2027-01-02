@@ -38,7 +38,7 @@ def test_trips_search_total_sums_km_and_cost():
         {"id": 2, "distance_km": 50.0, "efficiency_kwh_100km": None, "ec_kwh": None,
          "regen_kwh": 0.0, "cost": 0.0, "fuel_cost": 7.0, "fuel_used_l": 4.0},
     ]
-    t = db_reader.search_results_total_trips(trips)
+    t = db_reader.trips_totals(trips)
     assert t["count"] == 2
     assert t["km"] == 150.0
     assert t["cost"] == 11.0        # electricity + fuel, like the calendar's day and month lines
@@ -47,7 +47,7 @@ def test_trips_search_total_sums_km_and_cost():
 
 def test_empty_search_totals_are_empty_not_zeroed():
     assert db_reader.charges_totals([])["count"] == 0
-    assert db_reader.search_results_total_trips([])["count"] == 0
+    assert db_reader.trips_totals([])["count"] == 0
 
 
 @pytest.mark.parametrize("tpl,needle", [
