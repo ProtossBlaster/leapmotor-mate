@@ -11,7 +11,7 @@ converted to the user's unit (mi for UK/US) only for display + form input.
 """
 import json
 import sqlite3
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Optional
 
@@ -477,7 +477,7 @@ def tyre_seasons(vehicle_id: Optional[int], today: date) -> Optional[dict]:
 def tyre_view(vehicle_id: Optional[int], lang: str) -> Optional[dict]:
     """tyre_seasons() of today, with the dates and distances as the page shows them."""
     import i18n
-    s = tyre_seasons(vehicle_id, datetime.now().date())
+    s = tyre_seasons(vehicle_id, db_reader.today_local())
     if s is None:
         return None
     system = units.get_unit_system()
@@ -618,7 +618,7 @@ def compute(vehicle: Optional[dict], current_km: Optional[float], lang: str) -> 
     logs = latest_logs(vehicle_id) if vehicle_id is not None else {}
     bdate_s, bkm, b_explicit = get_baseline()
     bdate = _parse_date(bdate_s)
-    today = datetime.now().date()
+    today = db_reader.today_local()
 
     items, n_over, n_soon, n_ok = [], 0, 0, 0
     for it in pack["items"]:

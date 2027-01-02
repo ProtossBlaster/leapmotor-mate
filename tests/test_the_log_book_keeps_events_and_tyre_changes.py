@@ -6,7 +6,8 @@ breakdowns, damage, each with a note and a cost. So the tyre changes are entries
 each set's kilometres are counted from the day its entry says it went on. The two fixed days of an
 install that used them are turned, once, into one entry per change they stood for: same totals.
 """
-from datetime import date
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -308,3 +309,34 @@ def test_the_conversion_writes_nothing_where_tyre_entries_already_are(car):
     maintenance.convert_tyre_days(1, date(2026, 11, 17))
     assert [(e["kind"], e["date"]) for e in maintenance.events(1)] == [("tyres_summer", "2026-04-03")]
     assert db_reader.get_setting(f"tyre_seasons_enabled_{VIN.lower()}") == "0"
+
+
+# ── Which day it is ───────────────────────────────────────────────────────────
+@pytest.mark.parametrize("zone", ["Pacific/Kiritimati", "Pacific/Pago_Pago"])      # 25 hours apart: never the same day
+def test_today_is_the_day_of_the_zone_set_in_mate(app, monkeypatch, zone):
+    """Whatever the clock of the host says: every form offers that day, and what is due or changed on it counts."""
+    import re
+    import db_reader
+    import maintenance
+    db_reader.set_setting("timezone", zone)
+    today = datetime.now(ZoneInfo(zone)).date()
+    vehicle, _ = db_reader.get_vehicle()
+    delivered = maintenance._add_months(today, -12)
+    maintenance.set_baseline(delivered.isoformat(), None)
+    converted_up_to = []
+    monkeypatch.setattr(maintenance, "convert_tyre_days", lambda vid, day: converted_up_to.append(day))
+    page = app.get("/maintenance").text
+    offered = re.findall(r'<input type="date" name="date" value="([^"]*)" max="([^"]*)" required', page)
+    assert set(offered) == {(day.isoformat(), today.isoformat()) for day in (today, delivered)}
+    yearly = {it["service_type"] for it in maintenance.load_pack(vehicle["car_type"])["items"]
+              if it.get("interval_months") == 12 and it.get("trigger_mode", "or") != "and"}
+    for due in (today, today + timedelta(days=1)):
+        delivered = maintenance._add_months(due, -12)
+        maintenance.set_baseline(delivered.isoformat(), None)
+        late = {r["status"] == "overdue" for r in maintenance.compute(vehicle, None, "en")["rows"]
+                if r["service_type"] in yearly}
+        assert late == {maintenance._add_months(delivered, 12) <= today}
+    for kind, days in (("tyres_summer", -1), ("tyres_winter", 0), ("tyres_summer", 1)):
+        maintenance.add_event(vehicle["id"], kind, (today + timedelta(days=days)).isoformat(), None, "", None)
+    assert maintenance.tyre_view(vehicle["id"], "en")["since"] == today.isoformat()
+    assert converted_up_to == [today]

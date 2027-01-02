@@ -2897,19 +2897,18 @@ async def fuel_edit(request: Request):
 
 def _maint_ctx(request: Request, error: str = "", visit_error: str = ""):
     """Shared context for the maintenance page + its HTMX partial responses."""
-    from datetime import date
     vehicle, _ = db_reader.get_vehicle()
     lang = db_reader.get_language()
     status = db_reader.get_latest_status() or {}
     vid = (vehicle or {}).get("id")
     if vid is not None:
-        maintenance.convert_tyre_days(vid, date.today())   # 5.0.0's two fixed days → entries, once
+        maintenance.convert_tyre_days(vid, db_reader.today_local())   # 5.0.0's two fixed days → entries, once
     data = maintenance.compute(vehicle, status.get("odometer_km"), lang)
     return _ctx(page="maintenance", vehicle=vehicle, maint=data,
                 tyres=maintenance.tyre_view(vid, lang), registry=maintenance.events_view(vid, lang),
                 event_kinds=maintenance.EVENT_KINDS, registry_error=error, visit_error=visit_error,
                 dist_unit=units.dist_unit(units.get_unit_system()),
-                m=maintenance.chrome(lang), today=date.today().isoformat())
+                m=maintenance.chrome(lang), today=db_reader.today_local().isoformat())
 
 
 @app.get("/maintenance", response_class=HTMLResponse)
