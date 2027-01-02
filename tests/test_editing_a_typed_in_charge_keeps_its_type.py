@@ -57,7 +57,7 @@ def _type_of(path, charge_id=1):
 
 def test_correcting_the_cost_does_not_retype_a_home_charge(typed):
     """He edits the amount and nothing else; the charge must still be a Home charge."""
-    assert db_reader.update_manual_charge(1, started_at=_iso(3), energy_kwh=18.4,
+    assert db_reader.update_manual_charge(1, energy_kwh=18.4,
                                           cost=5.10, charge_type="HOME") is None
     assert _type_of(typed) == ("HOME", "AC")
 
@@ -72,14 +72,14 @@ def test_correcting_the_cost_does_not_retype_a_home_charge(typed):
 def test_every_type_the_rest_of_mate_uses_survives_the_round_trip(typed, chosen,
                                                                   expected_loc, expected_tag):
     """The five of CHARGE_TYPES, not two. The AC/DC tag stays derived from the type."""
-    assert db_reader.update_manual_charge(1, started_at=_iso(3), energy_kwh=18.4,
+    assert db_reader.update_manual_charge(1, energy_kwh=18.4,
                                           cost=4.60, charge_type=chosen) is None
     assert _type_of(typed) == (expected_loc, expected_tag)
 
 
 def test_the_old_two_answers_still_mean_what_they_meant(typed):
     """A form, a script or an older page that still sends DC keeps working."""
-    assert db_reader.update_manual_charge(1, started_at=_iso(3), energy_kwh=18.4,
+    assert db_reader.update_manual_charge(1, energy_kwh=18.4,
                                           cost=4.60, charge_type="DC") is None
     assert _type_of(typed) == ("FAST", "DC")
 

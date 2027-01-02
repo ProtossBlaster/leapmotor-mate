@@ -199,6 +199,7 @@
   <div id="cedit-{{ c.id }}" class="hidden mt-2 pt-3" style="border-top:1px solid var(--line)">
     <p class="text-[11px] text-slate-500 mb-2">{{ t('charge_edit_hint') }}</p>
     <form hx-post="api/charges/{{ c.id }}/edit" hx-target="#cedit-msg-{{ c.id }}" hx-swap="innerHTML"
+          hx-on::config-request="sendOnlyChanged(this, event.detail.parameters)"
           hx-on::after-request="if(event.detail.successful){setTimeout(function(){location.reload();},900);}"
           class="flex flex-wrap items-end gap-3">
       <label class="text-xs text-slate-400">{{ t('manual_charge_when') }}
@@ -219,8 +220,8 @@
         </span>
       </label>
       <label class="text-xs text-slate-400">{{ t('manual_charge_energy') }}
-        <input type="number" name="energy" min="0" step="0.01" required placeholder="kWh"
-               value="{{ '%.2f'|format(c.energy_added_kwh) if c.energy_added_kwh is not none }}"
+        <input type="number" name="energy" min="0" step="any" required placeholder="kWh"
+               value="{{ c.energy_added_kwh|round(3) if c.energy_added_kwh is not none }}"
                class="block mt-1 w-24 bg-slate-800 border border-slate-600 text-white text-sm rounded-lg px-2 py-1.5">
       </label>
       <label class="text-xs text-slate-400">{{ t('manual_charge_cost') }}

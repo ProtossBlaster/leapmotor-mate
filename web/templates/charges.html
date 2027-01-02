@@ -171,7 +171,7 @@ document.body.addEventListener('htmx:afterSwap', function (e) {
         </span>
       </label>
       <label class="text-xs text-slate-400">{{ t('manual_charge_energy') }}
-        <input type="number" name="energy" min="0" step="0.01" required placeholder="kWh"
+        <input type="number" name="energy" min="0" step="any" required placeholder="kWh"
                class="block mt-1 w-24 bg-slate-800 border border-slate-600 text-white text-sm rounded-lg px-2 py-1.5">
       </label>
       <label class="text-xs text-slate-400">{{ t('manual_charge_cost') }}
@@ -508,6 +508,22 @@ if (HIGHLIGHT) {
     if (!e.target || e.target.id !== 'charges-calendar-month-wrap') return;
     scrolled = false;
     document.body.removeEventListener('htmx:beforeSwap', again);
+  });
+}
+
+// A correction sends only what was changed in it: the price or the type may have been set elsewhere on the
+// card since the form was drawn. A date and its time are one moment, sent together.
+function sendOnlyChanged(form, params) {
+  var pair = {date: 'time', time: 'date', end_date: 'end_time', end_time: 'end_date'};
+  function changed(el) {
+    if (!el) return false;
+    if (el.type === 'number' && el.value && el.defaultValue) return +el.value !== +el.defaultValue;   // 4.00 and 4
+    if (el.tagName !== 'SELECT') return el.value !== el.defaultValue;
+    var drawn = Array.from(el.options).findIndex(function (o) { return o.defaultSelected; });
+    return el.selectedIndex !== Math.max(drawn, 0);
+  }
+  Array.from(form.elements).forEach(function (el) {
+    if (el.name && !changed(el) && !changed(form.elements[pair[el.name]])) delete params[el.name];
   });
 }
 

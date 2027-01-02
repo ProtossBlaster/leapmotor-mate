@@ -83,6 +83,10 @@ def test_an_end_before_the_start_is_refused(mate):
         for end in ("02:00", "20:00"):
             r = client.post(url, data={**form, "end_time": end})
             assert r.status_code == 400 and "The end must come after the start." in r.text
+    for one in ({"end_date": "2026-03-20", "end_time": "20:00"}, {"end_date": "2026-03-20", "end_time": "19:00"},
+                {"date": "2026-03-20", "time": "23:30"}, {"date": "2026-03-20", "time": "23:45"}):
+        r = client.post(f"/api/charges/{before[0]['id']}/edit", data=one)      # the form sends only what changed
+        assert r.status_code == 400 and "The end must come after the start." in r.text, one
     assert _charges(path) == before
 
 
@@ -93,6 +97,16 @@ def test_an_edit_to_a_date_mate_cannot_read_is_refused_and_leaves_the_charge_as_
     r = client.post(f"/api/charges/{cid}/edit", data={**_FORM, "date": "72026-03-20"})
     assert r.status_code == 400
     assert _charges(path) == before
+
+
+def test_an_end_time_added_alone_is_on_the_day_the_charge_started(mate):
+    """A charge typed without an end, then only its end time: that is all the edit form sends."""
+    path, client = mate
+    cid = db_reader.add_manual_charge("2026-03-20T11:35:00+00:00", 19.81, cost=12.09, charge_type="DC")
+    assert client.post(f"/api/charges/{cid}/edit", data={"end_date": "", "end_time": "13:05"}).status_code == 200
+    charge = _charges(path)[0]
+    assert (charge["started_at"], charge["ended_at"]) == ("2026-03-20T11:35:00+00:00", "2026-03-20T13:05:00+00:00")
+    assert charge["duration_min"] == 90.0
 
 
 def _last_charge_soc(html):
@@ -174,3 +188,25 @@ def test_a_row_stored_with_such_a_year_is_found_by_a_search_and_can_be_corrected
     assert [c["started_at"] for c in _charges(path) if c["id"] == 13] == ["2026-03-20T11:35:00+00:00"]
     assert _last_charge_soc(client.get("/").text) == "26% → 27%"
     assert 'id="charges-undated"' not in client.get("/charges").text
+
+
+@pytest.mark.parametrize("end, kept", [("72026-03-20T13:05:00", None), ("2026-03-20T13:05:00+00:00", "2026-03-20T13:05:00+00:00")],
+                         ids=["unreadable", "readable"])
+def test_correcting_the_start_keeps_an_end_mate_can_read(mate, end, kept):
+    """The form shows both ends empty and sends only the start: an unreadable end refused it, unseen."""
+    path, client = mate
+    _stored_before_the_fix(path)
+    con = sqlite3.connect(path)
+    con.execute("UPDATE charges SET ended_at=? WHERE id=13", (end,))
+    con.commit()
+    con.close()
+    assert client.post("/api/charges/13/edit", data={"date": "2026-03-20", "time": "11:35"}).status_code == 200
+    charge = _charges(path)[0]
+    start = "2026-03-20T11:35:00+00:00"
+    assert (charge["started_at"], charge["ended_at"]) == (start, kept or start)
+
+
+def test_an_edit_of_a_charge_deleted_meanwhile_does_not_ask_for_a_date(mate):
+    _, client = mate
+    r = client.post("/api/charges/99/edit", data={"energy": "20"})
+    assert r.status_code == 400 and "entered by hand" in r.text

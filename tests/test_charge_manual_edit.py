@@ -12,6 +12,7 @@ missing value as a measured `0.0% → 0.0%` with a yellow `+0.0%` beside it.
 Poller schema + db_reader on a tmp DB → CI-safe.
 """
 import pathlib
+import sqlite3
 
 import pytest
 
@@ -120,6 +121,116 @@ def test_edit_refuses_a_measured_charge(tmp_path, monkeypatch):
                                           start_soc=1.0, end_soc=2.0) == "charge_edit_not_manual"
     after = dict(_row(pdb, 7))
     assert after == before             # nothing moved
+
+
+def test_an_edit_leaves_what_it_does_not_name(tmp_path, monkeypatch):
+    pdb = _setup(tmp_path, monkeypatch)
+    cid = db_reader.add_manual_charge("2026-07-02T04:45:12+00:00", 42.357, cost=14.0, ended_at="2026-07-02T06:15:33+00:00",
+                                      charge_type="HPC", start_soc=18.0, end_soc=80.0, odometer_km=5000)
+    before = dict(_row(pdb, cid))
+    assert db_reader.update_manual_charge(cid) is None
+    assert dict(_row(pdb, cid)) == before
+    assert db_reader.update_manual_charge(cid, end_soc=81.0) is None
+    assert dict(_row(pdb, cid)) == {**before, "end_soc": 81.0}
+
+
+def test_an_edit_of_one_time_keeps_the_other(tmp_path, monkeypatch):
+    pdb = _setup(tmp_path, monkeypatch)
+    cid = db_reader.add_manual_charge("2026-07-02T04:45:12+00:00", 20.0, ended_at="2026-07-02T06:15:12+00:00")
+    db_reader.update_manual_charge(cid, started_at="2026-07-02T05:15:12+00:00")
+    r = _row(pdb, cid)
+    assert (r["ended_at"], r["duration_min"]) == ("2026-07-02T06:15:12+00:00", 60.0)
+    assert db_reader.update_manual_charge(cid, started_at="2026-07-02T07:00:00+00:00") == "charge_times_order"
+    assert dict(_row(pdb, cid)) == dict(r)
+    db_reader.update_manual_charge(cid, ended_at=None)          # the end is not known: it follows the start
+    db_reader.update_manual_charge(cid, started_at="2026-07-02T07:00:00+00:00")
+    r = _row(pdb, cid)
+    assert (r["ended_at"], r["duration_min"]) == ("2026-07-02T07:00:00+00:00", None)
+
+
+def test_a_price_mate_computed_follows_the_edit_and_a_typed_one_does_not(tmp_path, monkeypatch):
+    pdb = _setup(tmp_path, monkeypatch)
+    for key, price in (("price_ac_kwh", 0.20), ("price_hpc_kwh", 0.60)):
+        db_reader.update_charge_price(key, price)
+    cid = db_reader.add_manual_charge("2026-07-02T04:45:00+00:00", 10.0, cost=9.0)
+    def paid():
+        r = _row(pdb, cid)
+        return r["cost"], r["cost_manual"]
+    db_reader.update_manual_charge(cid, energy_kwh=20.0)
+    assert paid() == (9.0, 1)
+    db_reader.set_charge_cost(cid, None)                        # the pencil's reset: Mate's own price
+    assert paid() == (4.0, 0)
+    db_reader.update_manual_charge(cid, energy_kwh=30.0)
+    assert paid() == (6.0, 0)
+    db_reader.update_manual_charge(cid, charge_type="HPC")
+    assert paid() == (18.0, 0)
+    db_reader.update_manual_charge(cid, end_soc=80.0)
+    assert paid() == (18.0, 0)
+    db_reader.update_manual_charge(cid, cost=7.77, energy_kwh=40.0)     # typed: a later change of the type keeps it
+    assert paid() == (7.77, 1)
+    db_reader.update_charge_type(cid, "AC")
+    assert paid() == (7.77, 1)
+
+
+def test_an_edit_and_its_price_are_saved_together_or_not_at_all(tmp_path, monkeypatch):
+    pdb = _setup(tmp_path, monkeypatch)
+    db_reader.update_charge_price("price_ac_kwh", 0.50)
+    cid = db_reader.add_manual_charge("2026-07-02T04:45:00+00:00", 10.0)
+    db_reader.set_charge_cost(cid, None)
+    before = dict(_row(pdb, cid))
+    pdb._conn.execute("CREATE TRIGGER no_price BEFORE UPDATE OF cost ON charges BEGIN SELECT RAISE(ABORT, 'x'); END")
+    pdb._conn.commit()
+    with pytest.raises(sqlite3.Error):
+        db_reader.update_manual_charge(cid, energy_kwh=30.0)
+    assert dict(_row(pdb, cid)) == before
+
+
+def test_a_start_moved_earlier_is_priced_over_the_whole_charge(tmp_path, monkeypatch):
+    """The price is read while the charge is still stored with its old start: that one is no next charge."""
+    import ha_client
+    pdb = _setup(tmp_path, monkeypatch)
+    db_reader.update_charge_price("price_home_kwh", 0.50)
+    monkeypatch.setattr(db_reader, "get_cost_config", lambda: {"modes": {"HOME": "custom_kwh"}})
+    monkeypatch.setattr(db_reader, "get_custom_kwh_entity_for", lambda ctype: "sensor.bought")
+    asked = []
+    monkeypatch.setattr(ha_client, "get_history", lambda eid, lo, hi: asked.append((lo, hi)) or [(0.0, 8.0)])
+    cid = db_reader.add_manual_charge("2026-07-02T04:45:00+00:00", 10.0, ended_at="2026-07-02T08:00:00+00:00", charge_type="HOME")
+    db_reader.set_charge_cost(cid, None)
+    db_reader.update_manual_charge(cid, started_at="2026-07-02T03:00:00+00:00")
+    assert asked[-1] == ("2026-07-02T03:00:00+00:00", "2026-07-02T08:00:00+00:00")
+    assert _row(pdb, cid)["cost"] == 4.0
+
+
+def test_the_poller_can_write_while_an_edit_waits_for_its_price(tmp_path, monkeypatch):
+    """Home Assistant may take eight seconds to answer, and the poller gives up on a locked database after five."""
+    import ha_client
+    pdb = _setup(tmp_path, monkeypatch)
+    db_reader.update_charge_price("price_home_kwh", 0.50)
+    monkeypatch.setattr(db_reader, "get_cost_config", lambda: {"modes": {"HOME": "custom_kwh"}})
+    monkeypatch.setattr(db_reader, "get_custom_kwh_entity_for", lambda ctype: "sensor.bought")
+    monkeypatch.setattr(ha_client, "get_history", lambda *a: [(0.0, 8.0)])
+    cid = db_reader.add_manual_charge("2026-07-02T04:45:00+00:00", 10.0, ended_at="2026-07-02T08:00:00+00:00", charge_type="HOME")
+    db_reader.set_charge_cost(cid, None)
+
+    def answer(*_):
+        with sqlite3.connect(tmp_path / "t.db", timeout=0.1) as other:          # a price typed with the pencil
+            other.execute("UPDATE charges SET cost=7.77, cost_manual=1 WHERE id=?", (cid,))
+        return [(0.0, 8.0)]
+    monkeypatch.setattr(ha_client, "get_history", answer)
+    assert db_reader.update_manual_charge(cid, energy_kwh=30.0) is None
+    r = _row(pdb, cid)
+    assert (r["energy_added_kwh"], r["cost"], r["cost_manual"]) == (30.0, 7.77, 1)
+
+
+def test_a_free_charge_at_home_moved_elsewhere_is_no_longer_free(tmp_path, monkeypatch):
+    """As when the type is picked on the badge."""
+    pdb = _setup(tmp_path, monkeypatch)
+    db_reader.update_charge_price("price_hpc_kwh", 0.60)
+    cid = db_reader.add_manual_charge("2026-07-02T04:45:00+00:00", 10.0, charge_type="HOME")
+    pdb._conn.execute("UPDATE charges SET is_free=1, cost=0, cost_manual=0 WHERE id=?", (cid,))
+    pdb._conn.commit()
+    db_reader.update_manual_charge(cid, charge_type="HPC")
+    assert (_row(pdb, cid)["is_free"], _row(pdb, cid)["cost"]) == (0, 6.0)
 
 
 def test_a_merged_charge_is_not_edited(tmp_path, monkeypatch):
@@ -248,7 +359,7 @@ def test_edit_form_is_prefilled_with_what_is_there(tmp_path, monkeypatch):
     assert 'value="2026-07-02"' in out         # date
     assert 'value="06:45"' in out              # start time
     assert 'value="08:15"' in out              # end time, since it differs from the start
-    assert 'value="46.30"' in out              # energy
+    assert 'value="46.3"' in out               # energy
     assert 'value="18.0"' in out and 'value="80.0"' in out
 
 

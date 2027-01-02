@@ -4577,9 +4577,10 @@ def _wallbox_overlay(curve: dict, home: bool) -> list | None:
     return out if any(v is not None for v in out) else None
 
 
-def _typed_charge_payload(form) -> tuple[dict | None, str | None]:
+def _typed_charge_payload(form, edited: dict | None = None) -> tuple[dict | None, str | None]:
     """The fields a TYPED-IN charge is made of, read once for both forms that write one — the "add a
-    past charge" form and the #188 edit form. Returns (payload, None), or (None, the key of the message
+    past charge" form and the #188 edit form of the charge `edited`. That one sends only what was
+    changed in it (charges.html's sendOnlyChanged), and only that is in the payload. Returns (payload, None), or (None, the key of the message
     that says why not): two callers, one answer on what a comma decimal, a blank cost or an
     out-of-range SoC mean, so the pair can't drift.
 
@@ -4596,15 +4597,21 @@ def _typed_charge_payload(form) -> tuple[dict | None, str | None]:
         v = _num(name)
         return v if (v is not None and 0 <= v <= 100) else None
 
+    def _sent(*names):
+        return edited is None or any(n in form for n in names)
+
     date = (form.get("date") or "").strip()
     time_ = (form.get("time") or "").strip() or "12:00"        # noon default → no day-shift on display
     energy = _num("energy") or 0.0
-    if not date or energy <= 0:
+    if (_sent("date", "time") and not date) or (_sent("energy") and energy <= 0):
         return None, "manual_charge_required"
+    if not _sent("date", "time"):                       # an end without its date or time takes the start's
+        stored = db_reader._local_dt(edited["started_at"])
+        date, time_ = (stored.strftime("%Y-%m-%d"), stored.strftime("%H:%M")) if stored else ("", "")
 
     end_date = (form.get("end_date") or "").strip()
     end_time = (form.get("end_time") or "").strip()
-    start_text = f"{date}T{time_}:00"
+    start_text = f"{date}T{time_}:00" if _sent("date", "time") else None
     end_text = f"{end_date or date}T{end_time or time_}:00" if (end_date or end_time) else None
     # #451 (@ebagnoli): a browser's date box takes a year of five digits, and 72026-03-20 was stored as
     # typed — local_to_utc_iso hands back what it cannot read — and then sorted after every real date,
@@ -4617,25 +4624,24 @@ def _typed_charge_payload(form) -> tuple[dict | None, str | None]:
             datetime.fromisoformat(text)
         except ValueError:
             return None, "manual_charge_bad_date"
-    ended_at = db_reader.local_to_utc_iso(end_text) if end_text else None
-
-    started_at = db_reader.local_to_utc_iso(start_text)
-    if ended_at and ended_at <= started_at:             # a charge past midnight whose end date was left alone
+    started_at, ended_at = db_reader.local_to_utc_iso(start_text), db_reader.local_to_utc_iso(end_text)
+    if started_at and ended_at and ended_at <= started_at:      # past midnight, with the end date left alone
         return None, "charge_times_order"
     # #237 — the car's total distance at that charge, typed in the reader's OWN unit and stored in
     # km like every distance in the database. It is the only way kilometres can ever reach a charge
     # from before Mate was installed: no poll of it was ever made, and nothing here can invent them.
     odo = _num("odometer")
-    return {
-        "started_at": started_at,
-        "ended_at": ended_at,
-        "energy_kwh": energy,
-        "cost": _num("cost"),
-        "charge_type": (form.get("charge_type") or "AC").strip().upper(),
-        "start_soc": _soc("start_soc"),
-        "end_soc": _soc("end_soc"),
-        "odometer_km": units.dist_to_km(odo) if odo and odo > 0 else None,
-    }, None
+    payload = {
+        "started_at": (started_at, "date", "time"),
+        "ended_at": (ended_at, "end_date", "end_time"),
+        "energy_kwh": (energy, "energy"),
+        "cost": (_num("cost"), "cost"),
+        "charge_type": ((form.get("charge_type") or "AC").strip().upper(), "charge_type"),
+        "start_soc": (_soc("start_soc"), "start_soc"),
+        "end_soc": (_soc("end_soc"), "end_soc"),
+        "odometer_km": (units.dist_to_km(odo) if odo and odo > 0 else None, "odometer"),
+    }
+    return {name: value for name, (value, *fields) in payload.items() if _sent(*fields)}, None
 
 
 @app.post("/api/charges/manual", response_class=HTMLResponse)
@@ -4665,7 +4671,8 @@ async def edit_manual_charge_api(request: Request, charge_id: int):
     reported. db_reader enforces that too — this route is not the only gate."""
     form = await request.form()
     t = i18n.get_t(db_reader.get_language())
-    payload, error = _typed_charge_payload(form)
+    edited = db_reader.get_charge(charge_id)            # {}: deleted since the form was drawn
+    payload, error = _typed_charge_payload(form, edited=edited) if edited else ({}, "charge_edit_not_manual")
     if error:
         return HTMLResponse(f'<span style="color:var(--red)">✗ {t(error)}</span>', status_code=400)
     error = db_reader.update_manual_charge(charge_id, **payload)
