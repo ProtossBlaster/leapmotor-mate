@@ -19,7 +19,7 @@ questa direzione, non nell'altra, perché il contrario prezzerebbe a zero le ric
 abbia quello 0.00 in archivio per colpa del modulo.
 
 ⚠️ Uno zero scritto **dentro una fascia** resta un prezzo: lì l'utente l'ha digitato apposta, e
-`_resolve_band_price` lo distingue (torna `is_set=True` solo quando la fascia prezza quel tipo).
+`_resolve_band_price` lo distingue (torna `None` solo quando né una fascia né la base prezzano quell'ora).
 E per «questa ricarica è stata gratis» esiste il contrassegno apposta (#120), che è il posto giusto.
 """
 import sqlite3
@@ -89,6 +89,46 @@ def test_a_real_tariff_still_prices_normally(archivio):
     """La guardia contro il rimedio peggiore del male: le tariffe vere continuano a prezzare."""
     assert db_reader.compute_cost(_ricarica("HOME", 10.0), _cfg("flat")) == pytest.approx(2.50)
     assert db_reader.compute_cost(_ricarica("HOME", 10.0), _cfg("tou", NOTTE)) == pytest.approx(1.80)
+
+
+def _band(start, end, price):
+    return {"days": [0, 1, 2, 3, 4, 5, 6], "start": start, "end": end, "prices": {"HOME": price}}
+
+
+@pytest.mark.parametrize("bands, base, start, split", [
+    ([_band("01:00", "02:00", 0.30)], None, None, None),      # charged outside the only band
+    ([_band("01:00", "02:00", 0.30)], 0.0, None, None),       # a base price of zero is not a price either
+    ([_band("20:00", "20:30", 0.30)], None, 3.0, None),       # half the energy has no price
+    ([_band("20:00", "20:30", 0.30)], 0.20, 3.0, 2.5),        # the base price covers the other half
+    ([_band("20:00", "20:30", 0.30), _band("20:30", "21:00", 0.0)], None, 3.0, 1.5),   # a free hour is a price
+    ([_band("20:00", "20:30", 0.30), _band("20:31", "21:00", 0.10)], None, 3.0, 2.17),  # no gap between 20:30 and 20:31
+    ([_band("20:00", "20:30", 0.30), _band("20:32", "21:00", 0.10)], None, 3.0, None),  # a gap of two minutes
+])
+def test_an_hour_no_price_covers_leaves_the_charge_without_a_cost(archivio, bands, base, start, split):
+    """Never free: 10 kWh at home from 20:00 to 21:00, at a steady power."""
+    archivio.execute("DELETE FROM settings WHERE key = 'price_home_kwh'")
+    if base is not None:
+        db_reader.update_charge_price("price_home_kwh", base)
+    archivio.execute("INSERT INTO settings VALUES ('timezone', 'UTC')")
+    archivio.executemany(
+        "INSERT INTO positions (vehicle_id, recorded_at, charging, charge_voltage_v, charge_current_a) "
+        "VALUES (1, ?, 1, 400, -25)", [((T0 + timedelta(minutes=m)).isoformat(),) for m in range(0, 61, 5)])
+    charge = _ricarica("HOME", 10.0)
+    assert db_reader.compute_cost(charge, _cfg("tou", bands, "start")) == start
+    assert db_reader.compute_cost(charge, _cfg("tou", bands, "split")) == split
+
+
+@pytest.mark.parametrize("bands, started, cost", [
+    ([_band("07:00", "22:59", 0.30), _band("23:00", "06:59", 0.15)], "22:59", 3.0),
+    ([_band("07:00", "22:59", 0.30), _band("23:00", "06:59", 0.15)], "06:59", 1.5),
+    ([_band("00:00", "23:59", 0.30)], "23:59", 3.0),          # from Sunday into Monday
+    ([_band("23:00", "07:00", 0.15)], "07:00", None),         # nothing follows: the band is over
+])
+def test_bands_typed_up_to_the_minute_before_the_next_leave_no_gap(archivio, bands, started, cost):
+    archivio.execute("DELETE FROM settings WHERE key = 'price_home_kwh'")
+    archivio.execute("INSERT INTO settings VALUES ('timezone', 'UTC')")
+    charge = {**_ricarica("HOME", 10.0), "started_at": f"2026-08-16T{started}:30+00:00"}
+    assert db_reader.compute_cost(charge, _cfg("tou", bands, "start")) == cost
 
 
 def test_the_costs_page_no_longer_pre_fills_every_field_with_zero(archivio):
