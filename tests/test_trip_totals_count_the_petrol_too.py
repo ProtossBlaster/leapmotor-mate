@@ -95,6 +95,14 @@ def test_the_calendar_adds_the_petrol_to_the_electricity(reev):
     assert db_reader.get_trips_calendar_month(2026, 7)["total"]["cost"] == pytest.approx(8.0)
 
 
+def test_a_refuel_that_names_no_car_prices_the_trip_in_the_lists_too(reev):
+    db_reader.add_fuel_purchase("2026-07-02T08:00:00+00:00", 20, price_per_l=2.0)
+    reev._conn.execute("UPDATE fuel_purchases SET vehicle_id = NULL")
+    _seed(reev, 1, 5, ec_kwh=10, litres=3)                      # also commits
+    assert db_reader.get_trip_detail(1)["fuel_cost"] == 6.0
+    assert db_reader.search_trips()[0]["fuel_cost"] == 6.0
+
+
 def test_a_drive_after_an_unpriced_charge_has_no_known_cost(reev):
     """Nobody has typed a price yet: the electricity is not free, its cost is not known."""
     _charge(reev, 1, None)

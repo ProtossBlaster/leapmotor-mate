@@ -514,7 +514,7 @@ def _reev_engine_on(db, vehicle_id, started_at, ended_at) -> Optional[dict]:
 
 def _cloud_fuel_index() -> dict:
     """{trip_id: litres} from the car's own cloud, for `_reev_trip_fuel` to prefer. Built ONCE per
-    read like `_trip_fuel_rate_fn`: the match walks every staged record, which is fine once and
+    read like `_rate_lookup`: the match walks every staged record, which is fine once and
     quadratic per trip. Empty on a BEV, on an install whose cloud has never synced, and for any
     drive outside the cloud's 28-day window — and an empty index simply leaves the tank's answer."""
     try:
@@ -6388,7 +6388,7 @@ def get_trips(limit: int = 500, since: str | None = None, until: str | None = No
     kids = _children_by_parent(db, rows)
     # Built ONCE for the whole list — the fuel twin of the electric rate timeline. Per trip it would
     # replay every refuel from the beginning, which is quadratic down a long list.
-    _fuel_rate_at = _trip_fuel_rate_fn()
+    _fuel_rate_at = _rate_lookup(_fuel_timeline)
     _cloud_fuel = _cloud_fuel_index()
     cloud_ids = _cloud_trip_ids(db)
     gps_ids = {r[0] for r in db.execute(
@@ -6417,11 +6417,8 @@ def get_trips(limit: int = 500, since: str | None = None, until: str | None = No
         # totals carrying petrol nobody could price, and those totals showed the electric half of a
         # range-extender's bill — 0.08 € on a day that burned 8.3 L (@michapr, beta #11). The rate
         # timeline is built once per call, not per trip.
-        td["fuel_cost"] = None
-        if td.get("fuel_used_l"):
-            _fp = _fuel_rate_at(r["vehicle_id"], r["started_at"])
-            if _fp and _fp > 0:
-                td["fuel_cost"] = round(td["fuel_used_l"] * _fp, 2)
+        td["fuel_cost"] = (_petrol_cost(td["fuel_used_l"], _fuel_rate_at(r["vehicle_id"], r["started_at"]))
+                           if td.get("fuel_used_l") else None)
         # …and the ELECTRIC counterpart, the same call the detail page makes. Without it the list
         # can only ever show one of the two energies: a generator trip has its efficiency blanked on
         # purpose (finalize_trip), so the ⚡ pill has nothing to print and only the ⛽ line survives —
@@ -6679,7 +6676,7 @@ def reev_fuel_summary() -> Optional[dict]:
     # €/L blended over time, built ONCE — the same lookup the trips list and the calendar use, so
     # the cost card cannot disagree with them (beta #25: the card said 116 €, the Trips page 18.54 €
     # for the same 9.6 litres, because the card was summing the PURCHASES).
-    _fuel_rate_at = _trip_fuel_rate_fn()
+    _fuel_rate_at = _rate_lookup(_fuel_timeline)
     total_l, engine_km, engine_l, n = 0.0, 0.0, 0.0, 0
     total_cost = 0.0
     total_km = 0.0        # EVERY kilometre driven — the L/100 km denominator, as the car's own is
@@ -6704,7 +6701,7 @@ def reev_fuel_summary() -> Optional[dict]:
         total_l += drop_l
         rate = _fuel_rate_at(r["vehicle_id"], r["started_at"])
         if rate:
-            total_cost += drop_l * rate
+            total_cost += _petrol_cost(drop_l, rate)
         if eng:
             engine_km += eng["engine_km"]
             engine_l += eng["engine_fuel_pct"] / 100.0 * tank
@@ -7282,14 +7279,14 @@ def _energy_balance_kwh(db, km: float, basis: dict) -> tuple:
     return round(consumed * 100.0 / km, 1), counted, missing
 
 
-def _trip_blended_rate_fn():
-    """Blended €/kWh-over-time lookup for a list of trips: each car's prices (_blend_timeline) are replayed once,
-    and read as blended_price_at reads them, so a trip costs the same in every list and on its own page."""
+def _rate_lookup(timeline_of):
+    """(vehicle_id, ts) → the price in force then, for a list of trips: each car's prices (`timeline_of`, _blend_timeline
+    or _fuel_timeline) are replayed once, and read as its trips' own pages read them, so the two agree."""
     timelines: dict = {}
 
     def _rate_at(vehicle_id, ts_utc):
         if vehicle_id not in timelines:
-            timelines[vehicle_id] = _blend_timeline(vehicle_id)
+            timelines[vehicle_id] = timeline_of(vehicle_id)
         return _price_at(timelines[vehicle_id], ts_utc)
     return _rate_at
 
@@ -7329,7 +7326,7 @@ def _localized_trips(trips: list[dict]) -> list[dict]:
     trips = list(trips)                                        # read twice: for its UTC starts, then prepared
     utc_start = {id(t): t.get("started_at") for t in trips}   # the rate is looked up in UTC, as stored
     out = _prepared_trips(trips)
-    rate_at = _trip_blended_rate_fn()
+    rate_at = _rate_lookup(_blend_timeline)
     stock = _reev_stock_by_trip()
     for t in out:
         _add_trip_cost(t, rate_at(t.get("vehicle_id"), utc_start[id(t)]), stock.get(t["id"]))
@@ -7972,56 +7969,46 @@ def _fuel_wac_blend(purchases, tank_l: float = _REEV_TANK_L) -> Optional[float]:
     is unknown (fuel_before_pct=None — e.g. no car data before it) can't weight the mix → it only
     bootstraps if it's the first, else carries the blend forward unchanged."""
     p = None
+    for p in _fuel_wac_prices(purchases, tank_l):
+        pass
+    return p
+
+
+def _fuel_wac_prices(purchases, tank_l: float):
+    """The blended €/L after each of `purchases` in turn (_fuel_wac_blend's rules); one that cannot move it repeats it."""
+    p = None
     for pur in purchases:
         rate = pur.get("price_per_l")
         liters = pur.get("liters")
         if rate is None or rate <= 0 or not liters or liters <= 0:
-            continue                         # unpriced / empty → can't price, must not move the blend
+            yield p                          # unpriced / empty → can't price, must not move the blend
+            continue
         fs = pur.get("fuel_before_pct")
         if fs is None or fs < 0:
-            if p is None:
-                p = rate                     # first refuel, unknown residual → bootstrap to its rate
-            continue                         # else carry-forward (an unknown residual can't weight)
+            p = rate if p is None else p     # the first refuel sets it; a later unknown residual can't weight
+            yield p
+            continue
         add_pct = liters / tank_l * 100.0
         p = rate if p is None else (fs * p + add_pct * rate) / (fs + add_pct)
-    return p
+        yield p
 
 
-def _trip_fuel_rate_fn():
-    """Blended €/L-over-time lookup, built ONCE from every refuel — the fuel twin of
-    `_trip_blended_rate_fn`, and for the same reason: `fuel_blended_price_at` replays the whole
-    history on each call, which is fine for one trip detail and quadratic down a 500-trip list.
+def _petrol_cost(litres: Optional[float], price_per_l: Optional[float]) -> Optional[float]:
+    """What the petrol of a trip cost, to the cent: None with nothing burned, or with no price for it."""
+    return round(litres * price_per_l, 2) if litres and price_per_l and price_per_l > 0 else None
 
-    Exists because the day and month totals were showing the ELECTRIC half of a range-extender's
-    bill: the trips the calendar folds carried `fuel_used_l` and no price to multiply it by, since
-    nobody computed one outside the detail page (@michapr, beta #11 — "8.3 litres ... should be more
-    as 0.05€"). Returns (vehicle_id, ts) → €/L, or None before that car's first logged refuel."""
-    seen: dict = {}
-    time_line: dict = {}
+
+def _fuel_timeline(vehicle_id) -> list[tuple]:
+    """(when, blended €/L of the tank from then on) for every refuel of a car, and every one that names no car."""
     db = _get()
     try:
         _ensure_fuel_purchases(db)
-        rows = db.execute(
-            "SELECT vehicle_id, ts, fuel_before_pct, liters, price_per_l FROM fuel_purchases "
-            "WHERE vehicle_id = COALESCE(?, vehicle_id) ORDER BY vehicle_id, ts, id",
-            (_current_vehicle_id(),)).fetchall()
+        rows = [dict(r) for r in db.execute(
+            "SELECT ts, fuel_before_pct, liters, price_per_l FROM fuel_purchases "
+            "WHERE (vehicle_id = ? OR vehicle_id IS NULL) ORDER BY ts, id", (vehicle_id,))]
     except sqlite3.Error:
-        rows = []
-    tank = reev_tank_l()
-    for p in rows:
-        vid = p["vehicle_id"]
-        seen.setdefault(vid, []).append(dict(p))
-        time_line.setdefault(vid, []).append((p["ts"], _fuel_wac_blend(seen[vid], tank)))
-
-    def rate_at(vehicle_id, ts_utc):
-        best = None
-        for when, price in time_line.get(vehicle_id, ()):      # ascending → last ≤ ts wins
-            if ts_utc and when <= ts_utc:
-                best = price
-            else:
-                break
-        return best
-    return rate_at
+        return []
+    return list(zip((r["ts"] for r in rows), _fuel_wac_prices(rows, reev_tank_l())))
 
 
 def fuel_blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
@@ -8030,16 +8017,7 @@ def fuel_blended_price_at(vehicle_id: int, ts: str) -> Optional[float]:
     refuel (engine trips before it stay uncosted, like the battery before its first priced charge).
     Recomputed from history each call (no stored state) → self-corrects when a refuel is added/edited.
     The FUEL twin of blended_price_at."""
-    db = _conn_rw()
-    try:
-        _ensure_fuel_purchases(db)
-        rows = db.execute(
-            "SELECT fuel_before_pct, liters, price_per_l FROM fuel_purchases "
-            "WHERE (vehicle_id = ? OR vehicle_id IS NULL) AND ts <= ? ORDER BY ts, id",
-            (vehicle_id, ts)).fetchall()
-        return _fuel_wac_blend([dict(r) for r in rows], reev_tank_l())
-    finally:
-        db.close()
+    return _price_at(_fuel_timeline(vehicle_id), ts)
 
 
 def get_adjacent_trips(trip_id: int) -> dict:
@@ -8319,7 +8297,7 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
         _fp = fuel_blended_price_at(trip["vehicle_id"], trip["started_at"])
         if _fp and _fp > 0:
             trip_d["fuel_price_per_l"] = round(_fp, 3)
-            trip_d["fuel_cost"] = round(trip_d["fuel_used_l"] * _fp, 2)
+            trip_d["fuel_cost"] = _petrol_cost(trip_d["fuel_used_l"], _fp)
     # Cost = trip energy × the battery's BLENDED €/kWh at the trip's start (weighted-average-cost,
     # GitHub #53). Replaces the old "rate of the single last charge", which over-billed every trip
     # after an expensive top-up (a small public charge made all the cheaper home energy bill at the
