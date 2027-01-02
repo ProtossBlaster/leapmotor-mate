@@ -8584,29 +8584,34 @@ def get_similar_trips(trip_id: int, overlap_threshold: float = _SIMILAR_TRIP_OVE
     if parent_id != row["id"]:
         row = dict(db.execute("SELECT * FROM trips WHERE id=? AND vehicle_id = COALESCE(?, vehicle_id)",
                               (parent_id, _current_vehicle_id())).fetchone())
-    if row.get("start_lat") is None or row.get("end_lat") is None:
+    if row.get("start_lat") is None:
         return []
 
     my_cells = _route_geohash_cells(db, parent_id)
     if not my_cells:
         return []   # no GPS trace on THIS trip → nothing to validate a match against
 
+    # A joined trip ends where its last piece does; its own row keeps the first piece's end.
+    last = max([row, *_children_by_parent(db, [row]).get(parent_id, [])], key=lambda t: t["started_at"])
+    if last.get("end_lat") is None:
+        return []
     start_gh = row.get("start_geohash") or geohash.encode(row["start_lat"], row["start_lon"])
-    end_gh = row.get("end_geohash") or geohash.encode(row["end_lat"], row["end_lon"])
+    end_gh = last.get("end_geohash") or geohash.encode(last["end_lat"], last["end_lon"])
     start_cells = {start_gh} | geohash.neighbors(start_gh)
     end_cells = {end_gh} | geohash.neighbors(end_gh)
-    ph_s = ",".join("?" * len(start_cells))
-    ph_e = ",".join("?" * len(end_cells))
-    candidates = db.execute(
+    rows = db.execute(
         f"SELECT * FROM trips WHERE vehicle_id = COALESCE(?, vehicle_id) AND merged_into_id IS NULL "
-        f"AND id != ? AND ended_at IS NOT NULL "
-        f"AND start_geohash IN ({ph_s}) AND end_geohash IN ({ph_e})",
-        [_current_vehicle_id(), parent_id] + list(start_cells) + list(end_cells)
-    ).fetchall()
+        f"AND id != ? AND ended_at IS NOT NULL AND start_geohash IN ({','.join('?' * len(start_cells))})",
+        [_current_vehicle_id(), parent_id, *start_cells]).fetchall()
+    pieces = _children_by_parent(db, rows)
+    candidates = []
+    for r in rows:
+        group = [dict(r), *pieces.get(r["id"], [])]
+        if max(group, key=lambda t: t["started_at"]).get("end_geohash") in end_cells:
+            candidates.append(_trip_group_stats(group[0], group[1:]))
 
     out = []
     for c in candidates:
-        c = dict(c)
         overlap = _jaccard(my_cells, _route_geohash_cells(db, c["id"]))
         if overlap < overlap_threshold:
             continue
