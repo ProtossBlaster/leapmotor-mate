@@ -4058,6 +4058,11 @@ async def wallbox_profile_load(request: Request, profile_id: str):
             profiles=profiles,
             wb_profile_error=t("wb_profile_not_found"),
         ))
+    if not db_reader.crypto.can_decrypt(profile.get("ha_token")):     # saved under another secret.key
+        return templates.TemplateResponse(request, "partials/wallbox_profiles.html", _ctx(
+            profiles=profiles,
+            wb_profile_error=t("wb_profile_unreadable"),
+        ))
     db_reader.set_setting("ha_url", profile.get("ha_url", ""))
     if profile.get("ha_token"):
         db_reader.set_setting("ha_token", profile["ha_token"])  # already encrypted

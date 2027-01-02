@@ -201,6 +201,28 @@ def test_active_profile_not_resolved_when_wallbox_disabled(tmp_path, monkeypatch
 
 # ── mid-charge guard ───────────────────────────────────────────────────────────
 
+def test_a_profile_whose_token_cannot_be_read_changes_nothing(tmp_path, monkeypatch):
+    """A backup restored without its secret.key brings the profiles along. Loading one put its token in place
+    of the working one just typed, and Home Assistant was cut off."""
+    pytest.importorskip("httpx", reason="Starlette's TestClient is built on httpx")
+    from cryptography.fernet import Fernet
+    from starlette.testclient import TestClient
+    _setup(tmp_path, monkeypatch)
+    other_key = db_reader.crypto._PREFIX + Fernet(Fernet.generate_key()).encrypt(b"old").decode()
+    db_reader.set_setting("ha_url", "http://now.test")
+    db_reader.set_secret("ha_token", "working")
+    main._set_wallbox_profiles([
+        {"id": "aaaa", "name": "Old", "ha_url": "http://old.test", "ha_token": other_key, "wallbox_enabled": "1"},
+        {"id": "bbbb", "name": "New", "ha_url": "http://new.test", "ha_token": db_reader.crypto.encrypt("new")}])
+    client = TestClient(main.app)
+    answer = client.post("/api/settings/wallbox-profiles/aaaa/load")
+    assert "HX-Refresh" not in answer.headers and "Delete the profile" in answer.text
+    assert (db_reader.get_setting("ha_url"), db_reader.get_secret("ha_token")) == ("http://now.test", "working")
+    assert db_reader.get_setting("wallbox_active_profile", "") == "" and db_reader.get_setting("wallbox_enabled", "0") == "0"
+    assert client.post("/api/settings/wallbox-profiles/bbbb/load").headers.get("HX-Refresh") == "true"
+    assert (db_reader.get_setting("ha_url"), db_reader.get_secret("ha_token")) == ("http://new.test", "new")
+
+
 def test_load_blocked_while_charging(tmp_path, monkeypatch):
     """If the car is actively charging, the guard must prevent a profile switch."""
     _setup(tmp_path, monkeypatch)

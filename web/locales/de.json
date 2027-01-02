@@ -537,6 +537,7 @@
     "wb_profile_no_profiles": "Noch keine gespeicherten Profile — speichere die aktuelle Konfiguration, um eines zu erstellen.",
     "wb_profile_name_required": "Gib einen Namen für dieses Profil ein",
     "wb_profile_not_found": "Profil nicht gefunden",
+    "wb_profile_unreadable": "Nicht gewechselt: Das Home-Assistant-Token in diesem Profil lässt sich mit dem Schlüssel dieser Installation nicht lesen. Lösche das Profil, verbinde dich mit Home Assistant und speichere es neu.",
     "wb_profile_name_taken": "Ein Profil mit diesem Namen existiert bereits",
     "wb_profile_charging_blocked": "Profilwechsel während eines aktiven Ladevorgangs nicht möglich",
     "charge_unconfirmed": "Zu bestätigen",

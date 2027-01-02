@@ -537,6 +537,7 @@
     "wb_profile_no_profiles": "No saved profiles yet — save the current configuration to create one.",
     "wb_profile_name_required": "Enter a name for this profile",
     "wb_profile_not_found": "Profile not found",
+    "wb_profile_unreadable": "Not switched: the Home Assistant token in this profile cannot be read with this installation's key. Delete the profile, connect to Home Assistant and save it again.",
     "wb_profile_name_taken": "A profile with that name already exists",
     "wb_profile_charging_blocked": "Cannot switch profiles while a charge is active",
     "charge_unconfirmed": "To confirm",

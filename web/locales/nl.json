@@ -537,6 +537,7 @@
     "wb_profile_no_profiles": "Nog geen opgeslagen profielen — sla de huidige instellingen op om er een te maken.",
     "wb_profile_name_required": "Voer een naam in voor dit profiel",
     "wb_profile_not_found": "Profiel niet gevonden",
+    "wb_profile_unreadable": "Niet gewisseld: het Home Assistant-token in dit profiel kan niet worden gelezen met de sleutel van deze installatie. Verwijder het profiel, maak verbinding met Home Assistant en sla het opnieuw op.",
     "wb_profile_name_taken": "Er bestaat al een profiel met die naam",
     "wb_profile_charging_blocked": "Kan niet van profiel wisselen terwijl er geladen wordt",
     "charge_unconfirmed": "Te bevestigen",

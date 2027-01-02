@@ -537,6 +537,7 @@
     "wb_profile_no_profiles": "Aucun profil enregistré — enregistrez la configuration actuelle pour en créer un.",
     "wb_profile_name_required": "Entrez un nom pour ce profil",
     "wb_profile_not_found": "Profil introuvable",
+    "wb_profile_unreadable": "Profil non activé : le jeton Home Assistant de ce profil ne peut pas être lu avec la clé de cette installation. Supprimez le profil, connectez-vous à Home Assistant et enregistrez-le à nouveau.",
     "wb_profile_name_taken": "Un profil portant ce nom existe déjà",
     "wb_profile_charging_blocked": "Impossible de changer de profil pendant une charge active",
     "charge_unconfirmed": "À confirmer",

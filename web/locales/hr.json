@@ -537,6 +537,7 @@
     "wb_profile_no_profiles": "Još nema spremljenih profila — spremite trenutnu konfiguraciju da biste izradili jedan.",
     "wb_profile_name_required": "Unesite naziv za ovaj profil",
     "wb_profile_not_found": "Profil nije pronađen",
+    "wb_profile_unreadable": "Profil nije promijenjen: token za Home Assistant u ovom profilu ne može se pročitati ključem ove instalacije. Izbrišite profil, povežite se s Home Assistantom i spremite ga ponovno.",
     "wb_profile_name_taken": "Profil s tim nazivom već postoji",
     "wb_profile_charging_blocked": "Nije moguće mijenjati profile dok je punjenje aktivno",
     "charge_unconfirmed": "Za potvrdu",

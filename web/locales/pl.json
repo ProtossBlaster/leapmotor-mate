@@ -537,6 +537,7 @@
     "wb_profile_no_profiles": "Brak zapisanych profili — zapisz bieżącą konfigurację, aby utworzyć pierwszy.",
     "wb_profile_name_required": "Podaj nazwę tego profilu",
     "wb_profile_not_found": "Nie znaleziono profilu",
+    "wb_profile_unreadable": "Nie przełączono: tokenu Home Assistant z tego profilu nie da się odczytać kluczem tej instalacji. Usuń profil, połącz się z Home Assistant i zapisz go ponownie.",
     "wb_profile_name_taken": "Profil o tej nazwie już istnieje",
     "wb_profile_charging_blocked": "Nie można przełączać profili podczas aktywnego ładowania",
     "charge_unconfirmed": "Do potwierdzenia",

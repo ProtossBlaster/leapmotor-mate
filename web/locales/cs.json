@@ -537,6 +537,7 @@
     "wb_profile_no_profiles": "Zatím žádné uložené profily — vytvoříte je uložením aktuální konfigurace.",
     "wb_profile_name_required": "Zadejte název tohoto profilu",
     "wb_profile_not_found": "Profil nenalezen",
+    "wb_profile_unreadable": "Nepřepnuto: token Home Assistantu v tomto profilu nelze přečíst klíčem této instalace. Smažte profil, připojte se k Home Assistantu a uložte ho znovu.",
     "wb_profile_name_taken": "Profil s tímto názvem již existuje",
     "wb_profile_charging_blocked": "Během probíhajícího nabíjení nelze přepínat profily",
     "charge_unconfirmed": "K potvrzení",
