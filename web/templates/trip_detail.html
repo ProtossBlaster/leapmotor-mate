@@ -95,7 +95,7 @@
             {% if trip.ec_kwh %}<div class="text-base font-bold text-white leading-tight truncate">{{ trip.ec_kwh|dec(1) }}<span class="text-[10px] font-normal text-slate-400"> kWh</span></div>
             {% else %}<div class="text-base font-bold text-slate-500">—</div>{% endif %}
           {% elif trip.energy_source and trip.energy_kwh is not none %}
-          {{ '%.2f'|format(trip.energy_kwh) }} <span class="text-sm">kWh</span>
+          {{ trip.energy_kwh|dec(2) }} <span class="text-sm">kWh</span>
         {% elif trip.battery_net_kwh is not none %}
             <div class="text-[10px] text-slate-400 truncate">{{ t('battery_net') }}</div>
             <div class="text-base font-bold text-green-400 leading-tight truncate">{{ trip.battery_net_kwh|dec(1) }}<span class="text-[10px] font-normal text-slate-400"> kWh</span></div>
@@ -545,9 +545,9 @@
         className: ''
       });
       L.marker(latlngs[0],               {icon: flagIcon('#22c55e', false)}).addTo(map)
-        .bindPopup('Start — {{ "%.1f"|format(trip.start_soc or 0) }}% SOC');
+        .bindPopup('Start — {{ (trip.start_soc or 0)|dec }}% SOC');
       L.marker(latlngs[latlngs.length-1], {icon: flagIcon('#444',   true) }).addTo(map)
-        .bindPopup('End — {{ "%.1f"|format(trip.end_soc or 0) }}% SOC');
+        .bindPopup('End — {{ (trip.end_soc or 0)|dec }}% SOC');
 
       // Charge(s) at this trip's destination (db_reader._trip_stop_charges) — same amber
       // styling as the general Map's station markers, so the two views read as one language.
@@ -562,7 +562,7 @@
         if (c.latitude == null || c.longitude == null) return;
         const popup = '<div style="min-width:160px">'
           + '<b>' + (c.location_name ? c.location_name.replace(/</g, '&lt;') : '{{ t('map_unnamed_station') }}') + '</b><br>'
-          + c.kwh + ' kWh' + (c.cost_fmt != null ? ' · ' + c.cost_fmt : '') + '<hr style="margin:6px 0;border-color:var(--line)">'
+          + mateNumber(c.kwh) + ' kWh' + (c.cost_fmt != null ? ' · ' + c.cost_fmt : '') + '<hr style="margin:6px 0;border-color:var(--line)">'
           + '<a href="charges?highlight=' + c.id + '&amp;back=' + {{ here|urlencode|tojson }} + '" style="color:var(--amber);font-weight:600;text-decoration:none">'
           + '{{ t('trip_charge_view') }}</a></div>';
         L.marker([c.latitude, c.longitude], {icon: chargeIcon}).addTo(map).bindPopup(popup);

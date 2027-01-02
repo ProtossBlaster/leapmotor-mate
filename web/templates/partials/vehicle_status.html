@@ -60,11 +60,11 @@
 <div class="space-y-5">
 
   <!-- Tyre pressure — per-wheel tile with a status word -->
-  {# Bands: red = TPMS low warning OR <2.0 (too low) / >3.3 (too high); amber = 2.0–2.29 (low)
-     / 3.0–3.3 (high); green = 2.3–3.0 (normal). Low uses the car's own TPMS flag; high has no
-     signal so it's threshold-based. The rule is db_reader.tyre_status, shared with the Overview. #}
+  {# Bands: red = <2.0 (too low) / >3.3 (too high); amber = 2.0–2.29 (low) / 3.0–3.3 (high); green =
+     2.3–3.0 (normal). The car's own TPMS flag (`low`) is red whatever the band, and has no direction.
+     The rule is db_reader.tyre_status, shared with the Overview. #}
   {% set TYRE_CLASS = {'too_low': 'text-red-400', 'low': 'text-amber-400', 'normal': 'text-emerald-400',
-                       'high': 'text-amber-400', 'too_high': 'text-red-400'} %}
+                       'high': 'text-amber-400', 'too_high': 'text-red-400', 'warning': 'text-red-400'} %}
   <div class="card">
     <h2 class="font-semibold text-white mb-4 flex items-center gap-2">{{ mdi(IC_TIRE) }} {{ t('tyre_pressure') }}</h2>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -74,7 +74,7 @@
         {% if st is none %}
           {{ tyre_tile(mdi(IC_TIRE), label, val, '', 'text-slate-400') }}
         {% else %}
-          {{ tyre_tile(mdi(IC_TIRE_LOW if st in ('too_low', 'low') else IC_TIRE), label, val,
+          {{ tyre_tile(mdi(IC_TIRE_LOW if st in ('too_low', 'low', 'warning') else IC_TIRE), label, val,
                        t('tyre_' ~ st), TYRE_CLASS[st]) }}
         {% endif %}
       {% endfor %}

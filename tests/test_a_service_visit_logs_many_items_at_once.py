@@ -135,6 +135,17 @@ def test_the_route_saves_a_visit_from_the_form(car):
     assert [i["service_type"] for i in items] == ITEMS
 
 
+def test_a_visit_without_an_odometer_gets_the_last_one_of_its_day_where_midnight_is_at_half_past(car):
+    maintenance, db_reader = car
+    db_reader.set_setting("timezone", "Asia/Kolkata")
+    with db_reader._conn_rw() as conn:                                  # 23:55 and 00:05 there
+        conn.executemany("INSERT INTO positions (vehicle_id,recorded_at,odometer_km) VALUES (1,?,?)", [
+            ("2026-11-28T18:25:00+00:00", 15330), ("2026-11-28T18:35:00+00:00", 15340)])
+    for day in ("2026-11-28", "2026-11-29"):
+        maintenance.add_visit({"id": 1, "car_type": "C10"}, ITEMS[:1], day, None, "", None)
+    assert [r["done_odometer_km"] for r in _rows(db_reader)] == [15330, 15330, 15340, 15340]
+
+
 def test_the_route_refuses_a_cost_that_is_not_a_number_and_says_why(car):
     from fastapi.testclient import TestClient
     import main
@@ -143,18 +154,72 @@ def test_the_route_refuses_a_cost_that_is_not_a_number_and_says_why(car):
         r = client.post("/api/maintenance/visit", data={"date": "2026-11-28", "cost": "tanto",
                                                        "service_type": ITEMS})
     assert _rows(db_reader) == []
-    assert "The cost must be a number" in r.text
+    assert r.status_code == 400 and "The cost must be a number" in r.text
 
 
 def test_the_page_offers_the_visit_form_with_every_item_of_the_programme(car):
-    """A visit with no item is refused: the page comes back with the form open and says why."""
     from fastapi.testclient import TestClient
     import main
-    maintenance, _ = car
+    maintenance, db_reader = car
+    db_reader.set_setting("setup_complete", "1")
     with TestClient(main.app) as client:
-        html = client.post("/api/maintenance/visit", data={"date": "2026-11-28"}).text
+        html = client.get("/maintenance").text
+        refused = client.post("/api/maintenance/visit", data={"date": "2026-11-28"})
+    assert refused.status_code == 400 and "Choose at least one item." in refused.text
     assert 'hx-post="api/maintenance/visit"' in html
-    assert "Choose at least one item." in html
-    assert 'id="visit-form" hx-post' in html and 'class="mt-2 bg-slate-900/60' in html     # open
     n = len(maintenance.compute({"id": 1, "car_type": "C10"}, 15230, "en")["rows"])
     assert html.count('name="service_type" value=') - html.count('type="hidden" name="service_type"') == n
+
+
+# ── One item on its own follows the same rules ────────────────────────────────
+def test_one_item_logged_without_kilometres_counts_from_the_ones_of_that_day(car):
+    """Without them the kilometres went on counting from delivery, and the item just done stayed overdue."""
+    from fastapi.testclient import TestClient
+    import main
+    maintenance, db_reader = car
+    with TestClient(main.app) as client:
+        r = client.post("/api/maintenance/log", data={
+            "service_type": "cabin_filter_replace", "date": "2026-11-28", "km": "", "cost": "12,50"})
+    assert r.status_code == 200 and r.headers["HX-Retarget"] == "#maint-content"
+    [row] = _rows(db_reader)
+    assert (row["done_date"], row["done_odometer_km"], row["cost"]) == ("2026-11-28", 15230, 12.5)
+
+
+@pytest.mark.parametrize("typed, why", [
+    ({"cost": "-15"}, "The cost must be a number"), ({"cost": "abc"}, "The cost must be a number"),
+    ({"cost": "nan"}, "The cost must be a number"), ({"km": "-1"}, "The kilometres must be a number"),
+    ({"km": "abc"}, "The kilometres must be a number"), ({"date": "28/11/2026"}, "The date is not valid"),
+    ({"service_type": "event_damage"}, "Choose a type")])
+def test_one_item_with_a_wrong_value_is_refused_and_says_why(car, typed, why):
+    from fastapi.testclient import TestClient
+    import main
+    _, db_reader = car
+    with TestClient(main.app) as client:
+        r = client.post("/api/maintenance/log", data={
+            "service_type": "cabin_filter_replace", "date": "2026-11-28", "km": "15200", **typed})
+    assert r.status_code == 400 and why in r.text
+    assert _rows(db_reader) == []
+
+
+def test_deleting_a_service_twice_deletes_only_the_one_that_was_shown(car):
+    """Two windows on the same page: the second click used to take the entry before it as well, and the
+    item went back to years ago. An entry written after the first click is not the one shown either."""
+    from fastapi.testclient import TestClient
+    import main
+    maintenance, db_reader = car
+    c10 = {"id": 1, "car_type": "C10"}
+    maintenance.add_log(1, "tire_inspect", "2025-11-28", 9000, "", None)
+    maintenance.add_visit(c10, ITEMS, "2026-11-28", 15200, "", 100.0)
+    shown = next(r for r in maintenance.compute(c10, 15230, "en")["rows"] if r["service_type"] == "tire_inspect")
+    with db_reader._conn_rw() as conn:
+        conn.execute("UPDATE maintenance_logs SET created_at = '2026-11-28 10:00:00' WHERE id = ?", (shown["log_id"],))
+    click = {"service_type": "tire_inspect", "id": shown["log_id"], "created_at": "2026-11-28 10:00:00"}
+    left = ["tire_inspect", "event_service", "cabin_filter_replace", "brake_pads_inspect"]
+    with TestClient(main.app) as client:
+        for _ in range(2):
+            assert client.post("/api/maintenance/unlog", data=click).status_code == 200
+            assert [r["service_type"] for r in _rows(db_reader)] == left
+        maintenance.add_log(1, "tire_inspect", "2026-11-27", 15190, "", None)
+        assert _rows(db_reader)[-1]["id"] == shown["log_id"]                    # SQLite gave the id out again
+        client.post("/api/maintenance/unlog", data=click)
+    assert [r["service_type"] for r in _rows(db_reader)] == [*left, "tire_inspect"]

@@ -71,6 +71,8 @@
   <script src="static/vendor/apexcharts.min.js"></script>
   {# The grid of every chart: faint on a card and on a chart's darker bands alike. #}
   <script>window.mateChartGrid = mateColor('muted', 0.15);</script>
+  {# A chart's number as `nice` prints it on the page: at most 2 decimals, the language's own mark. #}
+  <script>function mateNumber(v) { return v == null ? '' : String(+(+v).toFixed(2)){% if lang != 'en' %}.replace('.', ','){% endif %}; }</script>
   <script src="{{ script('band-chart.js') }}"></script>
   <style>
     .soc-bar { transition: width 0.6s ease; }

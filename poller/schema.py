@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS maintenance_logs (
     vehicle_id       INTEGER REFERENCES vehicles(id),
     service_type     TEXT NOT NULL,             -- matches a pack item's service_type
     done_date        TEXT NOT NULL,             -- ISO date the service was performed
-    done_odometer_km REAL,                       -- odometer at the service (prefilled with current)
+    done_odometer_km REAL,                       -- odometer at the service, typed or the one read that day
     note             TEXT,
     cost             REAL,                       -- what it cost, in the install's currency (D#493)
     visit_id         INTEGER DEFAULT NULL,       -- the service visit it was done in (D#509)
@@ -450,10 +450,10 @@ def ensure_schema(conn) -> None:
         _add_column(conn, "ALTER TABLE positions ADD COLUMN security_active INTEGER DEFAULT NULL")
     if "windows_open_count" not in cols:
         _add_column(conn, "ALTER TABLE positions ADD COLUMN windows_open_count INTEGER DEFAULT NULL")
-    # Per-door + left-side window state (the live Overview car image; the poller already computes
-    # these — see car_image.py). Names are fixed literals, never user input.
+    # Per-door and per-window state, for the Events page; the live Overview car image (car_image.py)
+    # draws the doors and the left windows. Names are fixed literals, never user input.
     for _c in ("door_driver_open", "door_passenger_open", "door_rear_left_open",
-               "door_rear_right_open", "window_fl_open", "window_rl_open"):
+               "door_rear_right_open", "window_fl_open", "window_rl_open", "window_fr_open", "window_rr_open"):
         if _c not in cols:
             _add_column(conn, f"ALTER TABLE positions ADD COLUMN {_c} INTEGER DEFAULT NULL")
     # migration: AC-port / V2L mode (signal 47). 0 idle / 1 AC charging / 2 V2L discharge. Lets the
@@ -503,7 +503,7 @@ def ensure_schema(conn) -> None:
     for _c in ("tire_fl_bar", "tire_fr_bar", "tire_rl_bar", "tire_rr_bar"):
         if _c not in cols:
             _add_column(conn, f"ALTER TABLE positions ADD COLUMN {_c} REAL DEFAULT NULL")
-    # migration: the car's own low-pressure alarm per wheel (2641 FL, 2648 FR, 2655 RL, 2662 RR),
+    # migration: the car's own pressure alarm per wheel (2641 FL, 2648 FR, 2655 RL, 2662 RR),
     # 1/0, NULL where it did not send one — the Overview's tyre warning reads it with the pressures.
     for _c in ("tire_fl_alarm", "tire_fr_alarm", "tire_rl_alarm", "tire_rr_alarm"):
         if _c not in cols:

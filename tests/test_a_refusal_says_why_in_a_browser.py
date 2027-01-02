@@ -10,11 +10,16 @@ own message slot (thirty of them) never reached it, and since #240 the generic s
 A 400 that carries HTML is the server's answer for that slot: it goes there, and no strip. It stays
 a failure for the form, so a form that reloads the page on success does not reload on it.
 
-The second test is the typed-in charge's own form (#188), which answers its refusals the same way.
+The typed-in charge's own form (#188) and the forms of Charge Prices and Maintenance answer their refusals the same way:
+what was typed stays on the page, and what was saved stays saved.
+
+A command that failed is answered with a 200 that carries the reason, so the page reads the answer itself: the
+charge limit it shows stays as it was, and after a success it is the one that was sent.
 
 It needs fastapi, uvicorn, playwright and a Chromium, none of them in CI's minimal env, so it
 skips there and guards the laptop it runs on.
 """
+import json
 import os
 import pathlib
 import socket
@@ -181,4 +186,182 @@ def test_a_typed_charge_refused_says_why(page, mate):
     assert page.locator(".lm-load-error").count() == 0
     assert page.loads == loads
     assert _times(mate, TYPED) == before
+    assert page.errors == []
+
+
+def _limit_shown(page):
+    return page.locator("#cl-badge").text_content().strip(), page.evaluate("window._clLimit")
+
+
+def test_a_charge_limit_that_was_not_set_is_not_shown_as_set(page, mate):
+    page.route("**/api/charge-plan", lambda r: r.fulfill(json={"charge_limit_percent": 80}))
+    page.goto(f"{mate.url}/charges", wait_until="networkidle")
+    field, send = page.locator("#cl-input"), page.locator("form[hx-post='api/charge-limit'] button")
+    assert _limit_shown(page) == ("80%", 80)
+
+    field.fill("90")
+    with page.expect_response("**/api/charge-limit") as answer:
+        send.click()                                            # no account here, so the command fails
+    assert answer.value.status == 200 and "✓" not in answer.value.text()
+    page.wait_for_function("document.getElementById('cl-result').textContent.trim() !== ''")
+    assert _limit_shown(page) == ("80%", 80)
+
+    held = []
+    page.route("**/api/charge-limit", held.append)
+    with page.expect_request("**/api/charge-limit"):
+        send.click()
+    field.fill("70")                                            # typed while the command is out, never sent
+    held[0].fulfill(content_type="text/html", body="<span>✓ Limit set to 90%</span>")
+    page.wait_for_function("document.getElementById('cl-result').textContent.includes('90%')")
+    page.wait_for_function("window._clLimit === 90", timeout=3000)
+    assert _limit_shown(page) == ("90%", 90)
+    assert page.errors == []
+
+
+def _settings(mate, **values):
+    """Write these settings, and return every stored one."""
+    conn = sqlite3.connect(mate.db)
+    try:
+        conn.executemany("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", values.items())
+        conn.commit()
+        return dict(conn.execute("SELECT key, value FROM settings"))
+    finally:
+        conn.close()
+
+
+NIGHT = {"start": "23:00", "end": "07:00", "days": [0, 1, 2, 3, 4, 5, 6],
+         "prices": {"HOME": 0.15, "AC": None, "FAST": None, "HPC": None}}
+
+
+def test_a_band_that_cannot_be_saved_as_shown_is_not_saved(page, mate):
+    _settings(mate, cost_modes=json.dumps({"HOME": "tou"}), tou_bands=json.dumps([{**NIGHT, "days": []}]))
+    page.goto(f"{mate.url}/costs", wait_until="networkidle")
+    save = page.locator("#tou-form button[type=submit]")
+    page.locator("#tou-section").get_by_text("Add band").click()
+    band = page.locator(".band-block").nth(1)
+    assert {d.get_attribute("data-on") for d in page.locator(".band-block").first.locator(".day-toggle").all()} == {"1"}
+    band.locator(".band-start").fill("12:00")
+    band.locator(".band-price[data-type=HOME]").fill("0.30245")
+    asked = []
+    page.on("request", lambda r: asked.append(r.url) if r.url.endswith("/api/costs/tou") else None)
+    save.click()                                                # no end time: the browser points at the field
+    assert band.locator(".band-end").evaluate("e => e === document.activeElement && !e.validity.valid")
+    assert asked == []
+    band.locator(".band-end").fill("14:00")
+    for day in band.locator(".day-toggle").all():
+        day.click()
+    save.click()
+    page.locator("#tou-feedback").get_by_text("choose at least one day for every band").wait_for(timeout=5000)
+    assert band.locator(".band-start").input_value() == "12:00"
+    assert json.loads(_settings(mate)["tou_bands"]) == [{**NIGHT, "days": []}]      # priced as every day, and shown so
+    band.locator(".day-toggle").nth(5).click()
+    save.click()
+    page.locator("#tou-feedback").get_by_text("✓ Saved").wait_for(timeout=5000)
+    noon = json.loads(_settings(mate)["tou_bands"])[1]
+    assert (noon["start"], noon["end"], noon["days"], noon["prices"]["HOME"]) == ("12:00", "14:00", [5], 0.30245)
+    assert page.errors == []
+
+
+def test_an_emptied_base_price_is_gone_from_the_bands_too(page, mate):
+    _settings(mate, cost_modes=json.dumps({"HOME": "tou"}), tou_bands=json.dumps([NIGHT]), price_home_kwh="0.31")
+    page.goto(f"{mate.url}/costs", wait_until="networkidle")
+    cell = page.locator(".band-price[data-type=HOME]")
+    assert cell.get_attribute("placeholder") == "0.31"
+    page.locator("#price-input-HOME").fill("")
+    held = []
+    page.route("**/api/settings/prices", held.append)
+    with page.expect_request("**/api/settings/prices"):
+        page.locator("#prices-form button[type=submit]").click()
+    page.locator("#price-input-HOME").fill("0.7")               # typed after the save, not part of it
+    held[0].continue_()
+    page.locator("#prices-feedback").get_by_text("Saved").wait_for(timeout=5000)
+    assert cell.get_attribute("placeholder") == ""
+    assert "price_home_kwh" not in _settings(mate)
+    assert page.errors == []
+
+
+def test_a_type_on_bands_without_a_base_price_says_what_that_means(page, mate):
+    _settings(mate, cost_modes=json.dumps({"HOME": "tou"}), tou_bands=json.dumps([NIGHT]), price_home_kwh="0.31")
+    page.goto(f"{mate.url}/costs", wait_until="networkidle")
+    note = page.locator("#no-base-note-HOME")
+    save = page.locator("#prices-form button[type=submit]")
+    for typed, shown in (("", True), ("0.31", False), ("0", True)):     # zero is not a price either
+        before = note.is_visible()
+        page.locator("#price-input-HOME").fill(typed)
+        assert note.is_visible() == before, "what is not saved yet prices nothing"
+        with page.expect_response("**/api/settings/prices"):
+            save.click()
+        note.wait_for(state="visible" if shown else "hidden", timeout=5000)
+    page.reload(wait_until="networkidle")
+    assert note.is_visible() and "stays without a cost" in note.inner_text()
+    assert not page.locator("#no-base-note-AC").is_visible()            # a fixed price, no bands
+    page.locator("select[name=cost_mode_HOME]").select_option("flat")
+    note.wait_for(state="hidden", timeout=5000)
+    assert page.errors == []
+
+
+def _services(mate):
+    conn = sqlite3.connect(mate.db)
+    try:
+        return conn.execute("SELECT id, service_type, done_date, done_odometer_km, cost FROM maintenance_logs"
+                            " ORDER BY id").fetchall()
+    finally:
+        conn.close()
+
+
+def test_a_refused_visit_keeps_everything_that_was_typed(page, mate):
+    page.goto(f"{mate.url}/maintenance", wait_until="networkidle")
+    page.locator("[aria-controls=visit-form]").click()
+    form = page.locator("#visit-form")
+    assert not form.locator(".form-error").is_visible()
+    form.locator("input[name=date]").fill("2026-11-20")
+    form.locator("input[name=km]").fill("15200")
+    form.locator("input[name=note]").fill("first service")
+    form.locator("input[name=cost]").fill("89zl")
+    done = form.locator("input[name=service_type]").nth(1)
+    done.check()
+    form.locator("button").click()
+    form.get_by_text("The cost must be a number").wait_for(timeout=5000)
+    assert [form.locator(f"input[name={n}]").input_value() for n in ("date", "km", "note", "cost")] == [
+        "2026-11-20", "15200", "first service", "89zl"]
+    assert done.is_checked()
+    assert _services(mate) == []
+    assert page.locator(".lm-load-error").count() == 0
+    form.locator("input[name=cost]").fill("89,50")
+    form.locator("button").click()
+    page.get_by_text("first service").wait_for(timeout=5000)        # the page is redrawn with the visit in it
+    visit, item = _services(mate)
+    assert visit[1:] == ("event_service", "2026-11-20", 15200, 89.5) and item[2:4] == ("2026-11-20", 15200)
+    page.locator("#visit-form").wait_for(state="hidden", timeout=5000)
+    assert page.locator("#maint-content").count() == 1
+    assert page.errors == []
+
+
+def test_one_service_is_refused_saved_and_deleted_from_its_own_card(page, mate):
+    page.goto(f"{mate.url}/maintenance", wait_until="networkidle")
+    before = _services(mate)
+    card = page.locator("[id^=maint-log-]", has=page.locator("input[type=hidden][value=coolant_inspect]"))
+    button = page.locator(f"[aria-controls={card.get_attribute('id')}]")
+    button.click()
+    card.locator("input[name=cost]").fill("-15")
+    card.locator("input[name=note]").fill("topped up")
+    card.get_by_text("Save").click()
+    card.get_by_text("The cost must be a number").wait_for(timeout=5000)
+    assert card.locator("input[name=note]").input_value() == "topped up" and _services(mate) == before
+    card.locator("input[name=cost]").fill("15")
+    card.get_by_text("Save").click()
+    card.wait_for(state="hidden", timeout=5000)                 # the page is redrawn, every form closed
+    assert [row[1] for row in _services(mate)[len(before):]] == ["coolant_inspect"]
+    button = page.locator(f"[aria-controls={card.get_attribute('id')}]")    # its place in the list may be another
+    button.click()
+    card.locator("input[name=note]").fill("the next one")
+    for answer, left in (("Escape", 1), ("Enter", 0)):          # asked first: the button stands beside Save
+        card.get_by_title("Delete").click()
+        page.get_by_text("Delete the last entry of this service?").wait_for(timeout=5000)
+        page.keyboard.press(answer)
+        page.wait_for_timeout(400)
+        assert len(_services(mate)) == len(before) + left
+        assert not left or card.locator("input[name=note]").input_value() == "the next one"
+    card.wait_for(state="hidden", timeout=5000)
+    assert _services(mate) == before
     assert page.errors == []

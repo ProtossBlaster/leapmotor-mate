@@ -2032,36 +2032,33 @@ def save_ready_automation_config(form) -> None:
     set_setting(ready_automation_key(), json.dumps(cfg))
 
 
-def save_cost_config(mode: str, method: str, bands: list) -> None:
-    """Persist the Costs-page config. Bands are sanitised to {start,end,prices}."""
+_HH_MM = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")      # what a time field sends
+
+
+def save_cost_config(mode: str, method: str, bands: list) -> Optional[str]:
+    """Persist the Costs-page config. Returns None, or why nothing was saved: a band the page shows
+    must never be stored as another one, nor left out."""
     mode   = mode   if mode   in ("flat", "tou", "dynamic") else "flat"
     method = method if method in ("split", "start") else "split"
     clean = []
-    for b in bands or []:
-        if not isinstance(b, dict):
-            continue
-        start = str(b.get("start", "")).strip()
-        end   = str(b.get("end", "")).strip()
-        if not start or not end:
-            continue
-        prices, src = {}, (b.get("prices") or {})
-        for t in _TOU_TYPES:
-            try:
-                prices[t] = round(float(src.get(t)), 4)
-            except (TypeError, ValueError):
-                prices[t] = None
-        # Days of the week the band applies to (0=Mon … 6=Sun). Empty/invalid =
-        # every day, so a band always applies somewhere.
-        raw_days = b.get("days")
-        days = sorted({int(d) for d in raw_days
-                       if isinstance(d, (int, float)) and 0 <= int(d) <= 6}) \
-            if isinstance(raw_days, list) else []
-        if not days:
-            days = list(range(7))
-        clean.append({"start": start, "end": end, "days": days, "prices": prices})
+    for b in bands:
+        start, end, days, prices = (b.get(k) for k in ("start", "end", "days", "prices"))
+        if not all(isinstance(at, str) and _HH_MM.fullmatch(at) for at in (start, end)):
+            return "band_needs_hours"
+        # Days of the week the band applies to (0=Mon … 6=Sun).
+        if not isinstance(days, list) or not days or any(type(d) is not int or not 0 <= d <= 6 for d in days):
+            return "band_needs_day"
+        if not isinstance(prices, dict):
+            return "price_bad"
+        prices = {t: prices.get(t) for t in _TOU_TYPES}
+        if any(p is not None and (type(p) not in (int, float) or not 0 <= p <= sys.float_info.max)
+               for p in prices.values()):
+            return "price_bad"
+        clean.append({"start": start, "end": end, "days": sorted(set(days)), "prices": prices})
     set_setting("cost_mode", mode)
     set_setting("tou_method", method)
     set_setting("tou_bands", json.dumps(clean))
+    return None
 
 
 def _parse_hhmm(s) -> Optional[int]:
@@ -2132,21 +2129,28 @@ def _band_priced(bands: list, ctype: str) -> bool:
 
 
 def _resolve_band_price(bands: list, ctype: str, weekday: int, minute: int,
-                        base: float, base_set: bool):
+                        base: float) -> Optional[float]:
     """TYPE-AWARE band price for a moment (#106 fix): the first band covering this moment
     WITH a price set for this charge type wins — a blank cell means "this band is not for
     this type", so overlapping windows can serve different types (the home 23-07 off-peak and
     a public AC network's own 22-06 band coexist; each type reads its own). Previously the
     first time-matching band won for every type and a blank cell dropped straight to base,
     which silently killed any later overlapping band. No band prices this type at this
-    moment → the type's base price (is_set=False when that base isn't configured either →
-    not costed)."""
-    for b in bands:
-        if _band_covers(b, weekday, minute):
-            bp = (b.get("prices") or {}).get(ctype)
-            if bp is not None:
-                return float(bp), True
-    return base, base_set
+    moment → the type's base price, or None without one: a base price of zero is not a price."""
+    def band_price(offset: int) -> Optional[float]:
+        day, at = divmod((weekday * 1440 + minute + offset) % (7 * 1440), 1440)
+        for b in bands:
+            if _band_covers(b, day, at):
+                bp = (b.get("prices") or {}).get(ctype)
+                if bp is not None:
+                    return float(bp)
+        return None
+    price = band_price(0)
+    if price is None:
+        price = base or None
+    if price is None and band_price(1) is not None:
+        price = band_price(-1)      # 23:00-06:59 then 07:00-22:59: the minute between them has no other price
+    return price
 
 
 def _next_charge_start_utc(db, started_at, exclude_ids=()) -> Optional[str]:
@@ -2438,7 +2442,6 @@ def compute_cost(charge, config: Optional[dict] = None, ac_kwh: Optional[float] 
         config = get_cost_config()
     prices = get_charge_prices()
     key = PRICE_KEYS.get(location_type, "")
-    base_set = key in prices
     base = float(prices.get(key, 0.0) or 0.0)
 
     # Pricing mode PER CHARGE TYPE (#106): this charge's type picks its own mode; a config
@@ -2464,12 +2467,9 @@ def compute_cost(charge, config: Optional[dict] = None, ac_kwh: Optional[float] 
         dt = _local_dt(charge["started_at"])
         if dt is None:
             return round(energy * base, 2) if base else None
-        price, is_set = _resolve_band_price(bands, location_type,
-                                            dt.weekday(), dt.hour * 60 + dt.minute,
-                                            base, base_set)
-        if price == 0 and not _band_priced(bands, location_type):
-            return None       # tariffa base a zero → non è un prezzo, come nel ramo a tariffa fissa
-        return round(energy * price, 2)
+        price = _resolve_band_price(bands, location_type,
+                                    dt.weekday(), dt.hour * 60 + dt.minute, base)
+        return None if price is None else round(energy * price, 2)
 
     if config.get("method") == "start":
         return _start_band_cost()
@@ -2497,7 +2497,7 @@ def compute_cost(charge, config: Optional[dict] = None, ac_kwh: Optional[float] 
             power = abs((r["charge_voltage_v"] or 0) * (r["charge_current_a"] or 0)) / 1000.0
             samples.append((dt, power))
 
-    total_e, weighted, any_set = 0.0, 0.0, False
+    total_e, weighted = 0.0, 0.0
     for (dt0, p0), (dt1, p1) in zip(samples, samples[1:]):
         hours = (dt1 - dt0).total_seconds() / 3600.0
         if hours <= 0 or hours > 0.25:   # skip non-positive AND multi-hour gaps (charger
@@ -2506,17 +2506,15 @@ def compute_cost(charge, config: Optional[dict] = None, ac_kwh: Optional[float] 
         e = (p0 + p1) / 2.0 * hours
         if e <= 0:
             continue
-        price, is_set = _resolve_band_price(bands, location_type,
-                                            dt0.weekday(), dt0.hour * 60 + dt0.minute,
-                                            base, base_set)
-        any_set = any_set or is_set
+        price = _resolve_band_price(bands, location_type,
+                                    dt0.weekday(), dt0.hour * 60 + dt0.minute, base)
+        if price is None:
+            return None                # part of the energy has no price, so the charge has no cost
         total_e += e
         weighted += e * price
 
     if total_e <= 0:               # no usable curve → fall back to the start band
         return _start_band_cost()
-    if weighted == 0 and not _band_priced(bands, location_type):
-        return None                # stessa regola del ramo "start": una base a zero non è un prezzo
     # scale the time-weighted average price onto the authoritative (SOC) energy,
     # so the total stays consistent with the energy shown elsewhere.
     return round(energy * (weighted / total_e), 2)
@@ -2612,11 +2610,16 @@ def price_charges_the_sensor_missed() -> int:
 
 
 def _paid_by_its_group(row: dict) -> bool:
-    """Whether this charge has no cost of its own because a total typed for the whole group pays for it."""
+    """Whether this charge has no cost of its own because a total or a charger's figure typed for the whole
+    group pays for it. A figure typed on another piece before the merge covers that piece only, see
+    `_gross_figures`."""
     if row.get("cost_manual"):
         return True
-    parent = get_charge(row["merged_into_id"]) if row.get("merged_into_id") else {}
-    return bool(parent.get("cost_manual") or (parent.get("gross_kwh") or 0) > 0)
+    if row.get("merged_into_id") and get_charge(row["merged_into_id"]).get("cost_manual"):
+        return True
+    holder = row.get("gross_kwh_from")
+    return bool(holder and holder in _merged_piece_ids(_get(), row["id"])
+                and (get_charge(holder).get("gross_kwh") or 0) > 0)
 
 
 def _update_charge_type(db, charge_id: int, location_type: str,
@@ -3019,7 +3022,10 @@ def price_default_charges() -> int:
     for r in rows:
         if r["id"] in skip:
             continue
-        if update_charge_type(r["id"], r["location_type"]).get("cost") is not None:
+        if _paid_by_its_group(get_charge(r["id"])):
+            continue
+        # One row at a time: the other pieces of a merged charge keep the cost they have.
+        if update_charge_type(r["id"], r["location_type"], _segment=True).get("cost") is not None:
             priced += 1
         elif r["id"] in _unanswered:                 # silent: the others would each wait for the timeout
             _sensor_ask_at = time.monotonic() + _SENSOR_RETRY_S
@@ -3187,12 +3193,17 @@ def save_trip_note(trip_id: int, note: str,
     db.commit()
 
 
-def update_charge_price(key: str, value: float) -> None:
-    """Persist a base €/kWh price. Per the 'new charges only' rule, this does NOT
+def update_charge_price(key: str, value: Optional[float]) -> None:
+    """Persist a base €/kWh price; None removes it. Per the 'new charges only' rule, this does NOT
     retroactively recompute already-recorded charges: a charge's cost is frozen
     when its type is confirmed, and only charges confirmed from here on use the
     new price. Same goes for time-of-use band/mode edits."""
-    set_setting(key, str(value))
+    if value is None:
+        db = _conn_rw()
+        db.execute("DELETE FROM settings WHERE key = ?", (key,))
+        db.commit()
+    else:
+        set_setting(key, str(value))
 
 
 def import_charge_row(row: dict) -> str:
@@ -4406,8 +4417,9 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             fan_level, recirculation, climate_mode,
             fuel_level_pct, fuel_range_km, combined_range_km, fuel_liters, frame_ts,
             tire_fl_bar, tire_fr_bar, tire_rl_bar, tire_rr_bar,
-            tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm,
+            window_fr_open, window_rr_open
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             vehicle_id,
             datetime.now(timezone.utc).isoformat(),
@@ -4454,8 +4466,9 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             # Tyre pressures in bar, as the poller's client._bar reads them: kPa / 100, absent → NULL (D#483).
             *(None if (kpa := _sf(signals, k)) is None else round(kpa / 100.0, 2)
               for k in ("2646", "2653", "2660", "2667")),
-            # …and the car's own low-pressure alarm per wheel, as the poller reads it (absent → NULL).
+            # …and the car's own pressure alarm per wheel, as the poller reads it (absent → NULL).
             *(_si(signals, k) for k in ("2641", "2648", "2655", "2662")),
+            *(None if state is None else int(state) for state in (_wstates[1], _wstates[3])),   # the right windows
         ),
     )
     db.commit()
@@ -9205,17 +9218,20 @@ def flag_short_cloud_total(eb: dict, tot: dict, dist_km: float) -> dict:
 
 _TYRE_CORNERS = ("fl", "fr", "rl", "rr")
 
-# A tyre's word, by the bands the Vehicle page has always coloured it with: the car's own
-# low-pressure alarm or under 2.0 bar is too low, under 2.3 low, up to 3.0 normal, up to 3.3 high,
-# above too high. Too low and too high are red, low and high amber. One rule for both pages.
-_TYRE_RED = ("too_low", "too_high")
+# A tyre's word, by the bands the Vehicle page has always coloured it with: under 2.0 bar is too low,
+# under 2.3 low, up to 3.0 normal, up to 3.3 high, above too high. The car's own alarm makes it red, and
+# does not say which way the pressure is off: the bands do, and where they call it normal the word is
+# only a warning. Too low, too high and a warning are red, low and high amber. One rule for both pages.
+_TYRE_RED = ("too_low", "too_high", "warning")
 
 
 def tyre_status(bar, alarm=None):
-    """'too_low' | 'low' | 'normal' | 'high' | 'too_high', or None with no pressure to judge."""
+    """'too_low' | 'low' | 'normal' | 'high' | 'too_high' | 'warning', or None with no pressure to judge."""
     if bar is None:
         return None
-    if alarm == 1 or bar < 2.0:
+    if alarm == 1:
+        return "too_low" if bar < 2.3 else "warning" if bar <= 3.0 else "too_high"
+    if bar < 2.0:
         return "too_low"
     if bar < 2.3:
         return "low"
@@ -13104,7 +13120,7 @@ def assign_charging_place(charge_id, place_id):
 EVENT_GROUPS = {
     "security": ("unlocked",),
     "doors": ("door_driver", "door_passenger", "door_rear_left", "door_rear_right", "trunk"),
-    "windows": ("window_fl", "window_rl", "sunshade_level"),
+    "windows": ("window_fl", "window_fr", "window_rl", "window_rr", "sunshade_level"),
     "charging": ("cable", "v2l", "charge"),
     "climate": ("climate", "defrost", "rapid_heat", "rapid_cool"),
     "driving": ("ready", "trip"),
@@ -13121,7 +13137,7 @@ EVENT_GROUP_COLORS = {"security": "#f59e0b", "doors": "#a78bfa", "windows": "#38
                       "commands": "#94a3b8"}
 EVENT_ICONS = {
     "unlocked": "🔓", "door_driver": "🚪", "door_passenger": "🚪", "door_rear_left": "🚪",
-    "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_rl": "🪟",
+    "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_fr": "🪟", "window_rl": "🪟", "window_rr": "🪟",
     "sunshade_level": "☀️", "cable": "🔌", "v2l": "💡", "charge": "⚡", "climate": "🌡️", "defrost": "🧊", "rapid_heat": "🔥",
     "rapid_cool": "❄️", "ready": "🟢", "trip": "🗺", "command": "📲",
 }

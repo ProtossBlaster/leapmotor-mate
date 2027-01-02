@@ -7,6 +7,7 @@ import functools
 import hashlib
 import json
 import logging
+import math
 import os
 import re
 import sys
@@ -2894,21 +2895,28 @@ async def fuel_edit(request: Request):
                                       headers={"HX-Trigger": "fuelChanged"})
 
 
-def _maint_ctx(request: Request, error: str = "", visit_error: str = ""):
+def _maint_ctx(request: Request):
     """Shared context for the maintenance page + its HTMX partial responses."""
-    from datetime import date
     vehicle, _ = db_reader.get_vehicle()
     lang = db_reader.get_language()
     status = db_reader.get_latest_status() or {}
     vid = (vehicle or {}).get("id")
     if vid is not None:
-        maintenance.convert_tyre_days(vid, date.today())   # 5.0.0's two fixed days → entries, once
+        maintenance.convert_tyre_days(vid, db_reader.today_local())   # 5.0.0's two fixed days → entries, once
     data = maintenance.compute(vehicle, status.get("odometer_km"), lang)
     return _ctx(page="maintenance", vehicle=vehicle, maint=data,
                 tyres=maintenance.tyre_view(vid, lang), registry=maintenance.events_view(vid, lang),
-                event_kinds=maintenance.EVENT_KINDS, registry_error=error, visit_error=visit_error,
+                event_kinds=maintenance.EVENT_KINDS,
                 dist_unit=units.dist_unit(units.get_unit_system()),
-                m=maintenance.chrome(lang), today=date.today().isoformat())
+                m=maintenance.chrome(lang), today=db_reader.today_local().isoformat())
+
+
+def _maint_answer(request: Request, refused: str = "") -> HTMLResponse:
+    """The page with what was saved; or why nothing was, for the message slot of the form that sent it."""
+    if refused:
+        return _refusal(i18n.get_t(db_reader.get_language())(refused))
+    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request),
+                                      headers={"HX-Retarget": "#maint-content"})
 
 
 @app.get("/maintenance", response_class=HTMLResponse)
@@ -2918,75 +2926,65 @@ async def maintenance_page(request: Request):
 
 @app.post("/api/maintenance/log", response_class=HTMLResponse)
 async def maintenance_log(request: Request):
-    form = await request.form()
-    vehicle, _ = db_reader.get_vehicle()
-    st = (form.get("service_type") or "").strip()
-    dt = (form.get("date") or "").strip()
-    if vehicle and st and dt:
-        try:
-            # the km field is entered in the user's unit (mi for UK/US) → store as km
-            km = units.dist_to_km(float(form.get("km"))) if (form.get("km") or "") != "" else None
-        except (TypeError, ValueError):
-            km = None
-        cost = _form_number(form.get("cost"))
-        if cost is None or cost >= 0:
-            maintenance.add_log(vehicle["id"], st, dt, km, (form.get("note") or "").strip(), cost)
-    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request))
-
-
-def _form_number(raw) -> "float | None":
-    """A number typed in a form, comma or dot as the decimal mark; blank or not a number → None."""
-    raw = (raw or "").strip().replace(",", ".")
-    try:
-        return float(raw) if raw else None
-    except ValueError:
-        return None
-
-
-@app.post("/api/maintenance/event", response_class=HTMLResponse)
-async def maintenance_event(request: Request):
-    """One log-book entry (D#493). A blank odometer is the one Mate read that day; a cost or an
-    odometer that is not a number is refused, not dropped."""
+    """One item of the programme done on its own. A blank odometer is the one Mate read that day."""
     form = await request.form()
     vehicle, _ = db_reader.get_vehicle()
     err = ""
     if vehicle:
-        km_raw, cost_raw = (form.get("km") or "").strip(), (form.get("cost") or "").strip()
-        km, cost = _form_number(km_raw), _form_number(cost_raw)
-        if (km_raw and km is None) or (km is not None and km < 0):
-            err = "registry_bad_km"
-        elif cost_raw and cost is None:
-            err = "registry_bad_cost"
-        else:
-            err = maintenance.add_event(vehicle["id"], (form.get("kind") or "").strip(),
-                                        (form.get("date") or "").strip(),
-                                        units.dist_to_km(km) if km is not None else None,
-                                        (form.get("note") or "").strip()[:200], cost) or ""
-    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request, err))
+        typed, err = _typed_log(form)
+        err = err or maintenance.add_service(vehicle, (form.get("service_type") or "").strip(), **typed) or ""
+    return _maint_answer(request, err)
+
+
+def _form_number(raw) -> "float | None":
+    """A number typed in a form, comma or dot as the decimal mark; blank or not a finite number → None."""
+    raw = (raw or "").strip().replace(",", ".")
+    try:
+        number = float(raw) if raw else None
+    except ValueError:
+        return None
+    return number if number is None or math.isfinite(number) else None
+
+
+def _typed_log(form) -> tuple[dict, str]:
+    """The date, odometer, note and cost of a log form, and why they cannot be saved ("" when they can).
+    A number that is not one is refused, not dropped."""
+    km_raw, cost_raw = (form.get("km") or "").strip(), (form.get("cost") or "").strip()
+    km, cost = _form_number(km_raw), _form_number(cost_raw)
+    err = ""
+    if (km_raw and km is None) or (km is not None and km < 0):
+        err = "registry_bad_km"
+    elif cost_raw and cost is None:
+        err = "registry_bad_cost"
+    return {"day": (form.get("date") or "").strip(),
+            "km": units.dist_to_km(km) if km is not None else None,     # typed in the user's unit
+            "note": (form.get("note") or "").strip()[:200], "cost": cost}, err
+
+
+@app.post("/api/maintenance/event", response_class=HTMLResponse)
+async def maintenance_event(request: Request):
+    """One log-book entry (D#493). A blank odometer is the one Mate read that day."""
+    form = await request.form()
+    vehicle, _ = db_reader.get_vehicle()
+    err = ""
+    if vehicle:
+        typed, err = _typed_log(form)
+        err = err or maintenance.add_event(vehicle["id"], (form.get("kind") or "").strip(), **typed) or ""
+    return _maint_answer(request, err)
 
 
 @app.post("/api/maintenance/visit", response_class=HTMLResponse)
 async def maintenance_visit(request: Request):
     """One service visit and the items done in it (D#509): the date, the odometer, the total cost and
-    the note written once. A blank odometer is the one Mate read that day; a cost or an odometer that
-    is not a number is refused, not dropped."""
+    the note written once. A blank odometer is the one Mate read that day."""
     form = await request.form()
     vehicle, _ = db_reader.get_vehicle()
     err = ""
     if vehicle:
-        km_raw, cost_raw = (form.get("km") or "").strip(), (form.get("cost") or "").strip()
-        km, cost = _form_number(km_raw), _form_number(cost_raw)
-        if (km_raw and km is None) or (km is not None and km < 0):
-            err = "registry_bad_km"
-        elif cost_raw and cost is None:
-            err = "registry_bad_cost"
-        else:
-            err = maintenance.add_visit(vehicle, [str(v).strip() for v in form.getlist("service_type")],
-                                        (form.get("date") or "").strip(),
-                                        units.dist_to_km(km) if km is not None else None,
-                                        (form.get("note") or "").strip()[:200], cost) or ""
-    return templates.TemplateResponse(request, "partials/maintenance_content.html",
-                                      _maint_ctx(request, visit_error=err))
+        typed, err = _typed_log(form)
+        err = err or maintenance.add_visit(vehicle, [str(v).strip() for v in form.getlist("service_type")],
+                                           **typed) or ""
+    return _maint_answer(request, err)
 
 
 @app.post("/api/maintenance/event/delete", response_class=HTMLResponse)
@@ -3006,20 +3004,27 @@ async def maintenance_event_delete(request: Request):
 async def maintenance_tyre_prior(request: Request):
     """The kilometres each tyre set did before Mate, typed in the user's unit."""
     form = await request.form()
-    w, s = _form_number(form.get("winter")), _form_number(form.get("summer"))
-    err = maintenance.set_tyre_prior_km(units.dist_to_km(w) if w is not None else None,
-                                        units.dist_to_km(s) if s is not None else None) or ""
-    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request, err))
+    typed = [(form.get(k) or "").strip() for k in ("winter", "summer")]
+    km = [_form_number(raw) for raw in typed]
+    if any(raw and n is None for raw, n in zip(typed, km)):
+        err = "registry_bad_km"
+    else:
+        err = maintenance.set_tyre_prior_km(*(units.dist_to_km(n) for n in km)) or ""
+    return _maint_answer(request, err)
 
 
 @app.post("/api/maintenance/unlog", response_class=HTMLResponse)
 async def maintenance_unlog(request: Request):
     form = await request.form()
     vehicle, _ = db_reader.get_vehicle()
-    st = (form.get("service_type") or "").strip()
-    if vehicle and st:
-        maintenance.delete_log(vehicle["id"], st)
-    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request))
+    try:
+        log_id = int(form.get("id") or "")
+    except ValueError:
+        log_id = None
+    if vehicle and log_id is not None:
+        maintenance.delete_log(vehicle["id"], (form.get("service_type") or "").strip(), log_id,
+                               form.get("created_at") or "")
+    return _maint_answer(request)
 
 
 @app.post("/api/maintenance/baseline", response_class=HTMLResponse)
@@ -4061,11 +4066,11 @@ async def wallbox_profile_load(request: Request, profile_id: str):
     db_reader.set_setting("wallbox_entities", profile.get("wallbox_entities", ""))
     db_reader.set_setting("wallbox_enabled", profile.get("wallbox_enabled", "0"))
     db_reader.set_setting("wallbox_auto_home", profile.get("wallbox_auto_home", "0"))
-    for price_key in ("price_home_kwh", "price_ac_kwh", "price_fast_kwh", "price_hpc_kwh"):
-        val = profile.get(price_key)
-        if val is not None:
+    for price_key in db_reader.PRICE_KEYS.values():
+        if price_key in profile:                     # null: the profile has no price there
             try:
-                db_reader.update_charge_price(price_key, float(val))
+                val = profile[price_key]
+                db_reader.update_charge_price(price_key, None if val is None else float(val))
             except (ValueError, TypeError):
                 pass
     db_reader.set_setting("wallbox_active_profile", profile_id)
@@ -4784,34 +4789,27 @@ def _charge_facts(curve: dict) -> dict:
 
 @app.post("/api/settings/prices", response_class=HTMLResponse)
 async def save_prices(request: Request):
+    """Save the base prices the form sends: an empty field is no price, a field not sent stays as it is."""
     form = await request.form()
-    for key in ["price_home_kwh", "price_ac_kwh", "price_fast_kwh", "price_hpc_kwh"]:
-        val = form.get(key)
-        if val:
-            try:
-                db_reader.update_charge_price(key, float(val))
-            except ValueError:
-                pass
+    t = i18n.get_t(db_reader.get_language())
+    prices = {}
+    for key in db_reader.PRICE_KEYS.values():
+        if key in form:
+            typed, price = form[key].strip(), _form_number(form[key])
+            if (typed and price is None) or (price is not None and price < 0):
+                return _refusal(t("price_bad"))
+            prices[key] = price
+    for key, price in prices.items():
+        db_reader.update_charge_price(key, price)
     # If a profile is active, keep the indicator and sync the new prices into its snapshot
     # so that reloading the profile later restores the updated values.
     active_id = db_reader.get_setting("wallbox_active_profile", "")
-    if active_id:
-        profiles = _get_wallbox_profiles()
-        updated = False
-        for p in profiles:
-            if p["id"] == active_id:
-                for price_key in ("price_home_kwh", "price_ac_kwh", "price_fast_kwh", "price_hpc_kwh"):
-                    val = form.get(price_key)
-                    if val:
-                        try:
-                            p[price_key] = float(val)
-                            updated = True
-                        except ValueError:
-                            pass
-                break
-        if updated:
+    profiles = _get_wallbox_profiles() if active_id else []
+    for p in profiles:
+        if p["id"] == active_id:
+            p.update(prices)
             _set_wallbox_profiles(profiles)
-    t = i18n.get_t(db_reader.get_language())
+            break
     return HTMLResponse(f'<span style="color:var(--green);font-size:13px">{t("costs_saved")}</span>')
 
 
@@ -4837,13 +4835,17 @@ async def save_cost_tou(request: Request):
     """Save the calc method + the user's time bands (JSON from the band editor)."""
     form = await request.form()
     try:
-        bands = json.loads(form.get("bands_json", "[]") or "[]")
-    except (ValueError, TypeError):
-        bands = []
+        bands = json.loads(form.get("bands_json") or "")
+    except ValueError:
+        bands = None
+    if not isinstance(bands, list) or not all(isinstance(b, dict) for b in bands):
+        return Response(status_code=400)         # not what the page sends: the saved bands stay
     cfg = db_reader.get_cost_config()
-    db_reader.save_cost_config(cfg["mode"], form.get("tou_method", "split"), bands)
-    # NOTE: recomputing existing charge costs from the bands is the next step.
     t = i18n.get_t(db_reader.get_language())
+    refused = db_reader.save_cost_config(cfg["mode"], form.get("tou_method", "split"), bands)
+    if refused:
+        return _refusal(t(refused))
+    # NOTE: recomputing existing charge costs from the bands is the next step.
     return HTMLResponse(f'<span style="color:var(--green);font-size:13px">{t("costs_saved")}</span>')
 
 
@@ -4947,7 +4949,7 @@ def _ntfy_push():
     return ntfy_push
 
 
-def _ntfy_refusal(text: str) -> HTMLResponse:
+def _refusal(text: str) -> HTMLResponse:
     from html import escape as _esc
     return HTMLResponse(f'<span style="color:var(--red);font-size:13px">✗ {_esc(text)}</span>', status_code=400)
 
@@ -4958,9 +4960,9 @@ def _ntfy_form(form, t):
     server = (form.get("ntfy_server") or "").strip().rstrip("/") or np.DEFAULT_SERVER
     topic = (form.get("ntfy_topic") or "").strip()
     if not np.valid_server(server):
-        return None, None, _ntfy_refusal(t("ntfy_bad_server"))
+        return None, None, _refusal(t("ntfy_bad_server"))
     if (topic or form.get("ntfy_enabled") in ("1", "on", "true")) and not np.valid_topic(topic):
-        return None, None, _ntfy_refusal(t("ntfy_bad_topic"))
+        return None, None, _refusal(t("ntfy_bad_topic"))
     return server, topic, None
 
 
@@ -4995,7 +4997,7 @@ async def test_ntfy(request: Request):
     if refused:
         return refused
     if not topic:
-        return _ntfy_refusal(t("ntfy_bad_topic"))
+        return _refusal(t("ntfy_bad_topic"))
     np = _ntfy_push()
     token = (form.get("ntfy_token") or "").strip() or db_reader.get_secret("ntfy_token", "")
     ok, reason = await run_in_threadpool(
@@ -6339,7 +6341,7 @@ async def charge_detect_settings(request: Request):
     except (ValueError, TypeError):
         return HTMLResponse('<span style="color:var(--red)">Invalid value</span>', status_code=400)
     db_reader.set_setting("charge_detect_min_a", str(amps))
-    return HTMLResponse(f'<span style="color:var(--green)">✓ {amps:g} A</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">✓ {_nice(amps)} A</span>')
 
 
 # Defaults + safe ranges for the Advanced tunables. The reconstruction floor is
@@ -6411,7 +6413,7 @@ async def capacity_settings(request: Request):
     # Before v3.14.1 only the wizard could answer it, so a car corrected properly from here went on
     # being accused — @cookingeek, on the first install with two real cars.
     db_reader.mark_vehicle_configured()
-    return HTMLResponse(f'<span style="color:var(--green)">✓ {kwh:g} kWh</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">✓ {_nice(kwh)} kWh</span>')
 
 
 _BOOST_DEFAULT_S = 300   # 5 min — covers the "got in the car → started driving" window
@@ -7308,7 +7310,7 @@ def _cmd_error_html(msg: str) -> str:
     """HTML for a FAILED command. A 'timeout_car' (cloud accepted the command but the car
     didn't confirm in time = weak coverage / standby) and a cloud-unreachable error are shown
     as AMBER notices — it's the car or the network, not a Mate bug — while genuine errors stay
-    red. data-warn keeps the message visible (no grid refetch)."""
+    red. data-warn on each tells the page that nothing is in progress and keeps the message up to be read."""
     t = i18n.get_t(db_reader.get_language())
     outcome = command_client._classify_outcome(False, msg)
     if outcome == "timeout_car":
@@ -7318,7 +7320,7 @@ def _cmd_error_html(msg: str) -> str:
     # The message is the cloud's answer or an exception's text, and htmx puts this into the page:
     # escaped, it is shown as written and never run.
     from html import escape as _esc
-    return f'<span style="color:var(--red)">✗ {_esc(str(msg))}</span>'
+    return f'<span data-warn="1" style="color:var(--red)">✗ {_esc(str(msg))}</span>'
 
 
 def _command_confirmed(expected: dict, signals: dict) -> bool:

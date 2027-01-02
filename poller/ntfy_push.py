@@ -37,7 +37,7 @@ TITLE = "Leapmotor Mate"
 GROUPS = {
     "security": ("unlocked",),
     "doors": ("door_driver", "door_passenger", "door_rear_left", "door_rear_right", "trunk"),
-    "windows": ("window_fl", "window_rl"),
+    "windows": ("window_fl", "window_fr", "window_rl", "window_rr"),
     "charging": ("cable", "v2l"),
     "climate": ("climate", "defrost", "rapid_heat", "rapid_cool"),
     "driving": ("ready",),

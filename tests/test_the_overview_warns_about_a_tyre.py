@@ -2,8 +2,9 @@
 
 @michapr asked for it beside the A/C target: a tyre going down should be seen without opening the
 Vehicle page. The Overview gives one word for all four tyres, the worst one, by the same bands the
-Vehicle page colours each tyre with: the car's own low-pressure alarm or under 2.0 bar is too low,
-under 2.3 low, up to 3.0 normal, up to 3.3 high, above too high.
+Vehicle page colours each tyre with: under 2.0 bar is too low, under 2.3 low, up to 3.0 normal, up to
+3.3 high, above too high. The car's own alarm is red at any pressure. It comes on for a tyre pumped too
+hard as for a soft one, so the word is the pressure's, and only "Warning" where the pressure looks right.
 
 The Overview refreshes every 30 seconds, so it cannot ask the cloud as the Vehicle page does: it
 reads the last pressures the poller stored, and the car's alarm flags are stored beside them.
@@ -21,7 +22,8 @@ _BASE = {"2646": 250, "2653": 250, "2660": 250, "2667": 250}
 @pytest.mark.parametrize("bar, alarm, status", [
     (2.5, 0, "normal"), (2.3, 0, "normal"), (3.0, 0, "normal"),
     (2.29, 0, "low"), (2.0, 0, "low"), (1.99, 0, "too_low"),
-    (2.5, 1, "too_low"),                                  # the car's own alarm wins over the number
+    (2.29, 1, "too_low"), (2.3, 1, "warning"), (2.5, 1, "warning"), (3.0, 1, "warning"),
+    (3.01, 1, "too_high"), (3.49, 1, "too_high"),
     (3.01, 0, "high"), (3.3, 0, "high"), (3.31, 0, "too_high"),
     (None, 0, None), (None, 1, None), (2.5, None, "normal"),
 ])
@@ -55,7 +57,13 @@ def test_the_car_s_alarm_is_stored_and_read(tmp_path, monkeypatch):
     db = _seed(tmp_path, monkeypatch)
     _store(db, **{"2648": 1})                   # front right, alarm on at 2.5 bar
     w = db_reader.tyre_warning()
-    assert w["status"] == "too_low" and w["tyres"] == ["fr"]
+    assert w["status"] == "warning" and w["tyres"] == ["fr"]
+
+
+def test_a_warning_comes_before_a_merely_low_tyre(tmp_path, monkeypatch):
+    db = _seed(tmp_path, monkeypatch)
+    _store(db, **{"2646": 210, "2662": 1})      # front left low (amber), rear right's alarm on at 2.5
+    assert db_reader.tyre_warning() == {"status": "warning", "tyres": ["rr"]}
 
 
 def test_four_normal_tyres_say_normal(tmp_path, monkeypatch):
@@ -96,7 +104,7 @@ def test_the_web_writer_stores_the_alarm_too(tmp_path, monkeypatch):
     db_reader.save_fresh_signals({**_BASE, "1204": 60, "2641": 1, "2648": 0, "2655": 0, "2662": 0},
                                   "VIN1")
     w = db_reader.tyre_warning()
-    assert w["status"] == "too_low" and w["tyres"] == ["fl"]
+    assert w["status"] == "warning" and w["tyres"] == ["fl"]
 
 
 def _card(tmp_path, monkeypatch, **sig):
@@ -130,3 +138,16 @@ def test_the_overview_row_links_to_the_vehicle_page(tmp_path, monkeypatch):
 def test_the_overview_says_normal_in_green(tmp_path, monkeypatch):
     row = _row(_card(tmp_path, monkeypatch))
     assert row is not None and "Normal" in row and "text-emerald-400" in row
+
+
+@pytest.mark.parametrize("kpa, word", [(349, "Too high"), (250, "Warning"), (154, "Too low")])
+def test_both_pages_give_a_tyre_with_the_alarm_on_the_same_red_word(tmp_path, monkeypatch, kpa, word):
+    import main
+    sig = {"2660": kpa, "2655": 1}
+    row = _row(_card(tmp_path, monkeypatch, **sig))
+    assert f">{word} ›" in row and "text-red-400" in row
+    vs = main._parse_vehicle_status({**_BASE, **sig}, "VIN1")
+    html = main.templates.env.get_template("partials/vehicle_status.html").render(
+        vs=vs, t=main.i18n.get_t("en"), vehicle={}, lang="en")
+    tile = html.split("Rear left", 1)[1][:600]
+    assert word in tile and "text-red-400" in tile

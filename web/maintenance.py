@@ -11,7 +11,7 @@ converted to the user's unit (mi for UK/US) only for display + form input.
 """
 import json
 import sqlite3
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Optional
 
@@ -73,7 +73,6 @@ _CHROME = {
     "save":         {"en": "Save",                   "it": "Salva", "fr": "Enregistrer", "de": "Speichern", "pt-PT": "Guardar", "pl": "Zapisz", "nl": "Opslaan", "es": "Guardar", "cs": "Uložit", "hr": "Spremi"},
     "cancel":       {"en": "Cancel",                 "it": "Annulla", "fr": "Annuler", "de": "Abbrechen", "pt-PT": "Cancelar", "pl": "Anuluj", "nl": "Annuleren", "es": "Cancelar", "cs": "Zrušit", "hr": "Odustani"},
     "last":         {"en": "Last",                   "it": "Ultimo", "fr": "Dernier", "de": "Zuletzt", "pt-PT": "Último", "pl": "Ostatnio", "nl": "Laatst", "es": "Última", "cs": "Naposledy", "hr": "Zadnje"},
-    "never":        {"en": "Never logged",           "it": "Mai registrato", "fr": "Jamais enregistré", "de": "Nie eingetragen", "pt-PT": "Nunca registado", "pl": "Nigdy nie zapisano", "nl": "Nooit vastgelegd", "es": "Nunca registrada", "cs": "Dosud nezapsáno", "hr": "Nikad zabilježeno"},
     "from_delivery":{"en": "since delivery",         "it": "dalla consegna", "fr": "depuis la livraison", "de": "seit Übergabe", "pt-PT": "desde a entrega", "pl": "od odbioru", "nl": "sinds aflevering", "es": "desde la entrega", "cs": "od převzetí", "hr": "od preuzimanja"},
     "interval":     {"en": "interval",               "it": "intervallo", "fr": "intervalle", "de": "Intervall", "pt-PT": "intervalo", "pl": "interwał", "nl": "interval", "es": "intervalo", "cs": "interval", "hr": "interval"},
     "no_pack_title":{"en": "Schedule not available for this model yet", "it": "Programma non ancora disponibile per questo modello", "fr": "Programme pas encore disponible pour ce modèle", "de": "Plan für dieses Modell noch nicht verfügbar", "pt-PT": "Plano ainda não disponível para este modelo", "pl": "Plan niedostępny jeszcze dla tego modelu", "nl": "Schema nog niet beschikbaar voor dit model", "es": "Todavía no hay plan disponible para este modelo", "cs": "Plán pro tento model zatím není k dispozici", "hr": "Plan još nije dostupan za ovaj model"},
@@ -144,10 +143,10 @@ def _ensure_table(conn) -> None:
 
 
 def latest_logs(vehicle_id: int) -> dict:
-    """Most-recent log per service_type → {service_type: {done_date, done_odometer_km, note}}."""
+    """Most-recent log per service_type → {service_type: {id, created_at, done_date, done_odometer_km, note, cost}}."""
     try:
         rows = db_reader._get().execute(
-            "SELECT service_type, done_date, done_odometer_km, note, cost FROM maintenance_logs "
+            "SELECT id, created_at, service_type, done_date, done_odometer_km, note, cost FROM maintenance_logs "
             "WHERE vehicle_id=? ORDER BY done_date DESC, id DESC", (vehicle_id,)).fetchall()
     except sqlite3.OperationalError:
         return {}
@@ -167,15 +166,14 @@ def add_log(vehicle_id: int, service_type: str, done_date: str,
     conn.commit()
 
 
-def delete_log(vehicle_id: int, service_type: str) -> None:
-    """Remove the most recent log for a service_type (an 'undo' for a mis-entry)."""
+def delete_log(vehicle_id: int, service_type: str, log_id: int, created_at: str) -> None:
+    """Remove one log of a service, the one the page showed: SQLite gives the id of a deleted last row to
+    the next one, so the time it was written has to match too."""
     conn = db_reader._conn_rw()
     _ensure_table(conn)
-    row = conn.execute("SELECT id FROM maintenance_logs WHERE vehicle_id=? AND service_type=? "
-                       "ORDER BY done_date DESC, id DESC LIMIT 1", (vehicle_id, service_type)).fetchone()
-    if row:
-        conn.execute("DELETE FROM maintenance_logs WHERE id=?", (row["id"],))
-        conn.commit()
+    conn.execute("DELETE FROM maintenance_logs WHERE id=? AND created_at=? AND vehicle_id=? AND service_type=?",
+                 (log_id, created_at, vehicle_id, service_type))
+    conn.commit()
 
 
 def get_baseline():
@@ -248,9 +246,11 @@ def _iso_day(s: str) -> Optional[date]:
 def _daily_odometer(vehicle_id: int) -> dict:
     """{local day: highest odometer read that day} of one car, from the positions it recorded."""
     rows = db_reader._get().execute(
-        "SELECT substr(recorded_at, 1, 13) AS h, MAX(recorded_at) AS t, MAX(odometer_km) AS o "
+        # By the quarter of an hour: local midnight is never inside one, in any time zone.
+        "SELECT MAX(recorded_at) AS t, MAX(odometer_km) AS o "
         "FROM positions WHERE vehicle_id = ? AND odometer_km IS NOT NULL AND odometer_km > 0 "
-        "GROUP BY h ORDER BY h", (vehicle_id,)).fetchall()
+        "GROUP BY substr(recorded_at, 1, 14), CAST(substr(recorded_at, 15, 2) AS INTEGER) / 15",
+        (vehicle_id,)).fetchall()
     tz = db_reader._local_tz()
     daily: dict = {}
     for r in rows:
@@ -291,22 +291,42 @@ def add_event(vehicle_id: int, kind: str, day: str, km: Optional[float], note: s
 SERVICE = "service"
 
 
-def add_visit(vehicle: dict, service_types, day: str, km: Optional[float], note: str,
-              cost: Optional[float]) -> Optional[str]:
-    """Write one service visit and every item done in it. Returns None, or why nothing was written."""
+def _service_refusal(vehicle: dict, service_types: list, day: str, cost: Optional[float]) -> Optional[str]:
+    """Why these items of the programme cannot be logged as done, or None."""
     pack = load_pack(vehicle.get("car_type")) or {"items": []}
     known = {it["service_type"] for it in pack["items"]}
-    items = list(dict.fromkeys(st for st in service_types))
-    if not items:
+    if not service_types:
         return "visit_no_items"
-    if any(st not in known for st in items):
+    if any(st not in known for st in service_types):
         return "registry_bad_kind"
-    d = _iso_day(day)
-    if d is None:
+    if _iso_day(day) is None:
         return "registry_bad_date"
     if cost is not None and cost < 0:
         return "registry_bad_cost"
-    vehicle_id = vehicle["id"]
+    return None
+
+
+def add_service(vehicle: dict, service_type: str, day: str, km: Optional[float], note: str,
+                cost: Optional[float]) -> Optional[str]:
+    """Write one item of the programme done on its own. Returns None, or why nothing was written. A blank
+    odometer is the one Mate read that day."""
+    refused = _service_refusal(vehicle, [service_type], day, cost)
+    if refused:
+        return refused
+    if km is None:
+        km = _odometer_on(_daily_odometer(vehicle["id"]), _iso_day(day))
+    add_log(vehicle["id"], service_type, _iso_day(day).isoformat(), km, note, cost)
+    return None
+
+
+def add_visit(vehicle: dict, service_types, day: str, km: Optional[float], note: str,
+              cost: Optional[float]) -> Optional[str]:
+    """Write one service visit and every item done in it. Returns None, or why nothing was written."""
+    items = list(dict.fromkeys(service_types))
+    refused = _service_refusal(vehicle, items, day, cost)
+    if refused:
+        return refused
+    d, vehicle_id = _iso_day(day), vehicle["id"]
     if km is None:
         km = _odometer_on(_daily_odometer(vehicle_id), d)
     conn = db_reader._conn_rw()
@@ -477,7 +497,7 @@ def tyre_seasons(vehicle_id: Optional[int], today: date) -> Optional[dict]:
 def tyre_view(vehicle_id: Optional[int], lang: str) -> Optional[dict]:
     """tyre_seasons() of today, with the dates and distances as the page shows them."""
     import i18n
-    s = tyre_seasons(vehicle_id, datetime.now().date())
+    s = tyre_seasons(vehicle_id, db_reader.today_local())
     if s is None:
         return None
     system = units.get_unit_system()
@@ -618,7 +638,7 @@ def compute(vehicle: Optional[dict], current_km: Optional[float], lang: str) -> 
     logs = latest_logs(vehicle_id) if vehicle_id is not None else {}
     bdate_s, bkm, b_explicit = get_baseline()
     bdate = _parse_date(bdate_s)
-    today = datetime.now().date()
+    today = db_reader.today_local()
 
     items, n_over, n_soon, n_ok = [], 0, 0, 0
     for it in pack["items"]:
@@ -694,6 +714,8 @@ def compute(vehicle: Optional[dict], current_km: Optional[float], lang: str) -> 
             "last_text": last_text,
             "from_log": from_log,
             "last_cost": log.get("cost") if from_log else None,
+            "log_id": log.get("id") if from_log else None,
+            "log_created_at": log.get("created_at") if from_log else None,
             "km_pct": km_pct,
             "time_pct": time_pct,
         })
@@ -715,6 +737,5 @@ def compute(vehicle: Optional[dict], current_km: Optional[float], lang: str) -> 
         "baseline_explicit": b_explicit,
         "baseline_km_input": round(units.dist_val(bkm, 0, system)) if bkm is not None else 0,
         "current_km_disp": units.dist(current_km, 0) if current_km is not None else None,
-        "current_km_input": units.dist_val(current_km, 0, system) if current_km is not None else None,
         "dist_unit": units.dist_unit(system),
     }

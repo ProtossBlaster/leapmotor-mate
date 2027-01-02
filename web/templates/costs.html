@@ -45,7 +45,7 @@
       <span id="base-note-dynamic" class="{% if 'dynamic' not in cost_modes.values() %}hidden{% endif %}">{{ t('cost_dynamic_base_note') }}</span>
     </p>
 
-    <form hx-post="api/settings/prices" hx-target="#prices-feedback" hx-swap="innerHTML" style="margin:0">
+    <form id="prices-form" hx-post="api/settings/prices" hx-target="#prices-feedback" hx-swap="innerHTML" style="margin:0">
       <div class="space-y-3">
         {% for key, icon, label, setting_key, color in price_rows %}
         <div class="bg-slate-950 rounded-xl p-3 sm:p-4 border border-slate-900">
@@ -125,6 +125,9 @@
           </div>
           <div id="no-fallback-note-{{ key }}" class="text-[11px] text-amber-300 mt-1 {% if cost_modes[key] != 'dynamic' or has_price %}hidden{% endif %}">
             {{ t('cost_dynamic_no_fallback') }}
+          </div>
+          <div id="no-base-note-{{ key }}" class="text-[11px] text-amber-300 mt-1 {% if cost_modes[key] != 'tou' or has_price %}hidden{% endif %}">
+            {{ t('cost_tou_no_base') }}
           </div>
           {# Per-type dynamic sensor picker, lazy-loaded the first time this type turns dynamic.
              hx-target="this" is LOAD-BEARING: without it the div INHERITS the enclosing prices
@@ -268,6 +271,11 @@
   // and looked live even while DC/HPC were on Fisso, so it silently never priced anything).
   let CURRENT_MODES = {{ cost_modes_json|safe }};
 
+  function refreshNoBaseNotes() {       // by the saved prices: what is typed prices nothing yet
+    TOU_TYPES.forEach((t) => document.getElementById('no-base-note-' + t)
+      .classList.toggle('hidden', CURRENT_MODES[t] !== 'tou' || parseFloat(BASE_PRICES[t]) > 0));
+  }
+
   function updateModeUI() {
     // Per-type modes (#106 fix): the TOU editor shows when ANY type uses bands; the base-price
     // notes reflect whether any type is in TOU / dynamic; each dynamic type reveals its own
@@ -321,6 +329,7 @@
       if (noFallback) noFallback.classList.toggle('hidden', mode !== 'dynamic' || priced);
     });
     refreshBandAvailability();
+    refreshNoBaseNotes();
   }
 
   const BAND_DISABLED_HINT = "{{ t('band_price_disabled_for_type') }}";
@@ -371,7 +380,7 @@
   function buildBlock(band) {
     band = band || {};
     const prices = band.prices || {};
-    const days = Array.isArray(band.days) ? band.days : [0, 1, 2, 3, 4, 5, 6];
+    const days = (band.days || []).length ? band.days : [0, 1, 2, 3, 4, 5, 6];      // none stored = every day, as it is priced
 
     const block = document.createElement('div');
     block.className = "band-block bg-slate-950 rounded-xl p-3 border border-slate-800 space-y-3";
@@ -384,8 +393,8 @@
     timeWrap.className = "flex items-center gap-2";
     const arrow = document.createElement('span');
     arrow.className = "text-slate-500"; arrow.textContent = "→";
-    timeWrap.append(mkInput('time', band.start || "", "band-start w-28"), arrow,
-                    mkInput('time', band.end || "", "band-end w-28"));
+    timeWrap.append(mkInput('time', band.start || "", "band-start w-28", { required: true }), arrow,
+                    mkInput('time', band.end || "", "band-end w-28", { required: true }));
 
     const daysWrap = document.createElement('div');
     daysWrap.className = "flex flex-wrap gap-1 band-days";
@@ -430,7 +439,7 @@
       eur.className = "text-slate-500 text-xs"; eur.textContent = CURRENCY_SYMBOL;
       const v = (prices[t] !== undefined && prices[t] !== null) ? prices[t] : "";
       const inp = mkInput('number', v, "band-price w-20 text-right",
-                          { step: "0.01", min: "0" });   // no max — see the base-price input (disc #265)
+                          { step: "any", min: "0" });   // no max, no step — see the base-price input (disc #265)
       inp.dataset.type = t;
       inp.placeholder = BASE_PRICES[t] || "";   // empty → base price is used
       lab.append(name, eur, inp);
@@ -440,6 +449,17 @@
     block.append(row1, row2);
     return block;
   }
+
+  // A base price just saved is what an empty cell of every band falls back to.
+  document.getElementById('prices-form').addEventListener('htmx:afterRequest', (e) => {
+    if (e.detail.elt.id !== 'prices-form' || !e.detail.successful) return;
+    TOU_TYPES.forEach((t) => {
+      BASE_PRICES[t] = e.detail.requestConfig.parameters[document.getElementById('price-input-' + t).name];
+      document.querySelectorAll('.band-price[data-type="' + t + '"]')
+        .forEach((inp) => { inp.placeholder = BASE_PRICES[t]; });
+    });
+    refreshNoBaseNotes();
+  });
 
   function refreshEmpty() {
     const has = document.querySelectorAll('#bands-list .band-block').length > 0;
@@ -457,7 +477,6 @@
     document.querySelectorAll('#bands-list .band-block').forEach((bl) => {
       const start = bl.querySelector('.band-start').value;
       const end = bl.querySelector('.band-end').value;
-      if (!start || !end) return;
       const days = [...bl.querySelectorAll('.day-toggle')]
         .filter((b) => b.dataset.on === "1")
         .map((b) => parseInt(b.dataset.day));

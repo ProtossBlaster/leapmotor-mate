@@ -183,7 +183,7 @@
   <a href="vehicle" class="flex justify-between gap-2 text-slate-400 hover:text-white col-span-2"
      {% if tyres.tyres %}data-tip="{% for w in tyres.tyres %}{{ ', ' if not loop.first }}{{ t('tyre_' ~ w) }}{% endfor %}"{% endif %}>
     <span class="min-w-0 break-words">{{ t('tyre_pressure') }}</span>
-    <span id="tyre-warning" class="font-semibold whitespace-nowrap {{ {'too_low': 'text-red-400', 'low': 'text-amber-400', 'normal': 'text-emerald-400', 'high': 'text-amber-400', 'too_high': 'text-red-400'}[tyres.status] }}">{{ t('tyre_' ~ tyres.status) }} ›</span>
+    <span id="tyre-warning" class="font-semibold whitespace-nowrap {{ {'too_low': 'text-red-400', 'low': 'text-amber-400', 'normal': 'text-emerald-400', 'high': 'text-amber-400', 'too_high': 'text-red-400', 'warning': 'text-red-400'}[tyres.status] }}">{{ t('tyre_' ~ tyres.status) }} ›</span>
   </a>
   {% endif %}
   {# The car has to have SAID something. A C10 never sends 1255 (#256), and printing "Inactive"
@@ -223,7 +223,7 @@
          lands there. Printing the age twice under one label would be two correct numbers saying
          the same thing, which reads as a defect even when both are right. -->
     <span class="{{ 'text-amber-400' if status.data_age else 'text-white' }} font-medium whitespace-nowrap"
-          {% if status.data_age %}title="{{ t('data_age_hint') }}"{% endif %}>
+          {% if status.data_age %}tabindex="0" data-tip="{{ t('data_age_hint') }}"{% endif %}>
       {{ ago(status.data_age_s if status.data_age_s is not none else status.last_seen_s) }}
     </span>
   </div>
