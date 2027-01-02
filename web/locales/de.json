@@ -597,6 +597,7 @@
     "mqtt_connected": "Verbunden",
     "mqtt_failed": "Fehlgeschlagen",
     "mqtt_saved": "✓ Gespeichert — kein Neustart nötig",
+    "mqtt_port_bad": "Nicht gespeichert: Der Port ist eine Zahl von 1 bis 65535.",
     "db_section": "Datenbank",
     "db_size_label": "Datenbankgröße",
     "retention_label": "Rohe GPS‑Punkte behalten für (Monate)",

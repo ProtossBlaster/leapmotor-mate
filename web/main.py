@@ -5398,6 +5398,11 @@ async def save_mqtt(request: Request):
     """Save the MQTT bridge config (broker + options). Opt-in via the enable flag."""
     form = await request.form()
     def flag(name): return "1" if form.get(name) in ("1", "on", "true") else "0"
+    t = i18n.get_t(db_reader.get_language())
+    # Switching it off is never refused: a bridge that is off does not read the port.
+    port = form.get("mqtt_port", db_reader.get_setting("mqtt_port", ""))
+    if flag("mqtt_enabled") == "1" and mqtt_check.port_number(port) is None:
+        return HTMLResponse(f'<span style="color:var(--red);font-size:13px">✗ {t("mqtt_port_bad")}</span>', status_code=400)
     db_reader.set_setting("mqtt_enabled", flag("mqtt_enabled"))
     db_reader.set_setting("mqtt_discovery", flag("mqtt_discovery"))
     db_reader.set_setting("mqtt_tls", flag("mqtt_tls"))
@@ -5410,7 +5415,6 @@ async def save_mqtt(request: Request):
                     db_reader.set_secret(key, val)
             else:
                 db_reader.set_setting(key, val)
-    t = i18n.get_t(db_reader.get_language())
     return HTMLResponse(f'<span style="color:var(--green);font-size:13px">{t("mqtt_saved")}</span>')
 
 

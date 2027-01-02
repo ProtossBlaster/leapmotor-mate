@@ -597,6 +597,7 @@
     "mqtt_connected": "Połączono",
     "mqtt_failed": "Błąd",
     "mqtt_saved": "✓ Zapisano — restart nie jest potrzebny",
+    "mqtt_port_bad": "Nie zapisano: port to liczba od 1 do 65535.",
     "db_section": "Baza danych",
     "db_size_label": "Rozmiar bazy danych",
     "retention_label": "Przechowuj surowe próbki GPS przez (miesiące)",

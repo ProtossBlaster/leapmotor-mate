@@ -597,6 +597,7 @@
     "mqtt_connected": "Povezano",
     "mqtt_failed": "Neuspješno",
     "mqtt_saved": "✓ Spremljeno — ponovno pokretanje nije potrebno",
+    "mqtt_port_bad": "Nije spremljeno: port je broj od 1 do 65535.",
     "db_section": "Baza podataka",
     "db_size_label": "Veličina baze podataka",
     "retention_label": "Čuvaj sirove GPS uzorke (mjeseci)",

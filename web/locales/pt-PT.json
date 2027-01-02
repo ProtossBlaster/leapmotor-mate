@@ -597,6 +597,7 @@
     "mqtt_connected": "Ligado",
     "mqtt_failed": "Falhou",
     "mqtt_saved": "✓ Guardado — não é necessário reiniciar",
+    "mqtt_port_bad": "Não guardado: a porta é um número de 1 a 65535.",
     "db_section": "Base de dados",
     "db_size_label": "Tamanho da base de dados",
     "retention_label": "Manter amostras GPS brutas por (meses)",

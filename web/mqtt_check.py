@@ -15,6 +15,15 @@ _CONNACK = {
 }
 
 
+def port_number(text, use_tls=False):
+    """The port to connect to: what was typed, or the usual one for an empty field. None when it is no port."""
+    try:
+        port = int(str(text or "").strip() or (8883 if use_tls else 1883))
+    except ValueError:
+        return None
+    return port if 1 <= port <= 65535 else None
+
+
 def check_connection(broker, port, username=None, password=None,
                      use_tls=False, tls_insecure=False, timeout=6):
     """Return (ok: bool, reason: str). Does a bounded TCP check first (so a wrong
@@ -23,9 +32,8 @@ def check_connection(broker, port, username=None, password=None,
     broker = (broker or "").strip()
     if not broker:
         return False, "No broker host set"
-    try:
-        port = int(port or (8883 if use_tls else 1883))
-    except (TypeError, ValueError):
+    port = port_number(port, use_tls)
+    if port is None:
         return False, "Invalid port"
 
     # 1) Bounded TCP reachability — turns the slow/hang cases into fast errors.

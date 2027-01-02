@@ -597,6 +597,7 @@
     "mqtt_connected": "Připojeno",
     "mqtt_failed": "Selhalo",
     "mqtt_saved": "✓ Uloženo — restart není potřeba",
+    "mqtt_port_bad": "Neuloženo: port je číslo od 1 do 65535.",
     "db_section": "Databáze",
     "db_size_label": "Velikost databáze",
     "retention_label": "Uchovávat surové GPS záznamy (měsíce)",

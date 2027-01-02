@@ -597,6 +597,7 @@
     "mqtt_connected": "Verbonden",
     "mqtt_failed": "Mislukt",
     "mqtt_saved": "✓ Opgeslagen — herstarten niet nodig",
+    "mqtt_port_bad": "Niet opgeslagen: de poort is een getal van 1 tot en met 65535.",
     "db_section": "Database",
     "db_size_label": "Grootte van de database",
     "retention_label": "Ruwe gps-metingen bewaren gedurende (maanden)",
