@@ -18,7 +18,7 @@
     {% for role in roles %}
     <div>
       <label class="block text-xs text-slate-400 mb-1">{{ t('wb_role_' + role) }}</label>
-      <select name="{{ role }}"
+      <select name="{{ role }}" {% if not role_entities[role] %}disabled{% endif %}
               onchange="this.title=this.options[this.selectedIndex].title"
               class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-white
                      text-xs focus:outline-none focus:border-brand cursor-pointer">
@@ -36,7 +36,7 @@
            tile fills from this fixed value when no sensor is mapped. Display-only, never feeds cost. -->
       <div class="mt-2 flex items-center gap-2">
         <span class="text-[11px] text-slate-500">{{ t('wb_max_power_static') }}</span>
-        <input type="number" name="max_power_static" step="0.1" min="0" value="{{ wb_max_power_static }}"
+        <input type="number" name="max_power_static" step="any" min="0" value="{{ wb_max_power_static }}"
                placeholder="—" inputmode="decimal"
                class="w-24 px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-white text-xs focus:outline-none focus:border-brand">
         <select name="max_power_static_unit"

@@ -659,10 +659,10 @@ def efftemp_trend_key(vin: str) -> str:
 def _mqtt_tick(db, client, data, service, vehicle=None, vehicle_id=None):
     """Manage the MQTT bridge each poll cycle: (dis)connect on the enable flag,
     then publish the current state. Returns the (possibly new/None) service."""
-    service = _mqtt_connect(db, client, service)
-    if service is None:
-        return None
     try:
+        service = _mqtt_connect(db, client, service)       # settings no bridge can be built from must not end the poll
+        if service is None:
+            return None
         # This CAR's model and declared abilities, not the install's. Discovery is keyed by VIN, so
         # two cars are two Home Assistant devices — gating both on one car's model would put
         # heated-seat entities on the car that has none and hide the charge-cable button from the

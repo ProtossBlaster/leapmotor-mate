@@ -52,3 +52,32 @@ def test_v2c_entities_pass_the_wallbox_filter_keyword():
     assert "v2c" in ha_client._WB_KEYWORDS
     assert any(k in "sensor.evse_v2c_trydan_local_potenza_di_carica"
                for k in ha_client._WB_KEYWORDS)
+
+
+def test_the_power_sensor_is_guessed_for_the_power_only():
+    """With nothing but a power sensor to offer, its brand alone made it the guess for the energy meter, the
+    status, the speed and the maximum: one Save, and home charges were billed on kW read as kWh."""
+    power = _e("sensor.wallbox_power", "Wallbox Power", "power", "kW")
+    assert ha_client.auto_map([power]) == {"power": "sensor.wallbox_power"}
+    meter = _e("sensor.wallbox_charged", "Wallbox charged", "energy", "kWh")
+    assert ha_client.auto_map([power, meter]) == {"power": "sensor.wallbox_power", "energy": "sensor.wallbox_charged"}
+
+
+def test_the_wallboxs_own_meter_goes_before_the_house_total():
+    """Its name says "energy", it has no device_class, and the house total has one: 15 kWh, not 730."""
+    power = _e("sensor.wallbox_power", "sensor.wallbox_power", "", "kW")
+    meter = _e("sensor.wallbox_energy", "sensor.wallbox_energy", "", "kWh")
+    house = _e("sensor.house_total", "sensor.house_total", "energy", "kWh")
+    for offered in ([power, meter, house], [house, meter, power]):
+        mapping = ha_client.auto_map(offered)
+        assert (mapping["power"], mapping["energy"]) == ("sensor.wallbox_power", "sensor.wallbox_energy")
+
+
+def test_a_device_class_does_not_make_up_for_another_unit():
+    assert "energy" not in ha_client.auto_map([_e("sensor.wallbox_energy", "Wallbox energy", "energy", "kW")])
+    assert ha_client.auto_map([_e("sensor.wallbox_energy", "Wallbox energy", "energy", "")])["energy"] == "sensor.wallbox_energy"
+
+
+def test_a_name_that_fits_does_not_make_up_for_the_unit():
+    cost_rate = _e("sensor.wallbox_energy_price", "Wallbox energy price", "", "EUR/kWh")
+    assert "energy" not in ha_client.auto_map([cost_rate])

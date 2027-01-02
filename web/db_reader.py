@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone, timedelta
 from itertools import groupby, pairwise
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 import os
 import sys
 import contextlib
@@ -1387,6 +1387,27 @@ def _gunzip_backup(blob: bytes, path: str, chunk_size: int = 256 * 1024) -> None
         raise ValueError("not a valid gzip backup")
 
 
+def _check_backup(con, path: str) -> set:
+    """The tables of an uploaded database, or ValueError when it is damaged or is not Mate's. The size comes
+    first: SQLite reads the missing end of a cut last page as zeros, and no check sees that."""
+    try:
+        page = con.execute("PRAGMA page_size").fetchone()[0]
+        if os.path.getsize(path) % page:
+            raise ValueError("the file is cut short")
+        found = con.execute("PRAGMA integrity_check(1)").fetchone()[0]
+        if found != "ok":
+            raise ValueError("integrity check: %s" % found)
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+    except sqlite3.OperationalError:                  # this machine's trouble, not the file's
+        raise
+    except sqlite3.DatabaseError as e:
+        raise ValueError("a damaged database: %s" % e) from e
+    missing = _RESTORE_REQUIRED_TABLES - tables
+    if missing:
+        raise ValueError("not a LeapMotor Mate backup (missing tables: %s)" % ", ".join(sorted(missing)))
+    return tables
+
+
 def restore_database(blob: bytes) -> dict:
     """Replace the live DB with an uploaded `leapmotor_mate.db` backup — losing ZERO data — while
     KEEPING the current install's freshly-entered credentials, so the user stays logged in.
@@ -1399,7 +1420,8 @@ def restore_database(blob: bytes) -> dict:
     and they simply log in afterwards. The page password set here stays too: the backup's row left
     Mate open when the backup was older than the password. With none set here, the backup's returns.
 
-    Raises ValueError on a bad/foreign file WITHOUT touching the live DB. The caller restarts the app
+    Raises ValueError on a damaged/foreign file WITHOUT touching the live DB; any other error leaves it
+    as it was too, since the copy into it is one transaction. The caller restarts the app
     (exit 42 → run.sh) so both processes reopen the restored DB and run migrations.
 
     The backup goes INTO the live database, through SQLite's own backup API, never over it: the
@@ -1424,10 +1446,7 @@ def restore_database(blob: bytes) -> dict:
         con = sqlite3.connect(tmp)
         try:
             con.row_factory = sqlite3.Row
-            tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-            missing = _RESTORE_REQUIRED_TABLES - tables
-            if missing:
-                raise ValueError("not a LeapMotor Mate backup (missing tables: %s)" % ", ".join(sorted(missing)))
+            tables = _check_backup(con, tmp)
             # Carry over the CURRENT (fresh) encrypted secrets so the just-entered login survives the swap.
             from auth import PASSWORD_SETTING
             rw = _conn_rw()
@@ -1453,7 +1472,10 @@ def restore_database(blob: bytes) -> dict:
         dst = sqlite3.connect(DB_PATH, timeout=30)
         try:
             src.backup(dst)                        # every page of the backup into the live file
-            dst.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            try:
+                dst.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            except sqlite3.Error as e:             # restored already: the next start checkpoints
+                logging.getLogger("db_reader").warning("checkpoint after the restore failed: %s", e)
         finally:
             dst.close()
             src.close()
@@ -2210,6 +2232,12 @@ def _charging_sample(alias: str = "") -> str:
             f"AND COALESCE({q}speed_kmh, 0) <= 2 AND COALESCE({q}gear, 'P') = 'P'))")
 
 
+def _own_id(charge) -> tuple:
+    """To exclude below: a charge being edited is still in the database with its old start, which may come after
+    the new one and is no next charge."""
+    return (charge["id"],) if "id" in charge.keys() and charge["id"] is not None else ()
+
+
 def _power_window_bounds(db, started_at, ended_at, exclude_ids=()):
     """(lower_utc, upper, upper_is_exclusive) for a charge's charging=1 samples, capping
     the upper bound at the next charge's start so a window/cost never leaks across charges.
@@ -2281,7 +2309,7 @@ def _dynamic_sensor_cost(charge, energy: float, base: float, ctype: str = None) 
 
     import ha_client   # local: ha_client imports db_reader, so this avoids a circular import
     db = _get()
-    lo, hi, excl = _power_window_bounds(db, charge["started_at"], charge["ended_at"])
+    lo, hi, excl = _power_window_bounds(db, charge["started_at"], charge["ended_at"], _own_id(charge))
     rows = db.execute(
         "SELECT recorded_at, charge_voltage_v, charge_current_a FROM positions "
         "WHERE vehicle_id = COALESCE(?, vehicle_id) AND " + _charging_sample() + " AND recorded_at >= ? AND recorded_at "
@@ -2356,7 +2384,7 @@ def _custom_kwh_cost(charge, energy: float, base: float, ctype: str = "HOME") ->
     import ha_client   # local: ha_client imports db_reader, so this avoids a circular import
     db = _get()
     closed = charge["closed_at"] if "closed_at" in charge.keys() else None
-    lo, hi, _excl = _power_window_bounds(db, charge["started_at"], closed or charge["ended_at"])
+    lo, hi, _excl = _power_window_bounds(db, charge["started_at"], closed or charge["ended_at"], _own_id(charge))
     hist = ha_client.get_history(entity_id, lo, hi)
     if not hist:
         return flat
@@ -2482,7 +2510,7 @@ def compute_cost(charge, config: Optional[dict] = None, ac_kwh: Optional[float] 
     # is capped at the next charge's start so an orphan/overlapping charge can't integrate a
     # later charge's power (which would also distort the band weighting).
     db = _get()
-    lo, hi, excl = _power_window_bounds(db, charge["started_at"], charge["ended_at"])
+    lo, hi, excl = _power_window_bounds(db, charge["started_at"], charge["ended_at"], _own_id(charge))
     rows = db.execute(
         "SELECT recorded_at, charge_voltage_v, charge_current_a FROM positions "
         "WHERE vehicle_id = COALESCE(?, vehicle_id) AND " + _charging_sample() + " AND recorded_at >= ? AND recorded_at "
@@ -2565,10 +2593,15 @@ def update_charge_type(charge_id: int, location_type: str,
         out = _update_charge_type(db, charge_id, location_type, manual_cost, solar_kwh=solar_kwh,
                                   cost_manual=cost_manual, _segment=_segment, _free=_free,
                                   _no_cost=_no_cost, gross_kwh=gross_kwh)
+    _remember_unanswered()
+    return out
+
+
+def _remember_unanswered() -> None:
+    """Outside the charge's transaction: the settings are written on a connection of their own."""
     waiting = _sensor_waiting()
     if not _unanswered <= waiting:
         set_setting(_SENSOR_WAITING, json.dumps(sorted(waiting | _unanswered)))
-    return out
 
 
 def _sensor_waiting() -> set:
@@ -2619,6 +2652,20 @@ def _paid_by_its_group(row: dict) -> bool:
     return bool(parent.get("cost_manual") or (parent.get("gross_kwh") or 0) > 0)
 
 
+def _metered_kwh(charge: dict, gross: float | None) -> float | None:
+    """The energy a charge is priced on when something metered it, else None: the battery's figure.
+
+    A public charger has no meter Mate can read, so the owner may type what its display said
+    (#222 @ghuaywen-ai). It plays exactly the role the wallbox counter plays at home: you pay
+    for what left the charger, conversion losses included, so it PRICES the charge here — and
+    since 04/08 it is ALSO the energy Mate reports for that charge. `_billed_kwh` takes it
+    over the battery figure; the reasoning for that change lives in its docstring, not here."""
+    meter = charge.get("ac_energy_kwh")
+    if charge["location_type"] == "HOME" and meter and meter > 0:
+        return meter
+    return gross if gross and gross > 0 else None
+
+
 def _update_charge_type(db, charge_id: int, location_type: str,
                         manual_cost: float | None = None,
                         gross_kwh: float | None = None,
@@ -2648,18 +2695,7 @@ def _update_charge_type(db, charge_id: int, location_type: str,
     # figure the row still holds and only the column would change.
     if solar_kwh is not None:
         charge["solar_kwh"] = solar_kwh
-    meter = charge.get("ac_energy_kwh")
-    # A public charger has no meter Mate can read, so the owner may type what its display said
-    # (#222 @ghuaywen-ai). It plays exactly the role the wallbox counter plays at home: you pay
-    # for what left the charger, conversion losses included, so it PRICES the charge here — and
-    # since 04/08 it is ALSO the energy Mate reports for that charge. `_billed_kwh` takes it
-    # over the battery figure; the reasoning for that change lives in its docstring, not here.
-    if location_type == "HOME" and meter and meter > 0:
-        billed = meter
-    elif gross and gross > 0:
-        billed = gross
-    else:
-        billed = None
+    billed = _metered_kwh(charge, gross)
 
     if _no_cost:
         # A piece of a group whose price is the GROUP's and already sits on the row that carries it
@@ -3311,49 +3347,77 @@ def _span_minutes(started_at: Optional[str], ended_at: Optional[str]) -> Optiona
     return round(mins, 1) if mins > 0 else None
 
 
-def update_manual_charge(charge_id: int, started_at: str, energy_kwh: float,
-                         cost: Optional[float] = None, charge_type: str = "AC",
-                         ended_at: Optional[str] = None, start_soc: Optional[float] = None,
-                         end_soc: Optional[float] = None,
-                         odometer_km: Optional[float] = None) -> bool:
-    """Rewrite a charge the user typed in (#188) — @adoewa imported his whole history from a
+_KEEP: Any = object()        # an edit that does not name a field leaves the charge's own value
+
+
+def update_manual_charge(charge_id: int, started_at: str = _KEEP, energy_kwh: float = _KEEP,
+                         cost: Optional[float] = _KEEP, charge_type: str = _KEEP,
+                         ended_at: Optional[str] = _KEEP, start_soc: Optional[float] = _KEEP,
+                         end_soc: Optional[float] = _KEEP,
+                         odometer_km: Optional[float] = _KEEP) -> Optional[str]:
+    """Correct a charge the user typed in (#188) — @adoewa imported his whole history from a
     spreadsheet and could then change only its note, its AC/DC tag and its cost, while the times and
     the SoC (which the add form never even asked for) were frozen for good.
 
+    Only the fields given are written. `ended_at=None` says the end is not known.
+
     `location_type` is kept in step with the AC/DC tag here too (`"FAST" if ct=="DC" else "AC"`) —
     it is the real, searchable type now, not the old 'MANUAL' placeholder, so editing the tag must
-    still move it. `cost_manual` is left untouched: this row was already manually priced the moment
-    it was typed in, and an edit to the amount doesn't change that.
+    still move it. A cost given here is a typed one (`cost_manual`). One that Mate computed is computed
+    again when the energy, the times or the type it came from change.
 
     Guarded on manual_entry=1, and that guard is the point: on a MEASURED charge these fields are
-    readings, and handing them to a form would let a typo overwrite what the car reported. Returns
-    False — changing nothing — when the id isn't a typed-in charge."""
-    db = _conn_rw()
-    try:
-        loc_type, ct = manual_charge_type(charge_type)
+    readings, and handing them to a form would let a typo overwrite what the car reported. A merged charge
+    is refused as well: the card shows the sums of its pieces, and a save wrote them into the first one.
+    Returns None when saved, else the key of the message that says why not; nothing is written then."""
+    with contextlib.closing(_conn_rw()) as db, db:
+        found = db.execute("SELECT * FROM charges WHERE id=? AND manual_entry=1", (charge_id,)).fetchone()
+        if not found:
+            return "charge_edit_not_manual"
+        if _merged_piece_ids(db, charge_id):
+            return "charge_times_merged"
+        row, new = dict(found), {}
+        if started_at is not _KEEP or ended_at is not _KEEP:
+            start = row["started_at"] if started_at is _KEEP else started_at
+            end = ended_at
+            if end is _KEEP:                                # equal to the start, or unreadable (#451): not known
+                end = row["ended_at"] if row["ended_at"] != row["started_at"] and _local_dt(row["ended_at"]) else None
+            minutes = _span_minutes(_iso_to_utc(start), _iso_to_utc(end))
+            if end and minutes is None:
+                return "charge_times_order"
+            new.update(started_at=start, ended_at=end or start, duration_min=minutes)
+        if energy_kwh is not _KEEP:
+            new["energy_added_kwh"] = energy_kwh
+        if charge_type is not _KEEP:
+            new["location_type"], new["charge_type"] = manual_charge_type(charge_type)
+            if row.get("is_free") and new["location_type"] != "HOME":
+                new["is_free"] = 0                          # as the badge does: the mark is Home's
+        edited = {**row, **new}
+        computed = (cost is _KEEP and bool(new) and row.get("cost_manual") == 0
+                    and edited["location_type"] in CHARGE_TYPES)
+        if computed:
+            # Before the first write: it may wait for Home Assistant, and the poller must be able to write meanwhile.
+            new["cost"] = compute_cost(edited, ac_kwh=_metered_kwh(edited, edited.get("gross_kwh")))
+        elif cost is not _KEEP:
+            new["cost"] = cost
+            if _charges_have_cost_manual(db):
+                new["cost_manual"] = 1
+        if start_soc is not _KEEP:
+            new["start_soc"] = start_soc
+        if end_soc is not _KEEP:
+            new["end_soc"] = end_soc
         # #237 — the odometer is written only where the column exists, and clearing it is a real
         # answer: someone who realises they typed the wrong reading must be able to take it back
         # out, not be stuck with a wrong kilometre for ever.
-        if _charges_have_odometer(db):
-            cur = db.execute(
-                "UPDATE charges SET started_at=?, ended_at=?, energy_added_kwh=?, duration_min=?, "
-                "charge_type=?, location_type=?, cost=?, start_soc=?, end_soc=?, odometer_km=? "
-                "WHERE id=? AND manual_entry=1",
-                (started_at, ended_at or started_at, energy_kwh,
-                 _span_minutes(started_at, ended_at), ct, loc_type, cost, start_soc, end_soc,
-                 (float(odometer_km) if odometer_km else None), charge_id))
-            db.commit()
-            return cur.rowcount > 0
-        cur = db.execute(
-            "UPDATE charges SET started_at=?, ended_at=?, energy_added_kwh=?, duration_min=?, "
-            "charge_type=?, location_type=?, cost=?, start_soc=?, end_soc=? "
-            "WHERE id=? AND manual_entry=1",
-            (started_at, ended_at or started_at, energy_kwh, _span_minutes(started_at, ended_at),
-             ct, loc_type, cost, start_soc, end_soc, charge_id))
-        db.commit()
-        return cur.rowcount > 0
-    finally:
-        db.close()
+        if odometer_km is not _KEEP and _charges_have_odometer(db):
+            new["odometer_km"] = float(odometer_km) if odometer_km else None
+        if new:
+            sets = ", ".join(f"{column}=?" for column in new)
+            if computed:                                    # a price typed during that wait stays
+                sets = sets.replace("cost=?", "cost=CASE WHEN cost_manual=1 THEN cost ELSE ? END")
+            db.execute(f"UPDATE charges SET {sets} WHERE id=?", (*new.values(), charge_id))
+    _remember_unanswered()
+    return None
 
 
 # The poller's ceiling for a reconstructed charge (poller/db.py _RECONSTRUCT_MAX_KW): above it the
@@ -3361,9 +3425,9 @@ def update_manual_charge(charge_id: int, started_at: str, energy_kwh: float,
 _RECONSTRUCT_MAX_KW = 250.0
 
 
-def set_reconstructed_charge_times(charge_id: int, started_at: str, ended_at: str) -> Optional[str]:
-    """Move the start and end of a RECONSTRUCTED charge (#501, @matttiaromano). Returns None when
-    saved, else the key of the message that says why not; nothing is written then.
+def set_reconstructed_charge_times(charge_id: int, started_at: Optional[str], ended_at: Optional[str]) -> Optional[str]:
+    """Move the start and end of a RECONSTRUCTED charge (#501, @matttiaromano); None leaves that end as it
+    is, to the second, which a form of hours and minutes cannot say. Returns None when saved, else the key of the message that says why not; nothing is written then.
 
     A recovered charge spans the gap between the last reading before the car went quiet and the
     first after it: 19/11 17:17 → 23/11 09:53 for a charge his wallbox ran on Saturday at 22:00. The
@@ -3393,7 +3457,10 @@ def set_reconstructed_charge_times(charge_id: int, started_at: str, ended_at: st
             return "charge_times_not_reconstructed"
         if _merged_piece_ids(db, charge_id):
             return "charge_times_merged"
-        new_s, new_e, old_s, old_e = _dt(started_at), _dt(ended_at), _dt(row["started_at"]), _dt(row["ended_at"])
+        old_s, old_e = _dt(row["started_at"]), _dt(row["ended_at"])
+        new_s, new_e = _dt(started_at) if started_at else old_s, _dt(ended_at) if ended_at else old_e
+        if (new_s, new_e) == (old_s, old_e):
+            return None
         if new_s is None or new_e is None or new_e <= new_s:
             return "charge_times_order"
         if old_s is None or old_e is None or new_s < old_s or new_e > old_e:
@@ -3402,7 +3469,7 @@ def set_reconstructed_charge_times(charge_id: int, started_at: str, ended_at: st
         if (row["energy_added_kwh"] or 0) / hours > _RECONSTRUCT_MAX_KW:
             return "charge_times_power"
         db.execute("UPDATE charges SET started_at=?, ended_at=?, duration_min=? WHERE id=?",
-                   (new_s.isoformat(), new_e.isoformat(), _span_minutes(started_at, ended_at), charge_id))
+                   (new_s.isoformat(), new_e.isoformat(), _span_minutes(new_s.isoformat(), new_e.isoformat()), charge_id))
         if row["location_type"] in CHARGE_TYPES:
             _update_charge_type(db, charge_id, row["location_type"])
     return None

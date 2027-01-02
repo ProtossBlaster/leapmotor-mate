@@ -437,7 +437,7 @@ _FOOT_FITS = """id => {
 
 @pytest.mark.parametrize("lang", ["en", "de", "pl", "pt-PT"])
 def test_an_opened_cards_foot_with_every_action_fits_a_phone(browser, mate, lang):
-    """A typed-in, merged charge that can merge once more carries all four actions; on a phone in a long
+    """A merged charge that can merge once more carries three actions, the most there are; on a phone in a long
     language they wrap under the note, with a note and without one, and nothing leaves the card."""
     page = browser.new_page(viewport={"width": 390, "height": 900})
     page.request.post(f"{mate}/api/settings/language", form={"language": lang})
@@ -446,7 +446,7 @@ def test_an_opened_cards_foot_with_every_action_fits_a_phone(browser, mate, lang
             page.request.post(f"{mate}/api/charges/4/note", form={"note": note})
             phone = _open(browser, mate, width=390, highlight=4)
             assert _is_open(phone, 4)
-            assert phone.locator("#charge-card-4 .charge-actions > button").count() == 4, "merge, split, edit, delete"
+            assert phone.locator("#charge-card-4 .charge-actions > button").count() == 3, "merge, split, delete"
             assert phone.evaluate(_FOOT_FITS, 4) == [], (lang, bool(note))
     finally:
         page.request.post(f"{mate}/api/charges/4/note", form={"note": ""})

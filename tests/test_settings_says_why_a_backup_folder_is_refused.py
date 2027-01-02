@@ -52,6 +52,32 @@ def test_a_folder_inside_the_data_folder_is_saved(client, tmp_path):
     assert db_reader.get_setting("auto_backup_dir", "") == str(tmp_path / "backup")
 
 
+def test_a_refused_folder_does_not_keep_the_backup_switched_on(client, tmp_path):
+    """The whole form was refused, the switch with it, and the daily backup went on."""
+    t = i18n.get_t(db_reader.get_language())
+    _save(client, str(tmp_path / "backup"))
+    html = client.post("/api/settings/auto-backup", data={"auto_backup_dir": "nas/mate", "auto_backup_keep": "3"}).text
+    assert t("retention_saved") in html and t("auto_backup_full_path") in html
+    assert db_reader.get_setting("auto_backup_enabled") == "0"
+    assert (db_reader.get_setting("auto_backup_dir"), db_reader.get_setting("auto_backup_keep")) == (str(tmp_path / "backup"), "14")
+
+
+def test_back_up_now_asks_to_save_what_was_changed_above_it(client, tmp_path):
+    """It went by the saved settings and said nothing: a folder just typed stayed empty, and "✓ Last backup"
+    was about the old one."""
+    t = i18n.get_t(db_reader.get_language())
+    first, second = tmp_path / "first", tmp_path / "second"
+    def run(**shown):
+        return client.post("/api/auto-backup/run", data={"auto_backup_dir": str(first), "auto_backup_keep": "14", **shown}).text
+    assert t("auto_backup_save_first") in run()                                   # typed, never saved
+    _save(client, str(first))
+    for changed in ({"auto_backup_dir": str(second)}, {"auto_backup_keep": "3"}, {"auto_backup_key": "1"}):
+        assert t("auto_backup_save_first") in run(**changed), changed
+    assert not first.exists() and not second.exists()
+    assert t("auto_backup_save_first") not in run()
+    assert len(list(first.glob("*.gz"))) == 1
+
+
 @pytest.mark.parametrize("lang", ["en", "it", "fr", "de", "pl", "pt-PT", "nl", "es", "cs", "hr"])
 def test_every_language_has_both_reasons(lang):
     t = i18n.get_t(lang)

@@ -3849,7 +3849,8 @@ async def wallbox_entities(request: Request, show_all: int = 0):
     all_entities = ha_client.list_entities(only_wallbox=not advanced)
     # Auto-detected defaults for any role, overridden by what the user saved →
     # new roles get a sensible pre-fill while saved choices are preserved.
-    mapping = {**ha_client.auto_map(all_entities), **ha_client.get_mapping()}
+    saved = ha_client.saved_roles()
+    mapping = {**ha_client.auto_map(all_entities), **saved}
     if advanced:
         # Keep only mappable domains (sensor/number) so the dropdowns stay usable.
         entities = [e for e in all_entities
@@ -3863,6 +3864,8 @@ async def wallbox_entities(request: Request, show_all: int = 0):
         # wrong-unit pick can't corrupt the stored data. The saved choice is always kept visible.
         role_entities = {role: ha_client.entities_for_role(role, entities, mapping.get(role))
                          for role in ha_client.WB_ROLES}
+    role_entities = {role: ha_client.with_saved(offered, all_entities, saved.get(role))
+                     for role, offered in role_entities.items()}
     return templates.TemplateResponse(request, "partials/wallbox_entities.html", _ctx(
         role_entities=role_entities, mapping=mapping, roles=ha_client.WB_ROLES, show_all=advanced,
         wb_max_power_static=db_reader.get_setting("wb_max_power_static", ""),
@@ -3873,8 +3876,9 @@ async def wallbox_entities(request: Request, show_all: int = 0):
 @app.post("/api/settings/wallbox-entities", response_class=HTMLResponse)
 async def save_wallbox_entities(request: Request):
     form = await request.form()
-    mapping = {role: form.get(role, "").strip()
-               for role in ha_client.WB_ROLES if form.get(role, "").strip()}
+    # A role the form could not offer is not in it, and keeps what was saved.
+    mapping = {**ha_client.saved_roles(),
+               **{role: form.get(role, "").strip() for role in ha_client.WB_ROLES if role in form}}
     db_reader.set_setting("wallbox_entities", json.dumps(mapping))
     # #111: optional static "max available" value — used only when no sensor is mapped for it (display).
     static_unit = (form.get("max_power_static_unit", "kW") or "kW").strip()
@@ -4053,6 +4057,11 @@ async def wallbox_profile_load(request: Request, profile_id: str):
         return templates.TemplateResponse(request, "partials/wallbox_profiles.html", _ctx(
             profiles=profiles,
             wb_profile_error=t("wb_profile_not_found"),
+        ))
+    if not db_reader.crypto.can_decrypt(profile.get("ha_token")):     # saved under another secret.key
+        return templates.TemplateResponse(request, "partials/wallbox_profiles.html", _ctx(
+            profiles=profiles,
+            wb_profile_error=t("wb_profile_unreadable"),
         ))
     db_reader.set_setting("ha_url", profile.get("ha_url", ""))
     if profile.get("ha_token"):
@@ -4573,9 +4582,10 @@ def _wallbox_overlay(curve: dict, home: bool) -> list | None:
     return out if any(v is not None for v in out) else None
 
 
-def _typed_charge_payload(form) -> tuple[dict | None, str | None]:
+def _typed_charge_payload(form, edited: dict | None = None) -> tuple[dict | None, str | None]:
     """The fields a TYPED-IN charge is made of, read once for both forms that write one — the "add a
-    past charge" form and the #188 edit form. Returns (payload, None), or (None, the key of the message
+    past charge" form and the #188 edit form of the charge `edited`. That one sends only what was
+    changed in it (charges.html's sendOnlyChanged), and only that is in the payload. Returns (payload, None), or (None, the key of the message
     that says why not): two callers, one answer on what a comma decimal, a blank cost or an
     out-of-range SoC mean, so the pair can't drift.
 
@@ -4592,15 +4602,21 @@ def _typed_charge_payload(form) -> tuple[dict | None, str | None]:
         v = _num(name)
         return v if (v is not None and 0 <= v <= 100) else None
 
+    def _sent(*names):
+        return edited is None or any(n in form for n in names)
+
     date = (form.get("date") or "").strip()
     time_ = (form.get("time") or "").strip() or "12:00"        # noon default → no day-shift on display
     energy = _num("energy") or 0.0
-    if not date or energy <= 0:
+    if (_sent("date", "time") and not date) or (_sent("energy") and energy <= 0):
         return None, "manual_charge_required"
+    if not _sent("date", "time"):                       # an end without its date or time takes the start's
+        stored = db_reader._local_dt(edited["started_at"])
+        date, time_ = (stored.strftime("%Y-%m-%d"), stored.strftime("%H:%M")) if stored else ("", "")
 
     end_date = (form.get("end_date") or "").strip()
     end_time = (form.get("end_time") or "").strip()
-    start_text = f"{date}T{time_}:00"
+    start_text = f"{date}T{time_}:00" if _sent("date", "time") else None
     end_text = f"{end_date or date}T{end_time or time_}:00" if (end_date or end_time) else None
     # #451 (@ebagnoli): a browser's date box takes a year of five digits, and 72026-03-20 was stored as
     # typed — local_to_utc_iso hands back what it cannot read — and then sorted after every real date,
@@ -4613,27 +4629,24 @@ def _typed_charge_payload(form) -> tuple[dict | None, str | None]:
             datetime.fromisoformat(text)
         except ValueError:
             return None, "manual_charge_bad_date"
-    ended_at = db_reader.local_to_utc_iso(end_text) if end_text else None
-
-    started_at = db_reader.local_to_utc_iso(start_text)
-    # An end before the start is a typo, not a negative charge: drop it rather than store a span
-    # that would come back as a negative duration everywhere it's summed.
-    if ended_at and ended_at <= started_at:
-        ended_at = None
+    started_at, ended_at = db_reader.local_to_utc_iso(start_text), db_reader.local_to_utc_iso(end_text)
+    if started_at and ended_at and ended_at <= started_at:      # past midnight, with the end date left alone
+        return None, "charge_times_order"
     # #237 — the car's total distance at that charge, typed in the reader's OWN unit and stored in
     # km like every distance in the database. It is the only way kilometres can ever reach a charge
     # from before Mate was installed: no poll of it was ever made, and nothing here can invent them.
     odo = _num("odometer")
-    return {
-        "started_at": started_at,
-        "ended_at": ended_at,
-        "energy_kwh": energy,
-        "cost": _num("cost"),
-        "charge_type": (form.get("charge_type") or "AC").strip().upper(),
-        "start_soc": _soc("start_soc"),
-        "end_soc": _soc("end_soc"),
-        "odometer_km": units.dist_to_km(odo) if odo and odo > 0 else None,
-    }, None
+    payload = {
+        "started_at": (started_at, "date", "time"),
+        "ended_at": (ended_at, "end_date", "end_time"),
+        "energy_kwh": (energy, "energy"),
+        "cost": (_num("cost"), "cost"),
+        "charge_type": ((form.get("charge_type") or "AC").strip().upper(), "charge_type"),
+        "start_soc": (_soc("start_soc"), "start_soc"),
+        "end_soc": (_soc("end_soc"), "end_soc"),
+        "odometer_km": (units.dist_to_km(odo) if odo and odo > 0 else None, "odometer"),
+    }
+    return {name: value for name, (value, *fields) in payload.items() if _sent(*fields)}, None
 
 
 @app.post("/api/charges/manual", response_class=HTMLResponse)
@@ -4663,11 +4676,13 @@ async def edit_manual_charge_api(request: Request, charge_id: int):
     reported. db_reader enforces that too — this route is not the only gate."""
     form = await request.form()
     t = i18n.get_t(db_reader.get_language())
-    payload, error = _typed_charge_payload(form)
+    edited = db_reader.get_charge(charge_id)            # {}: deleted since the form was drawn
+    payload, error = _typed_charge_payload(form, edited=edited) if edited else ({}, "charge_edit_not_manual")
     if error:
         return HTMLResponse(f'<span style="color:var(--red)">✗ {t(error)}</span>', status_code=400)
-    if not db_reader.update_manual_charge(charge_id, **payload):
-        return HTMLResponse(f'<span style="color:var(--red)">✗ {t("charge_edit_not_manual")}</span>', status_code=400)
+    error = db_reader.update_manual_charge(charge_id, **payload)
+    if error:
+        return HTMLResponse(f'<span style="color:var(--red)">✗ {t(error)}</span>', status_code=400)
     return HTMLResponse(f'<span style="color:var(--green)">✓ {t("charge_edit_saved")}</span>',
                         headers={"HX-Trigger": "chargeAdded"})
 
@@ -4682,6 +4697,9 @@ async def reconstructed_charge_times_api(request: Request, charge_id: int):
     from datetime import datetime
     texts = []
     for d, h in (("date", "time"), ("end_date", "end_time")):
+        if d not in form and h not in form:             # not changed, so not sent
+            texts.append(None)
+            continue
         text = f"{(form.get(d) or '').strip()}T{(form.get(h) or '').strip()}:00"
         try:
             datetime.fromisoformat(text)
@@ -5325,7 +5343,11 @@ async def save_auto_backup(request: Request):
     ab = _auto_backup_module()
     refused = ab.refused_folder(folder, db_reader.DB_PATH) if folder else ""
     if refused:
-        return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {_auto_backup_refusal(ab, t, refused)}</span>")
+        why = f"<span class='text-red-400 text-xs'>⚠️ {_auto_backup_refusal(ab, t, refused)}</span>"
+        if enabled:
+            return HTMLResponse(why)
+        db_reader.set_setting("auto_backup_enabled", "0")       # switched off all the same; the rest stays as saved
+        return HTMLResponse(f"<span style='color:var(--green);font-size:13px'>{t('retention_saved')}</span> {why}")
     db_reader.set_setting("auto_backup_enabled", "1" if enabled else "0")
     db_reader.set_setting("auto_backup_dir", folder)
     db_reader.set_setting("auto_backup_hour", str(ab._int(form.get("auto_backup_hour"), ab.DEFAULT_HOUR, 0, 23)))
@@ -5335,11 +5357,18 @@ async def save_auto_backup(request: Request):
 
 
 @app.post("/api/auto-backup/run", response_class=HTMLResponse)
-async def auto_backup_run():
-    """"Back up now": runs in this process, so the card shows the outcome straight away."""
+async def auto_backup_run(request: Request):
+    """"Back up now": runs in this process, so the card shows the outcome straight away. The button sends
+    the fields above it: the backup goes by the saved ones, so a difference is said, not ignored."""
     t = i18n.get_t(db_reader.get_language())
     ab = _auto_backup_module()
     cfg = ab.config(db_reader.get_setting)
+    form = await request.form()
+    if "auto_backup_dir" in form:
+        shown = ab.config(lambda key, default="": form.get(key, default))
+        if any(shown[k] != cfg[k] for k in ("dir", "keep", "key")):
+            return HTMLResponse(f"<div class='text-amber-400 text-xs mb-1'>⚠️ {t('auto_backup_save_first')}</div>"
+                                + _auto_backup_status_html(t))
     if not cfg["dir"]:
         return HTMLResponse(f"<span class='text-red-400 text-xs'>⚠️ {t('auto_backup_need_dir')}</span>")
     import asyncio
@@ -5362,13 +5391,13 @@ async def import_database(request: Request):
         return HTMLResponse("<div class='text-sm text-red-400'>⚠️ " + t("restore_db_nofile") + "</div>",
                             status_code=400)
     blob = await up.read()
-    from html import escape as _esc   # the text of an exception can quote the uploaded file
     try:
         res = db_reader.restore_database(blob)
-    except ValueError as e:
-        return HTMLResponse("<div class='text-sm text-red-400'>⚠️ " + _esc(str(e)) + "</div>", status_code=400)
     except Exception as e:  # noqa: BLE001
-        return HTMLResponse("<div class='text-sm text-red-400'>⚠️ " + _esc(str(e)) + "</div>", status_code=500)
+        log.warning("restore refused: %s: %s", type(e).__name__, e)
+        why = "restore_db_bad" if isinstance(e, ValueError) else "restore_db_failed"
+        # 400 for both: the page shows its text, where a 500 gets "could not be loaded" and a retry without the file
+        return HTMLResponse("<div class='text-sm text-red-400'>✗ " + t(why) + "</div>", status_code=400)
     _restart_container()   # exit 42 → run.sh relaunches poller + web → both reopen the restored DB
     n = res["counts"]
     return HTMLResponse(
@@ -5385,6 +5414,11 @@ async def save_mqtt(request: Request):
     """Save the MQTT bridge config (broker + options). Opt-in via the enable flag."""
     form = await request.form()
     def flag(name): return "1" if form.get(name) in ("1", "on", "true") else "0"
+    t = i18n.get_t(db_reader.get_language())
+    # Switching it off is never refused: a bridge that is off does not read the port.
+    port = form.get("mqtt_port", db_reader.get_setting("mqtt_port", ""))
+    if flag("mqtt_enabled") == "1" and mqtt_check.port_number(port) is None:
+        return HTMLResponse(f'<span style="color:var(--red);font-size:13px">✗ {t("mqtt_port_bad")}</span>', status_code=400)
     db_reader.set_setting("mqtt_enabled", flag("mqtt_enabled"))
     db_reader.set_setting("mqtt_discovery", flag("mqtt_discovery"))
     db_reader.set_setting("mqtt_tls", flag("mqtt_tls"))
@@ -5397,7 +5431,6 @@ async def save_mqtt(request: Request):
                     db_reader.set_secret(key, val)
             else:
                 db_reader.set_setting(key, val)
-    t = i18n.get_t(db_reader.get_language())
     return HTMLResponse(f'<span style="color:var(--green);font-size:13px">{t("mqtt_saved")}</span>')
 
 

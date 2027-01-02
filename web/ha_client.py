@@ -261,14 +261,14 @@ def _score(entity: dict, domains, keywords, dclass) -> int:
         return -999
     hay = f"{eid} {entity['name']}".lower()
     s = 0
-    if "wallbox" in hay or "pulsar" in hay:
-        s += 3
     for i, kw in enumerate(keywords):           # earlier keyword = stronger
         if kw in hay:
-            s += 5 - i
+            s += max(1, 5 - i)                  # the energy role has six: its last one still counts
             break
     if dclass and entity.get("device_class") == dclass:
         s += 2
+    if s and ("wallbox" in hay or "pulsar" in hay):     # the brand alone says nothing about the role
+        s += 3
     if any(n in hay for n in _NEG):
         s -= 4
     return s
@@ -286,6 +286,14 @@ _ROLE_UNITS = {
     "power":  {"w", "kw"},
     "energy": {"wh", "kwh", "mwh"},
 }
+
+# What a reading is multiplied by to come out in kW or kWh. Home Assistant tells MWh from mWh by the case alone.
+_TO_KILO = {"w": 0.001, "kw": 1.0, "wh": 0.001, "kwh": 1.0, "mwh": 1000.0, "mWh": 0.000001}
+
+
+def _to_kilo(unit: str) -> float:
+    unit = (unit or "").strip()
+    return _TO_KILO.get(unit, _TO_KILO.get(unit.lower(), 1.0))
 
 
 def entities_for_role(role: str, entities: list[dict], selected_eid: str | None = None) -> list[dict]:
@@ -306,11 +314,15 @@ def entities_for_role(role: str, entities: list[dict], selected_eid: str | None 
 
 
 def auto_map(entities: list[dict]) -> dict:
-    """Best-guess role→entity_id from a discovered entity list."""
+    """Best-guess role→entity_id from a discovered entity list, among those whose unit fits the role."""
     mapping = {}
     for role, (domains, keywords, dclass) in _ROLE_HINTS.items():
         best, best_s = None, 0
+        units = _ROLE_UNITS.get(role)
         for e in entities:
+            unit = (e.get("unit") or "").strip().lower()
+            if units and not (unit in units or (not unit and e.get("device_class") == dclass)):
+                continue
             sc = _score(e, domains, keywords, dclass)
             if sc > best_s:
                 best, best_s = e["entity_id"], sc
@@ -349,8 +361,23 @@ def filter_device_entities(entities: list[dict], mapping: dict) -> list[dict]:
     return [e for e in entities if prefix in tail(e["entity_id"])]
 
 
+def with_saved(offered: list[dict], entities: list[dict], eid: str | None) -> list[dict]:
+    """The choices `offered` for a role with the saved one among them, whatever hid it: a filter, or Home
+    Assistant not answering. A form that cannot show it would save "none" in its place."""
+    if not eid or any(e["entity_id"] == eid for e in offered):
+        return offered
+    known = next((e for e in entities if e["entity_id"] == eid), {"entity_id": eid, "name": eid, "unit": ""})
+    return [known, *offered]
+
+
 def get_mapping() -> dict:
-    """Saved role→entity_id mapping (JSON in settings), or {}."""
+    """The mapped roles, role→entity_id, or {}."""
+    return {role: eid for role, eid in saved_roles().items() if eid}
+
+
+def saved_roles() -> dict:
+    """What was saved for each role (JSON in settings): "" is a role left at "none" on purpose, a role that
+    is missing was never saved and may be guessed."""
     raw = db_reader.get_setting("wallbox_entities", "")
     if not raw:
         return {}
@@ -434,10 +461,10 @@ def get_live() -> dict:
 
     pv, pu = _state_num(index.get(m.get("power", "")))
     if pv is not None:
-        out["power_kw"] = pv / 1000 if pu.lower() == "w" else pv  # normalise W→kW
+        out["power_kw"] = pv * _to_kilo(pu)
     ev, eu = _state_num(index.get(m.get("energy", "")))
     if ev is not None:
-        out["energy_kwh"] = ev / 1000 if eu.lower() == "wh" else ev  # normalise Wh→kWh
+        out["energy_kwh"] = ev * _to_kilo(eu)
     st = index.get(m.get("status", ""))
     out["status"] = st.get("state") if st else None
     out["max_current_a"], _ = _state_num(index.get(m.get("max_current", "")))
@@ -555,11 +582,11 @@ def read_history(entity_id: str, start_iso: str, end_iso: str) -> list[tuple[flo
     if not body or not isinstance(body[0], list):
         return []
     # With minimal_response HA sends full attributes only on the FIRST sample, so read the unit there
-    # to normalise W→kW and Wh→kWh, as get_live reads the same sensors (some wallboxes report in watts).
+    # to come out in kW and kWh, as get_live reads the same sensors (some wallboxes report in watts).
     unit = ""
     if isinstance(body[0][0], dict):
         unit = (body[0][0].get("attributes", {}) or {}).get("unit_of_measurement", "")
-    scale = 0.001 if unit.lower() in ("w", "wh") else 1.0
+    scale = _to_kilo(unit)
     out: list[tuple[float, float]] = []
     for s in body[0]:
         ts = s.get("last_changed") or s.get("last_updated")
