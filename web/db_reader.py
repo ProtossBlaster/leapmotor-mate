@@ -8181,9 +8181,7 @@ def _trip_stop_charges(db, vehicle_id, raw_ended_at) -> list[dict]:
         "SELECT MIN(started_at) AS s FROM trips WHERE vehicle_id = COALESCE(?, vehicle_id) "
         "AND merged_into_id IS NULL AND started_at > ?", (vehicle_id, raw_ended_at)).fetchone()
     hi = nxt["s"] if nxt and nxt["s"] else None
-    q = ("SELECT id, latitude, longitude, location_name, location_url, charge_type, cost, "
-         "energy_added_kwh, ac_energy_kwh, location_type, started_at, ended_at"
-         + (", gross_kwh" if _charges_have_gross(db) else "") + " FROM charges "
+    q = ("SELECT * FROM charges "
          "WHERE vehicle_id = COALESCE(?, vehicle_id) AND ended_at IS NOT NULL "
          + ("AND merged_into_id IS NULL " if _charges_have_merge(db) else "")
          + "AND latitude IS NOT NULL AND longitude IS NOT NULL AND started_at >= ?")
@@ -8202,9 +8200,10 @@ def _trip_stop_charges(db, vehicle_id, raw_ended_at) -> list[dict]:
         # from the trip it was attached to).
         if not c.get("latitude") or not c.get("longitude") or _is_home_charge(c, home):
             continue
-        c["kwh"] = round(_billed_kwh(c), 2)
-        c["started_at"] = _local_iso(c["started_at"])
-        out.append(c)
+        c = whole_charge(c)                  # a joined charge is one stop, with all its energy and its cost
+        # Only what the marker says: the page carries these rows in its script.
+        out.append({**{k: c.get(k) for k in ("id", "latitude", "longitude", "location_name", "cost")},
+                    "kwh": round(_billed_kwh(c), 2), "started_at": _local_iso(c["started_at"])})
     return out
 
 

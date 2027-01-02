@@ -10,6 +10,8 @@ Two of these guard mistakes that were actually made and measured on real data, n
   preference is re-applied by every bookmark, Back button and prefetch that touches the URL —
   and on a shared install, one person's link changes everyone's map.
 """
+import sqlite3
+
 import pytest
 
 import db as D
@@ -76,6 +78,20 @@ def test_a_real_charge_in_the_stop_gets_its_marker(env):
     got = _stop_charges("2026-03-15T09:00:00+00:00")
     assert [c["id"] for c in got] == [10]
     assert got[0]["kwh"] == 20.0
+
+
+def test_a_joined_charge_in_the_stop_is_one_marker_with_all_its_energy(env):
+    """The total paid is kept on the first piece: beside that piece's energy alone it read as far too dear."""
+    trip, charge = env
+    trip(1, "2026-03-15T08:00:00+00:00", "2026-03-15T09:00:00+00:00")
+    charge(10, "2026-03-15T10:00:00+00:00")
+    charge(11, "2026-03-15T10:30:00+00:00")
+    with sqlite3.connect(db_reader.DB_PATH) as con:
+        con.execute("UPDATE charges SET cost=18.0 WHERE id=10")
+        con.execute("UPDATE charges SET merged_into_id=10 WHERE id=11")
+
+    (stop,) = _stop_charges("2026-03-15T09:00:00+00:00")
+    assert (stop["id"], stop["kwh"], stop["cost"]) == (10, 40.0, 18.0)
 
 
 def test_a_home_charge_does_not_make_the_driveway_a_charging_stop(env):
