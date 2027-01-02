@@ -2047,7 +2047,7 @@ def save_cost_config(mode: str, method: str, bands: list) -> None:
         prices, src = {}, (b.get("prices") or {})
         for t in _TOU_TYPES:
             try:
-                prices[t] = round(float(src.get(t)), 4)
+                prices[t] = float(src.get(t))
             except (TypeError, ValueError):
                 prices[t] = None
         # Days of the week the band applies to (0=Mon … 6=Sun). Empty/invalid =

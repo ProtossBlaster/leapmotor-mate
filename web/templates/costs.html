@@ -430,7 +430,7 @@
       eur.className = "text-slate-500 text-xs"; eur.textContent = CURRENCY_SYMBOL;
       const v = (prices[t] !== undefined && prices[t] !== null) ? prices[t] : "";
       const inp = mkInput('number', v, "band-price w-20 text-right",
-                          { step: "0.01", min: "0" });   // no max — see the base-price input (disc #265)
+                          { step: "any", min: "0" });   // no max, no step — see the base-price input (disc #265)
       inp.dataset.type = t;
       inp.placeholder = BASE_PRICES[t] || "";   // empty → base price is used
       lab.append(name, eur, inp);
