@@ -10,7 +10,7 @@ own message slot (thirty of them) never reached it, and since #240 the generic s
 A 400 that carries HTML is the server's answer for that slot: it goes there, and no strip. It stays
 a failure for the form, so a form that reloads the page on success does not reload on it.
 
-The typed-in charge's own form (#188) and the forms of Charge Prices answer their refusals the same way:
+The typed-in charge's own form (#188) and the forms of Charge Prices and Maintenance answer their refusals the same way:
 what was typed stays on the page, and what was saved stays saved.
 
 A command that failed is answered with a 200 that carries the reason, so the page reads the answer itself: the
@@ -277,4 +277,41 @@ def test_an_emptied_base_price_is_gone_from_the_bands_too(page, mate):
     page.locator("#prices-feedback").get_by_text("Saved").wait_for(timeout=5000)
     assert cell.get_attribute("placeholder") == ""
     assert "price_home_kwh" not in _settings(mate)
+    assert page.errors == []
+
+
+def _services(mate):
+    conn = sqlite3.connect(mate.db)
+    try:
+        return conn.execute("SELECT id, service_type, done_date, done_odometer_km, cost FROM maintenance_logs"
+                            " ORDER BY id").fetchall()
+    finally:
+        conn.close()
+
+
+def test_a_refused_visit_keeps_everything_that_was_typed(page, mate):
+    page.goto(f"{mate.url}/maintenance", wait_until="networkidle")
+    page.locator("[aria-controls=visit-form]").click()
+    form = page.locator("#visit-form")
+    assert not form.locator(".form-error").is_visible()
+    form.locator("input[name=date]").fill("2026-11-20")
+    form.locator("input[name=km]").fill("15200")
+    form.locator("input[name=note]").fill("first service")
+    form.locator("input[name=cost]").fill("89zl")
+    done = form.locator("input[name=service_type]").nth(1)
+    done.check()
+    form.locator("button").click()
+    form.get_by_text("The cost must be a number").wait_for(timeout=5000)
+    assert [form.locator(f"input[name={n}]").input_value() for n in ("date", "km", "note", "cost")] == [
+        "2026-11-20", "15200", "first service", "89zl"]
+    assert done.is_checked()
+    assert _services(mate) == []
+    assert page.locator(".lm-load-error").count() == 0
+    form.locator("input[name=cost]").fill("89,50")
+    form.locator("button").click()
+    page.get_by_text("first service").wait_for(timeout=5000)        # the page is redrawn with the visit in it
+    visit, item = _services(mate)
+    assert visit[1:] == ("event_service", "2026-11-20", 15200, 89.5) and item[2:4] == ("2026-11-20", 15200)
+    page.locator("#visit-form").wait_for(state="hidden", timeout=5000)
+    assert page.locator("#maint-content").count() == 1
     assert page.errors == []

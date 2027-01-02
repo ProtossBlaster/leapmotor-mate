@@ -154,18 +154,18 @@ def test_the_route_refuses_a_cost_that_is_not_a_number_and_says_why(car):
         r = client.post("/api/maintenance/visit", data={"date": "2026-11-28", "cost": "tanto",
                                                        "service_type": ITEMS})
     assert _rows(db_reader) == []
-    assert "The cost must be a number" in r.text
+    assert r.status_code == 400 and "The cost must be a number" in r.text
 
 
 def test_the_page_offers_the_visit_form_with_every_item_of_the_programme(car):
-    """A visit with no item is refused: the page comes back with the form open and says why."""
     from fastapi.testclient import TestClient
     import main
-    maintenance, _ = car
+    maintenance, db_reader = car
+    db_reader.set_setting("setup_complete", "1")
     with TestClient(main.app) as client:
-        html = client.post("/api/maintenance/visit", data={"date": "2026-11-28"}).text
+        html = client.get("/maintenance").text
+        refused = client.post("/api/maintenance/visit", data={"date": "2026-11-28"})
+    assert refused.status_code == 400 and "Choose at least one item." in refused.text
     assert 'hx-post="api/maintenance/visit"' in html
-    assert "Choose at least one item." in html
-    assert 'id="visit-form" hx-post' in html and 'class="mt-2 bg-slate-900/60' in html     # open
     n = len(maintenance.compute({"id": 1, "car_type": "C10"}, 15230, "en")["rows"])
     assert html.count('name="service_type" value=') - html.count('type="hidden" name="service_type"') == n

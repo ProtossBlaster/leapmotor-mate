@@ -10,6 +10,7 @@
   </div>
 </div>
 
+{# A refused form answers into its own .form-error and keeps what was typed; a save redraws the page. #}
 {# Summer and winter tyres counted apart (D#493) — from the tyre entries of the log book below:
    each set from the day its entry says it went on, whatever day of the year that was. #}
 {% if tyres %}
@@ -31,7 +32,7 @@
   {% endif %}
   <details class="mt-2">
     <summary class="text-xs text-brand cursor-pointer select-none">{{ t('tyre_prior_title') }}</summary>
-    <form hx-post="api/maintenance/tyre-prior" hx-target="#maint-content" hx-swap="innerHTML"
+    <form hx-post="api/maintenance/tyre-prior" hx-target="find .form-error" hx-swap="innerHTML"
           class="mt-2 flex flex-wrap items-end gap-2 bg-slate-900/60 p-2 rounded-lg">
       {% for key, label, val in [('winter', t('tyre_set_winter'), tyres.prior_winter_input), ('summer', t('tyre_set_summer'), tyres.prior_summer_input)] %}
       <label class="text-[11px] text-slate-400">{{ label }} ({{ dist_unit }})<br>
@@ -39,6 +40,7 @@
                class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100 w-28"></label>
       {% endfor %}
       <button class="bg-brand/20 text-brand border border-brand/40 rounded px-3 py-1.5 text-sm font-medium hover:bg-brand/30">{{ m.save }}</button>
+      <div class="form-error w-full empty:hidden" role="alert"></div>
     </form>
   </details>
 </div>
@@ -54,9 +56,8 @@
             onclick="var f=document.getElementById('registry-form'),o=!f.classList.toggle('hidden');this.setAttribute('aria-expanded',o)"
             class="shrink-0 cursor-pointer text-xs text-brand hover:text-brand/80 select-none whitespace-nowrap">+ {{ t('registry_add') }}</button>
   </div>
-  {% if registry_error %}<div class="text-xs text-red-400 mt-2">{{ t(registry_error) }}</div>{% endif %}
-  <form id="registry-form" hx-post="api/maintenance/event" hx-target="#maint-content" hx-swap="innerHTML"
-        class="{% if not registry_error %}hidden {% endif %}mt-2 flex flex-wrap items-end gap-2 bg-slate-900/60 p-2 rounded-lg">
+  <form id="registry-form" hx-post="api/maintenance/event" hx-target="find .form-error" hx-swap="innerHTML"
+        class="hidden mt-2 flex flex-wrap items-end gap-2 bg-slate-900/60 p-2 rounded-lg">
     <label class="text-[11px] text-slate-400">{{ t('registry_kind') }}<br>
       <select name="kind" class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100">
         {% for k in event_kinds %}<option value="{{ k }}">{{ ev_icon[k] }} {{ t('event_' ~ k) }}</option>{% endfor %}
@@ -74,6 +75,7 @@
       <input type="text" name="note" maxlength="200"
              class="bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100 w-full"></label>
     <button class="bg-brand/20 text-brand border border-brand/40 rounded px-3 py-1.5 text-sm font-medium hover:bg-brand/30">{{ m.save }}</button>
+    <div class="form-error w-full empty:hidden" role="alert"></div>
   </form>
   {% if registry %}
   <div class="mt-3 divide-y divide-slate-700/60">
@@ -153,14 +155,13 @@
 <div class="card mb-5">
   <div class="flex items-center justify-between gap-2">
     <div class="flex items-center gap-2 font-semibold"><span>🧰</span>{{ t('visit_title') }}</div>
-    <button type="button" aria-expanded="{{ 'true' if visit_error else 'false' }}" aria-controls="visit-form"
+    <button type="button" aria-expanded="false" aria-controls="visit-form"
             onclick="var f=document.getElementById('visit-form'),o=!f.classList.toggle('hidden');this.setAttribute('aria-expanded',o)"
             class="shrink-0 cursor-pointer text-xs text-brand hover:text-brand/80 select-none whitespace-nowrap">+ {{ t('visit_add') }}</button>
   </div>
   <p class="text-xs text-slate-400 mt-0.5">{{ t('visit_hint') }}</p>
-  {% if visit_error %}<div class="text-xs text-red-400 mt-2">{{ t(visit_error) }}</div>{% endif %}
-  <form id="visit-form" hx-post="api/maintenance/visit" hx-target="#maint-content" hx-swap="innerHTML"
-        class="{% if not visit_error %}hidden {% endif %}mt-2 bg-slate-900/60 p-2 rounded-lg">
+  <form id="visit-form" hx-post="api/maintenance/visit" hx-target="find .form-error" hx-swap="innerHTML"
+        class="hidden mt-2 bg-slate-900/60 p-2 rounded-lg">
     <div class="flex flex-wrap items-end gap-2">
       <label class="text-[11px] text-slate-400">{{ m.date }}<br>
         <input type="date" name="date" value="{{ today }}" max="{{ today }}" required
@@ -187,6 +188,7 @@
       </div>
     </fieldset>
     <button class="mt-3 bg-brand/20 text-brand border border-brand/40 rounded px-3 py-1.5 text-sm font-medium hover:bg-brand/30">{{ m.save }}</button>
+    <div class="form-error w-full empty:hidden" role="alert"></div>
   </form>
 </div>
 

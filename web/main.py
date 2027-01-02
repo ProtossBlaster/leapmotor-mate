@@ -2895,7 +2895,7 @@ async def fuel_edit(request: Request):
                                       headers={"HX-Trigger": "fuelChanged"})
 
 
-def _maint_ctx(request: Request, error: str = "", visit_error: str = ""):
+def _maint_ctx(request: Request):
     """Shared context for the maintenance page + its HTMX partial responses."""
     vehicle, _ = db_reader.get_vehicle()
     lang = db_reader.get_language()
@@ -2906,9 +2906,17 @@ def _maint_ctx(request: Request, error: str = "", visit_error: str = ""):
     data = maintenance.compute(vehicle, status.get("odometer_km"), lang)
     return _ctx(page="maintenance", vehicle=vehicle, maint=data,
                 tyres=maintenance.tyre_view(vid, lang), registry=maintenance.events_view(vid, lang),
-                event_kinds=maintenance.EVENT_KINDS, registry_error=error, visit_error=visit_error,
+                event_kinds=maintenance.EVENT_KINDS,
                 dist_unit=units.dist_unit(units.get_unit_system()),
                 m=maintenance.chrome(lang), today=db_reader.today_local().isoformat())
+
+
+def _maint_answer(request: Request, refused: str = "") -> HTMLResponse:
+    """The page with what was saved; or why nothing was, for the message slot of the form that sent it."""
+    if refused:
+        return _refusal(i18n.get_t(db_reader.get_language())(refused))
+    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request),
+                                      headers={"HX-Retarget": "#maint-content"})
 
 
 @app.get("/maintenance", response_class=HTMLResponse)
@@ -2968,7 +2976,7 @@ async def maintenance_event(request: Request):
     if vehicle:
         typed, err = _typed_log(form)
         err = err or maintenance.add_event(vehicle["id"], (form.get("kind") or "").strip(), **typed) or ""
-    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request, err))
+    return _maint_answer(request, err)
 
 
 @app.post("/api/maintenance/visit", response_class=HTMLResponse)
@@ -2982,8 +2990,7 @@ async def maintenance_visit(request: Request):
         typed, err = _typed_log(form)
         err = err or maintenance.add_visit(vehicle, [str(v).strip() for v in form.getlist("service_type")],
                                            **typed) or ""
-    return templates.TemplateResponse(request, "partials/maintenance_content.html",
-                                      _maint_ctx(request, visit_error=err))
+    return _maint_answer(request, err)
 
 
 @app.post("/api/maintenance/event/delete", response_class=HTMLResponse)
@@ -3003,10 +3010,13 @@ async def maintenance_event_delete(request: Request):
 async def maintenance_tyre_prior(request: Request):
     """The kilometres each tyre set did before Mate, typed in the user's unit."""
     form = await request.form()
-    w, s = _form_number(form.get("winter")), _form_number(form.get("summer"))
-    err = maintenance.set_tyre_prior_km(units.dist_to_km(w) if w is not None else None,
-                                        units.dist_to_km(s) if s is not None else None) or ""
-    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request, err))
+    typed = [(form.get(k) or "").strip() for k in ("winter", "summer")]
+    km = [_form_number(raw) for raw in typed]
+    if any(raw and n is None for raw, n in zip(typed, km)):
+        err = "registry_bad_km"
+    else:
+        err = maintenance.set_tyre_prior_km(*(units.dist_to_km(n) for n in km)) or ""
+    return _maint_answer(request, err)
 
 
 @app.post("/api/maintenance/unlog", response_class=HTMLResponse)

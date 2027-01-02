@@ -293,6 +293,15 @@ def test_a_tyre_entry_brings_the_tyre_card(app):
     assert "Gomme invernali · In totale" in page and "Gomme estive · In totale" in page
 
 
+def test_kilometres_before_mate_that_are_not_a_number_are_refused_and_keep_the_saved_ones(app):
+    import maintenance
+    app.post("/api/maintenance/tyre-prior", data={"winter": "4000", "summer": "9000"})
+    for typed in ("abc", "-1"):
+        r = app.post("/api/maintenance/tyre-prior", data={"winter": typed, "summer": "9500"})
+        assert r.status_code == 400 and "chilometri" in r.text
+    assert maintenance.get_tyre_prior_km() == (4000, 9000)
+
+
 def test_the_settings_page_no_longer_asks_for_two_days(app):
     page = app.get("/settings").text
     assert 'name="tyre_seasons_enabled"' not in page
