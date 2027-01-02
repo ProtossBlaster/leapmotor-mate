@@ -23,7 +23,7 @@
   <span class="text-white font-semibold">{{ search_total.km | dist(1) }}</span>
   {% if search_total.kwh_used and not is_reev %}<span class="text-slate-300 font-semibold" tabindex="0" data-tip="{{ t('energy_used') }}">{{ search_total.kwh_used | nice }} kWh</span>{% endif %}
   {% if search_total.fuel_l %}<span class="text-amber-400/90">{{ search_total.fuel_l | nice }} L</span>{% endif %}
-  {% if search_total.cost %}<span class="text-green-400 font-semibold">{{ search_total.cost | money }}</span>{% endif %}
+  {% if search_total.cost is not none %}<span class="text-green-400 font-semibold">{{ search_total.cost | money }}</span>{% endif %}
 </div>
 {% endif %}
 {% if trips %}

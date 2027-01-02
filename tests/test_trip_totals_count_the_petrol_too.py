@@ -67,29 +67,32 @@ def test_a_trip_with_petrol_and_no_electricity_still_counts(reev):
 
 def test_a_trip_with_neither_adds_nothing(reev):
     t = db_reader.trips_totals([_trip(km=40.0)])
-    assert t["cost"] == 0
+    assert t["cost"] is None
 
 
-# ── the same fold, in the source ─────────────────────────────────────────────
+# ── the same trips, read from a database ─────────────────────────────────────
 
-def test_the_live_folder_adds_the_two_halves_itself():
-    """The two FIELDS, not the derived `cost_total` — and that distinction cost a near-miss.
+def _seed(reev, tid, day, ec_kwh=None, litres=None):
+    reev._conn.execute(
+        "INSERT INTO trips (id, vehicle_id, started_at, ended_at, distance_km, duration_min, start_soc, end_soc, ec_kwh,"
+        " ec_stable, fuel_start_l, fuel_end_l) VALUES (?, 1, ?, ?, 50, 60, 60, 50, ?, 1, 40, ?)",
+        (tid, f"2026-07-{day:02d}T10:00:00+00:00", f"2026-07-{day:02d}T11:00:00+00:00", ec_kwh, 40 - (litres or 0)))
+    reev._conn.commit()
 
-    Folding `cost_total` looked right and passed every unit test, because the tests built their trip
-    dicts by hand and put it there. On Silvio's real database it produced **0.00 €** across three
-    months: `cost_total` is computed in `get_trip_detail`, and the trips the calendar folds had never
-    been through it. Reading two fields that ARE there beats reading one derived somewhere else.
 
-    Anchored to the code, not to the word 'cost' — that word is also in the comment above it."""
-    import pathlib
-    src = (pathlib.Path(__file__).resolve().parent.parent / "web" / "db_reader.py").read_text()
-    fold = src.split("def _totals_add(", 1)[1].split("\ndef ", 1)[0]
-    assert '(trip.get("cost") or 0)' in fold and '(trip.get("fuel_cost") or 0)' in fold, \
-        "_totals_add is not adding the electric and the petrol halves"
-    # The CALL, not the word: `cost_total` is named in the comment above these lines, and searching
-    # for it bare finds the explanation instead of the code. Fourth time today — anchor to the form.
-    assert 'trip.get("cost_total")' not in fold, \
-        "cost_total is not computed on the trips this folds — read the two fields instead"
+def _charge(reev, day, cost):
+    reev._conn.execute(
+        "INSERT INTO charges (vehicle_id, started_at, ended_at, start_soc, end_soc, energy_added_kwh, cost)"
+        " VALUES (1, ?, ?, 20, 80, 40, ?)", (f"2026-07-{day:02d}T01:00:00+00:00", f"2026-07-{day:02d}T05:00:00+00:00", cost))
+    reev._conn.commit()
+
+
+def test_the_calendar_adds_the_petrol_to_the_electricity(reev):
+    _charge(reev, 1, 8.0)                                       # 0.20 a kWh
+    db_reader.add_fuel_purchase("2026-07-02T08:00:00+00:00", 20, price_per_l=2.0)
+    _seed(reev, 1, 5, ec_kwh=10, litres=3)
+    assert db_reader.get_trip_detail(1)["cost_total"] == pytest.approx(8.0)
+    assert db_reader.get_trips_calendar_month(2026, 7)["total"]["cost"] == pytest.approx(8.0)
 
 
 def test_the_trip_detail_page_still_reads_the_same_field():

@@ -75,9 +75,9 @@ def test_an_openstreetmap_address_is_credited_once(car, provider, credits):
 
 
 def test_the_overview_prices_no_trip(car, monkeypatch):
-    def priced():
+    def priced(*_):
         raise AssertionError("the Overview priced its trips")
-    monkeypatch.setattr(db_reader, "_trip_blended_rate_fn", priced)       # replays the whole charge history
-    monkeypatch.setattr(db_reader, "_reev_electric_cost_by_trip", priced)
+    monkeypatch.setattr(db_reader, "_add_trip_cost", priced)
+    monkeypatch.setattr(db_reader, "_reev_stock_by_trip", priced)       # replays the whole history
     driven(car)
     assert "5 km 0.9 kWh" in text(recent(car))

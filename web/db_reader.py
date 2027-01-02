@@ -7324,34 +7324,34 @@ def _prepared_trips(trips: list[dict]) -> list[dict]:
 
 
 def _localized_trips(trips: list[dict]) -> list[dict]:
-    """_prepared_trips() plus `cost`, shared by the Trips calendar, search, Statistics and the Monthly
-    Report: the electric cost of the trip, priced the SAME way the trip detail prices it so every page
-    agrees. On a REEV that is the depleting PAID STOCK (reev_trip_electric_cost, generator kWh free); on
-    a BEV it is efficiency × distance × the blended €/kWh in effect AT the trip's time (_wac_blend),
-    unchanged."""
+    """_prepared_trips() plus what each trip cost (_add_trip_cost), for the Trips calendar, search,
+    Statistics and the Monthly Report. The prices are replayed once for the whole list."""
     trips = list(trips)                                        # read twice: for its UTC starts, then prepared
     utc_start = {id(t): t.get("started_at") for t in trips}   # the rate is looked up in UTC, as stored
     out = _prepared_trips(trips)
     rate_at = _trip_blended_rate_fn()
-    reev_costs = _reev_electric_cost_by_trip()   # {} on a BEV → the BEV branch below runs unchanged
+    stock = _reev_stock_by_trip()
     for t in out:
-        if reev_costs:
-            # REEV: the electric cost from the depleting PAID STOCK the trip detail uses, so list,
-            # calendar, Statistics and Report all agree — and generator kWh come out free (already
-            # paid in litres). See _paid_stock_replay / reev_trip_electric_cost.
-            t["cost"] = reev_costs.get(t["id"], 0.0)
-        else:
-            # BEV: the blended €/kWh — every kWh in the pack has an invoice. UNCHANGED from before.
-            km = t.get("distance_km") or 0
-            eff = t.get("efficiency_kwh_100km")
-            energy = (t["energy_kwh"] if t.get("energy_source") else ((eff * km / 100) if (eff and km) else 0))
-            rate = rate_at(t.get("vehicle_id"), utc_start[id(t)]) if energy else None
-            t["cost"] = (energy * rate) if (energy and rate) else 0
+        _add_trip_cost(t, rate_at(t.get("vehicle_id"), utc_start[id(t)]), stock.get(t["id"]))
     return out
 
 
+def _add_trip_cost(trip: dict, rate: Optional[float], stock: Optional[dict]) -> None:
+    """What a trip cost, for every list and for its own page: `cost`, its electricity at the battery's
+    €/kWh (`rate`), or on a range-extender from the paid stock it drew (`stock`); `cost_total`, with the
+    petrol. None is "not known": a price of 0 is a price."""
+    energy = trip_energy_used(trip)
+    if stock is not None:
+        cost = stock["cost"]
+    else:
+        cost = energy * rate if energy is not None and rate is not None else None
+    trip["cost"] = round(cost, 2) if cost is not None else None
+    parts = [c for c in (trip["cost"], trip.get("fuel_cost")) if c is not None]
+    trip["cost_total"] = round(sum(parts), 2) if parts else None
+
+
 def _totals_node() -> dict:
-    return {"count": 0, "cloud_zero_count": 0, "km": 0.0, "regen": 0.0, "cost": 0.0, "fuel_l": 0.0,
+    return {"count": 0, "cloud_zero_count": 0, "km": 0.0, "regen": 0.0, "cost": None, "fuel_l": 0.0,
             "_eff_wsum": 0.0, "_eff_wdist": 0.0, "_ec_kwh": 0.0, "_ec_km": 0.0, "_kwh": []}
 
 
@@ -7367,14 +7367,9 @@ def _totals_add(node: dict, trip: dict) -> None:
     node["cloud_zero_count"] = node.get("cloud_zero_count", 0) + int(bool(trip.get("cloud_zero_segment")))
     node["km"] = round(node["km"] + km, 2)
     node["regen"] = round(node["regen"] + (trip.get("regen_kwh") or 0), 3)
-    # `cost_total`, not `cost`: the latter is the ELECTRIC line by design (see get_trip_detail — the
-    # petrol is a field of its own so every existing reader keeps the meaning it had). Folding the
-    # electric half alone gave @michapr a 28 July of "129 km · 8.3 L · 0.08 €" and a July strip of
-    # "416 km · 9.6 L · 9.02 €" (beta #11): his generator drives carry no efficiency, so they have no
-    # electric cost at all, and the tank they emptied was in no total. On a BEV `fuel_cost` is None,
-    # so `cost_total` IS `cost` and nothing moves.
-    node["cost"] = round(node["cost"] + (trip.get("cost") or 0)
-                         + (trip.get("fuel_cost") or 0), 2)
+    # Electricity and petrol (@michapr, beta #11). None until a trip of the period has a price.
+    if trip.get("cost_total") is not None:
+        node["cost"] = round((node["cost"] or 0) + trip["cost_total"], 2)
     # The petrol half, for a range-extender. Straight off the trip, which get_trips already worked
     # out through _reev_trip_fuel — the one reader — so the day line, the month line and the drawer
     # header cannot drift from the trips they are made of (@michapr, BetaTester #11: "missing the
@@ -7878,7 +7873,7 @@ def _paid_stock_replay(events, capacity_kwh: float) -> list[dict]:
 def _reev_stock_rows(vehicle_id) -> list[dict]:
     """Replay a REEV's whole history — every priced charge and every trip draw, in time order — and
     return the per-draw paid-stock rows (`_paid_stock_replay`). Shared by `reev_trip_electric_cost`
-    (one trip, the detail) and `_reev_electric_cost_by_trip` (the whole list, for `_localized_trips`),
+    (one trip, the detail) and `_reev_stock_by_trip` (the whole list, for `_localized_trips`),
     so the single-trip price and the list/Report price can never come from two different replays."""
     cap = get_battery_capacity_kwh()
     db = _get()
@@ -7940,15 +7935,12 @@ def reev_trip_electric_cost(vehicle_id: int, trip_id: int) -> Optional[dict]:
     return None
 
 
-def _reev_electric_cost_by_trip() -> dict:
-    """{trip_id: electric €} from ONE paid-stock replay — the batch twin of `reev_trip_electric_cost`,
-    so `_localized_trips` prices a REEV's whole list from the SAME depleting stock the trip detail
-    uses, in O(history) instead of O(trips × history). Returns {} on a BEV — which is exactly what
-    keeps the BEV branch of `_localized_trips` on `_wac_blend`, byte-for-byte unchanged."""
+def _reev_stock_by_trip() -> dict:
+    """{trip_id: its paid-stock row} from ONE replay, the batch twin of `reev_trip_electric_cost` for a
+    list of trips. {} on a BEV."""
     if not is_reev_car():
         return {}
-    return {row["id"]: row["cost"] for row in _reev_stock_rows(_current_vehicle_id())
-            if row.get("id") is not None}
+    return {row["id"]: row for row in _reev_stock_rows(_current_vehicle_id()) if row.get("id") is not None}
 
 
 def _fuel_wac_blend(purchases, tank_l: float = _REEV_TANK_L) -> Optional[float]:
@@ -8322,7 +8314,6 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     # premium rate). The blend mixes every PRICED charge by the energy it added (blended_price_at /
     # _wac_blend); unconfirmed charges don't move it (Mate's "no cost until confirmed, HOME excluded").
     # Stores the number only — the `money` filter applies the currency. Final trip cost → 2 decimals.
-    trip_d["cost"] = None
     trip_d["cost_per_kwh"] = None
     # A rate of ZERO is a rate. `if rate and rate > 0` treated 0.0 as "no price known" and the tile
     # printed "—", which says we don't know — to the one owner who knows exactly: the pack he
@@ -8330,11 +8321,9 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     # say. Same defect as #218 seen from the other end: there free energy left the price too HIGH,
     # here it erases it. `is None` is the only "unknown" (no priced charge yet); negatives can't
     # reach here, `_wac_blend` drops them.
-    if trip_d["energy_kwh"] is not None:
-        rate = blended_price_at(trip["vehicle_id"], trip["started_at"])
-        if rate is not None and rate >= 0:
-            trip_d["cost_per_kwh"] = round(rate, 4)
-            trip_d["cost"] = round(trip_d["energy_kwh"] * rate, 2)
+    rate = blended_price_at(trip["vehicle_id"], trip["started_at"])
+    if trip_d["energy_kwh"] is not None and rate is not None:
+        trip_d["cost_per_kwh"] = round(rate, 4)
     # REEV — the blend above cannot answer this car. Its pack also takes kWh from the generator,
     # which are energy but not SPEND: they were already paid for in litres, on the trip that burned
     # them, and a price that only charges can move would bill them again at grid rate (an owner who
@@ -8343,16 +8332,15 @@ def get_trip_detail(trip_id: int) -> Optional[dict]:
     # numbers rather than adding a third: the electric line of a trip has one right answer.
     trip_d["paid_kwh"] = trip_d["free_kwh"] = None
     _stock = reev_trip_electric_cost(trip["vehicle_id"], trip["id"])
-    if _stock is not None and _stock["draw_kwh"] > 0:
-        trip_d["paid_kwh"], trip_d["free_kwh"] = _stock["paid_kwh"], _stock["free_kwh"]
-        trip_d["cost"] = round(_stock["cost"], 2)
+    if _stock is not None:
+        if _stock["draw_kwh"] > 0:
+            trip_d["paid_kwh"], trip_d["free_kwh"] = _stock["paid_kwh"], _stock["free_kwh"]
         trip_d["cost_per_kwh"] = _stock["rate"] or None
     # The trip's real bill = electricity drawn from the pack + the petrol burned getting there.
     # Kept as its OWN field: `cost` stays the electric line (every existing reader expects that),
     # and a REEV trip whose electricity cost 0 still cost money — which is why the headline tile
     # showing "—" on a 24,63 € tank of petrol was wrong.
-    _parts = [c for c in (trip_d.get("cost"), trip_d.get("fuel_cost")) if c is not None]
-    trip_d["cost_total"] = round(sum(_parts), 2) if _parts else None
+    _add_trip_cost(trip_d, rate, _stock)
 
     # Provisional-SoC marker: a getEC-candidate trip (feature on, started on/after the cutoff) whose
     # official cloud value hasn't locked yet is showing the SoC ESTIMATE for energy/efficiency/cost.
