@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "U Home Assistantu nije pronađen nijedan entitet nalik cijeni.",
     "cost_base_prices": "Osnovne cijene",
     "cost_base_note": "Koristi se i za sate koji nisu pokriveni nijednim tarifnim pojasom.",
+    "cost_tou_no_base": "Nema osnovne cijene: punjenje u satima za koje nijedan pojas nema cijenu ostaje bez troška.",
     "tou_method": "Metoda izračuna",
     "tou_method_split": "Precizna podjela",
     "tou_method_split_desc": "Dijeli energiju svake sesije po tarifnim pojasevima koristeći stvarnu krivulju snage.",

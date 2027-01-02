@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "V Home Assistant nebyla nalezena žádná entita s cenou.",
     "cost_base_prices": "Základní ceny",
     "cost_base_note": "Používají se také pro hodiny, které nepokrývá žádné pásmo.",
+    "cost_tou_no_base": "Chybí základní cena: nabíjení v hodinách, kterým žádné pásmo nedává cenu, zůstane bez nákladů.",
     "tou_method": "Způsob výpočtu",
     "tou_method_split": "Přesné rozdělení",
     "tou_method_split_desc": "Rozdělí energii každého nabíjení mezi pásma podle skutečné křivky výkonu.",

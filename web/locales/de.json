@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "Keine preisähnliche Entität in Home Assistant gefunden.",
     "cost_base_prices": "Basispreise",
     "cost_base_note": "Auch für Stunden außerhalb der Fenster verwendet.",
+    "cost_tou_no_base": "Es gibt keinen Basispreis: Ein Ladevorgang in Stunden, für die kein Fenster einen Preis hat, bleibt ohne Kosten.",
     "tou_method": "Berechnungsmethode",
     "tou_method_split": "Genaue Aufteilung",
     "tou_method_split_desc": "Teilt die Energie jedes Ladevorgangs anhand der realen Leistungskurve auf die Fenster auf.",

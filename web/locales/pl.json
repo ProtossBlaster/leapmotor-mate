@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "Nie znaleziono encji podobnej do ceny w Home Assistant.",
     "cost_base_prices": "Ceny bazowe",
     "cost_base_note": "Używane też dla godzin nieobjętych żadnym przedziałem.",
+    "cost_tou_no_base": "Brak ceny bazowej: ładowanie w godzinach, których nie wycenia żaden przedział, pozostaje bez kosztu.",
     "tou_method": "Metoda obliczania",
     "tou_method_split": "Dokładny podział",
     "tou_method_split_desc": "Dzieli energię każdej sesji między przedziały używając rzeczywistej krzywej mocy.",

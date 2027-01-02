@@ -126,6 +126,9 @@
           <div id="no-fallback-note-{{ key }}" class="text-[11px] text-amber-300 mt-1 {% if cost_modes[key] != 'dynamic' or has_price %}hidden{% endif %}">
             {{ t('cost_dynamic_no_fallback') }}
           </div>
+          <div id="no-base-note-{{ key }}" class="text-[11px] text-amber-300 mt-1 {% if cost_modes[key] != 'tou' or has_price %}hidden{% endif %}">
+            {{ t('cost_tou_no_base') }}
+          </div>
           {# Per-type dynamic sensor picker, lazy-loaded the first time this type turns dynamic.
              hx-target="this" is LOAD-BEARING: without it the div INHERITS the enclosing prices
              form's hx-target="#prices-feedback" and the picker lands at the card bottom (the
@@ -268,6 +271,11 @@
   // and looked live even while DC/HPC were on Fisso, so it silently never priced anything).
   let CURRENT_MODES = {{ cost_modes_json|safe }};
 
+  function refreshNoBaseNotes() {       // by the saved prices: what is typed prices nothing yet
+    TOU_TYPES.forEach((t) => document.getElementById('no-base-note-' + t)
+      .classList.toggle('hidden', CURRENT_MODES[t] !== 'tou' || parseFloat(BASE_PRICES[t]) > 0));
+  }
+
   function updateModeUI() {
     // Per-type modes (#106 fix): the TOU editor shows when ANY type uses bands; the base-price
     // notes reflect whether any type is in TOU / dynamic; each dynamic type reveals its own
@@ -321,6 +329,7 @@
       if (noFallback) noFallback.classList.toggle('hidden', mode !== 'dynamic' || priced);
     });
     refreshBandAvailability();
+    refreshNoBaseNotes();
   }
 
   const BAND_DISABLED_HINT = "{{ t('band_price_disabled_for_type') }}";
@@ -449,6 +458,7 @@
       document.querySelectorAll('.band-price[data-type="' + t + '"]')
         .forEach((inp) => { inp.placeholder = BASE_PRICES[t]; });
     });
+    refreshNoBaseNotes();
   });
 
   function refreshEmpty() {

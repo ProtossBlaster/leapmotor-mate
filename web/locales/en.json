@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "No price-like entity found in Home Assistant.",
     "cost_base_prices": "Base prices",
     "cost_base_note": "Also used for hours not covered by any band.",
+    "cost_tou_no_base": "There is no base price: a charge in hours that no band prices stays without a cost.",
     "tou_method": "Calculation method",
     "tou_method_split": "Accurate split",
     "tou_method_split_desc": "Splits each session's energy across bands using the real power curve.",

@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "Nenhuma entidade de preço encontrada no Home Assistant.",
     "cost_base_prices": "Preços base",
     "cost_base_note": "Também usado para horas não cobertas por qualquer período.",
+    "cost_tou_no_base": "Não há preço base: um carregamento em horas a que nenhum período atribui preço fica sem custo.",
     "tou_method": "Método de cálculo",
     "tou_method_split": "Divisão precisa",
     "tou_method_split_desc": "Divide a energia de cada sessão pelos períodos usando a curva de potência real.",

@@ -280,6 +280,26 @@ def test_an_emptied_base_price_is_gone_from_the_bands_too(page, mate):
     assert page.errors == []
 
 
+def test_a_type_on_bands_without_a_base_price_says_what_that_means(page, mate):
+    _settings(mate, cost_modes=json.dumps({"HOME": "tou"}), tou_bands=json.dumps([NIGHT]), price_home_kwh="0.31")
+    page.goto(f"{mate.url}/costs", wait_until="networkidle")
+    note = page.locator("#no-base-note-HOME")
+    save = page.locator("#prices-form button[type=submit]")
+    for typed, shown in (("", True), ("0.31", False), ("0", True)):     # zero is not a price either
+        before = note.is_visible()
+        page.locator("#price-input-HOME").fill(typed)
+        assert note.is_visible() == before, "what is not saved yet prices nothing"
+        with page.expect_response("**/api/settings/prices"):
+            save.click()
+        note.wait_for(state="visible" if shown else "hidden", timeout=5000)
+    page.reload(wait_until="networkidle")
+    assert note.is_visible() and "stays without a cost" in note.inner_text()
+    assert not page.locator("#no-base-note-AC").is_visible()            # a fixed price, no bands
+    page.locator("select[name=cost_mode_HOME]").select_option("flat")
+    note.wait_for(state="hidden", timeout=5000)
+    assert page.errors == []
+
+
 def _services(mate):
     conn = sqlite3.connect(mate.db)
     try:

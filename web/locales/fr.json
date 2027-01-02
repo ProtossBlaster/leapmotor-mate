@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "Aucune entité ressemblant à un prix trouvée dans Home Assistant.",
     "cost_base_prices": "Prix de base",
     "cost_base_note": "Utilisés aussi pour les heures hors plage.",
+    "cost_tou_no_base": "Il n'y a pas de prix de base : une recharge pendant des heures sans prix de plage reste sans coût.",
     "tou_method": "Méthode de calcul",
     "tou_method_split": "Répartition précise",
     "tou_method_split_desc": "Répartit l'énergie de chaque session entre les plages selon la courbe de puissance réelle.",

@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "Geen entiteit gevonden die op een prijs lijkt in Home Assistant.",
     "cost_base_prices": "Basisprijzen",
     "cost_base_note": "Worden ook gebruikt voor uren die door geen enkel tijdvak gedekt worden.",
+    "cost_tou_no_base": "Er is geen basisprijs: een laadsessie in uren waarvoor geen tijdvak een prijs heeft, blijft zonder kosten.",
     "tou_method": "Rekenmethode",
     "tou_method_split": "Nauwkeurig verdelen",
     "tou_method_split_desc": "Verdeelt de energie van elke sessie over de tijdvakken aan de hand van de werkelijke vermogenscurve.",

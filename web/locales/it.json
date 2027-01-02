@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "Nessuna entità simile a un prezzo trovata in Home Assistant.",
     "cost_base_prices": "Prezzi base",
     "cost_base_note": "Usati anche per le ore non coperte da nessuna fascia.",
+    "cost_tou_no_base": "Il prezzo base non c'è: una ricarica in ore a cui nessuna fascia dà un prezzo resta senza costo.",
     "tou_method": "Metodo di calcolo",
     "tou_method_split": "Split accurato",
     "tou_method_split_desc": "Ripartisce l'energia di ogni sessione tra le fasce usando la curva di potenza reale.",

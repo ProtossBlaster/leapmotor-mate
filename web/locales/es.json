@@ -1469,6 +1469,7 @@
     "dyn_no_entities": "No se ha encontrado en Home Assistant ninguna entidad que parezca un precio.",
     "cost_base_prices": "Precios base",
     "cost_base_note": "Se usan también en las horas que no cubra ninguna franja.",
+    "cost_tou_no_base": "No hay precio base: una carga en horas a las que ninguna franja pone precio se queda sin coste.",
     "tou_method": "Método de cálculo",
     "tou_method_split": "Reparto exacto",
     "tou_method_split_desc": "Reparte la energía de cada sesión entre las franjas usando la curva de potencia real.",
