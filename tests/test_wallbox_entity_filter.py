@@ -2,7 +2,9 @@
 so a kWh energy sensor can't be hand-mapped to the kW power role — which would corrupt the
 power/cost data the DB derives. The saved choice is never hidden; status/speed are unfiltered;
 advanced 'Show all' bypasses it. Pure function → CI-safe."""
+import db_reader
 import ha_client as H
+import pytest
 
 
 def _e(eid, unit="", dclass=""):
@@ -69,3 +71,17 @@ def test_device_filter_survives_a_stray_noncore_mapping():
     assert "sensor.evse_v2c_trydan_local_potenza_di_carica" in out
     assert "sensor.lavatrice_potenza" not in out               # household power dropped
     assert "number.presa_smart_corrente" not in out            # the stray pick dropped too
+
+
+@pytest.mark.parametrize("unit, state", [("kWh", "8"), ("Wh", "8000"), ("MWh", "0.008"), ("mWh", "8000000")])
+def test_the_same_energy_reads_the_same_in_every_unit_offered(monkeypatch, unit, state):
+    """MWh was read as kWh, so a home charge was billed on a thousandth of what the meter counted."""
+    monkeypatch.setattr(db_reader, "get_setting", lambda key, default="": {"wallbox_enabled": "1"}.get(key, default))
+    monkeypatch.setattr(H, "is_configured", lambda: True)
+    monkeypatch.setattr(H, "get_mapping", lambda: {"energy": "sensor.e"})
+    first = {"entity_id": "sensor.e", "state": state, "last_changed": "2026-07-02T04:45:00+00:00",
+             "attributes": {"unit_of_measurement": unit}}
+    second = {"state": state, "last_changed": "2026-07-02T04:46:00+00:00"}      # the unit comes with the first only
+    monkeypatch.setattr(H, "_request", lambda path: (200, [first] if path == "/api/states" else [[first, second]]))
+    assert H.get_live()["energy_kwh"] == pytest.approx(8.0)
+    assert [kwh for _, kwh in H.read_history("sensor.e", "a", "b")] == pytest.approx([8.0, 8.0])

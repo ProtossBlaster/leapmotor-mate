@@ -287,6 +287,14 @@ _ROLE_UNITS = {
     "energy": {"wh", "kwh", "mwh"},
 }
 
+# What a reading is multiplied by to come out in kW or kWh. Home Assistant tells MWh from mWh by the case alone.
+_TO_KILO = {"w": 0.001, "kw": 1.0, "wh": 0.001, "kwh": 1.0, "mwh": 1000.0, "mWh": 0.000001}
+
+
+def _to_kilo(unit: str) -> float:
+    unit = (unit or "").strip()
+    return _TO_KILO.get(unit, _TO_KILO.get(unit.lower(), 1.0))
+
 
 def entities_for_role(role: str, entities: list[dict], selected_eid: str | None = None) -> list[dict]:
     """Subset of `entities` offerable for `role` in normal mode: only those whose unit (or the
@@ -449,10 +457,10 @@ def get_live() -> dict:
 
     pv, pu = _state_num(index.get(m.get("power", "")))
     if pv is not None:
-        out["power_kw"] = pv / 1000 if pu.lower() == "w" else pv  # normalise W→kW
+        out["power_kw"] = pv * _to_kilo(pu)
     ev, eu = _state_num(index.get(m.get("energy", "")))
     if ev is not None:
-        out["energy_kwh"] = ev / 1000 if eu.lower() == "wh" else ev  # normalise Wh→kWh
+        out["energy_kwh"] = ev * _to_kilo(eu)
     st = index.get(m.get("status", ""))
     out["status"] = st.get("state") if st else None
     out["max_current_a"], _ = _state_num(index.get(m.get("max_current", "")))
@@ -570,11 +578,11 @@ def read_history(entity_id: str, start_iso: str, end_iso: str) -> list[tuple[flo
     if not body or not isinstance(body[0], list):
         return []
     # With minimal_response HA sends full attributes only on the FIRST sample, so read the unit there
-    # to normalise W→kW and Wh→kWh, as get_live reads the same sensors (some wallboxes report in watts).
+    # to come out in kW and kWh, as get_live reads the same sensors (some wallboxes report in watts).
     unit = ""
     if isinstance(body[0][0], dict):
         unit = (body[0][0].get("attributes", {}) or {}).get("unit_of_measurement", "")
-    scale = 0.001 if unit.lower() in ("w", "wh") else 1.0
+    scale = _to_kilo(unit)
     out: list[tuple[float, float]] = []
     for s in body[0]:
         ts = s.get("last_changed") or s.get("last_updated")
