@@ -1701,6 +1701,7 @@
     "visit_items": "Voci eseguite",
     "visit_no_items": "Scegli almeno una voce.",
     "visit_delete_confirm": "Eliminare questo tagliando e tutte le voci registrate con lui?",
+    "service_delete_confirm": "Eliminare l'ultima registrazione di questo intervento?",
     "tyre_prior_title": "Km fatti da ogni treno prima di Mate",
     "tyre_from_registry": "I cambi vengono dal Registro.",
     "last_full_title": "Ultima ricarica al 100%",

@@ -1701,6 +1701,7 @@
     "visit_items": "Obavljene stavke",
     "visit_no_items": "Odaberite barem jednu stavku.",
     "visit_delete_confirm": "Izbrisati ovaj servis i sve stavke upisane s njim?",
+    "service_delete_confirm": "Izbrisati posljednji unos ovog servisa?",
     "tyre_prior_title": "Kilometri koje je svaki set prešao prije Matea",
     "tyre_from_registry": "Promjene dolaze iz Dnevnika održavanja.",
     "last_full_title": "Zadnje punjenje do 100%",

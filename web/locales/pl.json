@@ -1701,6 +1701,7 @@
     "visit_items": "Wykonane pozycje",
     "visit_no_items": "Wybierz co najmniej jedną pozycję.",
     "visit_delete_confirm": "Usunąć ten przegląd i wszystkie zapisane z nim pozycje?",
+    "service_delete_confirm": "Usunąć ostatni wpis tej czynności?",
     "tyre_prior_title": "Kilometry każdego kompletu przed Mate",
     "tyre_from_registry": "Wymiany pochodzą z Dziennika.",
     "last_full_title": "Ostatnie ładowanie do 100%",

@@ -1701,6 +1701,7 @@
     "visit_items": "Uitgevoerde punten",
     "visit_no_items": "Kies minstens één punt.",
     "visit_delete_confirm": "Deze onderhoudsbeurt en alle punten die ermee zijn vastgelegd verwijderen?",
+    "service_delete_confirm": "De laatste registratie van dit onderhoud verwijderen?",
     "tyre_prior_title": "Kilometers van elke set vóór Mate",
     "tyre_from_registry": "De wissels komen uit het Logboek.",
     "last_full_title": "Laatste lading tot 100%",

@@ -1701,6 +1701,7 @@
     "visit_items": "Provedené položky",
     "visit_no_items": "Vyberte alespoň jednu položku.",
     "visit_delete_confirm": "Smazat tuto prohlídku a všechny položky zapsané s ní?",
+    "service_delete_confirm": "Smazat poslední záznam tohoto úkonu?",
     "tyre_prior_title": "Kilometry každé sady před Mate",
     "tyre_from_registry": "Výměny pocházejí z Deníku.",
     "last_full_title": "Poslední nabití na 100 %",

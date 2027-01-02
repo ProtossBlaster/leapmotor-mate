@@ -354,7 +354,14 @@ def test_one_service_is_refused_saved_and_deleted_from_its_own_card(page, mate):
     assert [row[1] for row in _services(mate)[len(before):]] == ["coolant_inspect"]
     button = page.locator(f"[aria-controls={card.get_attribute('id')}]")    # its place in the list may be another
     button.click()
-    card.get_by_text("🗑").click()
+    card.locator("input[name=note]").fill("the next one")
+    for answer, left in (("Escape", 1), ("Enter", 0)):          # asked first: the button stands beside Save
+        card.get_by_title("Delete").click()
+        page.get_by_text("Delete the last entry of this service?").wait_for(timeout=5000)
+        page.keyboard.press(answer)
+        page.wait_for_timeout(400)
+        assert len(_services(mate)) == len(before) + left
+        assert not left or card.locator("input[name=note]").input_value() == "the next one"
     card.wait_for(state="hidden", timeout=5000)
     assert _services(mate) == before
     assert page.errors == []
