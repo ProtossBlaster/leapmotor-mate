@@ -260,7 +260,7 @@
         <button class="bg-brand/20 text-brand border border-brand/40 rounded px-3 py-1.5 text-sm font-medium hover:bg-brand/30">{{ m.save }}</button>
         {% if item.from_log %}
         <button type="button" title="{{ m.never }}"
-                hx-post="api/maintenance/unlog" hx-vals='{"service_type": "{{ item.service_type }}"}'
+                hx-post="api/maintenance/unlog" hx-vals='{"service_type": "{{ item.service_type }}", "id": {{ item.log_id }}, "created_at": "{{ item.log_created_at }}"}'
                 hx-target="#maint-content" hx-swap="innerHTML"
                 class="text-slate-500 hover:text-red-400 text-sm px-2">🗑</button>
         {% endif %}

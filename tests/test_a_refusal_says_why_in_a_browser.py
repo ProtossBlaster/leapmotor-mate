@@ -315,3 +315,26 @@ def test_a_refused_visit_keeps_everything_that_was_typed(page, mate):
     page.locator("#visit-form").wait_for(state="hidden", timeout=5000)
     assert page.locator("#maint-content").count() == 1
     assert page.errors == []
+
+
+def test_one_service_is_refused_saved_and_deleted_from_its_own_card(page, mate):
+    page.goto(f"{mate.url}/maintenance", wait_until="networkidle")
+    before = _services(mate)
+    card = page.locator("[id^=maint-log-]", has=page.locator("input[type=hidden][value=coolant_inspect]"))
+    button = page.locator(f"[aria-controls={card.get_attribute('id')}]")
+    button.click()
+    card.locator("input[name=cost]").fill("-15")
+    card.locator("input[name=note]").fill("topped up")
+    card.get_by_text("Save").click()
+    card.get_by_text("The cost must be a number").wait_for(timeout=5000)
+    assert card.locator("input[name=note]").input_value() == "topped up" and _services(mate) == before
+    card.locator("input[name=cost]").fill("15")
+    card.get_by_text("Save").click()
+    card.wait_for(state="hidden", timeout=5000)                 # the page is redrawn, every form closed
+    assert [row[1] for row in _services(mate)[len(before):]] == ["coolant_inspect"]
+    button = page.locator(f"[aria-controls={card.get_attribute('id')}]")    # its place in the list may be another
+    button.click()
+    card.get_by_text("🗑").click()
+    card.wait_for(state="hidden", timeout=5000)
+    assert _services(mate) == before
+    assert page.errors == []

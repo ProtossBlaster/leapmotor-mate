@@ -144,10 +144,10 @@ def _ensure_table(conn) -> None:
 
 
 def latest_logs(vehicle_id: int) -> dict:
-    """Most-recent log per service_type → {service_type: {done_date, done_odometer_km, note}}."""
+    """Most-recent log per service_type → {service_type: {id, created_at, done_date, done_odometer_km, note, cost}}."""
     try:
         rows = db_reader._get().execute(
-            "SELECT service_type, done_date, done_odometer_km, note, cost FROM maintenance_logs "
+            "SELECT id, created_at, service_type, done_date, done_odometer_km, note, cost FROM maintenance_logs "
             "WHERE vehicle_id=? ORDER BY done_date DESC, id DESC", (vehicle_id,)).fetchall()
     except sqlite3.OperationalError:
         return {}
@@ -167,15 +167,14 @@ def add_log(vehicle_id: int, service_type: str, done_date: str,
     conn.commit()
 
 
-def delete_log(vehicle_id: int, service_type: str) -> None:
-    """Remove the most recent log for a service_type (an 'undo' for a mis-entry)."""
+def delete_log(vehicle_id: int, service_type: str, log_id: int, created_at: str) -> None:
+    """Remove one log of a service, the one the page showed: SQLite gives the id of a deleted last row to
+    the next one, so the time it was written has to match too."""
     conn = db_reader._conn_rw()
     _ensure_table(conn)
-    row = conn.execute("SELECT id FROM maintenance_logs WHERE vehicle_id=? AND service_type=? "
-                       "ORDER BY done_date DESC, id DESC LIMIT 1", (vehicle_id, service_type)).fetchone()
-    if row:
-        conn.execute("DELETE FROM maintenance_logs WHERE id=?", (row["id"],))
-        conn.commit()
+    conn.execute("DELETE FROM maintenance_logs WHERE id=? AND created_at=? AND vehicle_id=? AND service_type=?",
+                 (log_id, created_at, vehicle_id, service_type))
+    conn.commit()
 
 
 def get_baseline():
@@ -716,6 +715,8 @@ def compute(vehicle: Optional[dict], current_km: Optional[float], lang: str) -> 
             "last_text": last_text,
             "from_log": from_log,
             "last_cost": log.get("cost") if from_log else None,
+            "log_id": log.get("id") if from_log else None,
+            "log_created_at": log.get("created_at") if from_log else None,
             "km_pct": km_pct,
             "time_pct": time_pct,
         })

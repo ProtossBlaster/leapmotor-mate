@@ -199,3 +199,27 @@ def test_one_item_with_a_wrong_value_is_refused_and_says_why(car, typed, why):
             "service_type": "cabin_filter_replace", "date": "2026-11-28", "km": "15200", **typed})
     assert r.status_code == 400 and why in r.text
     assert _rows(db_reader) == []
+
+
+def test_deleting_a_service_twice_deletes_only_the_one_that_was_shown(car):
+    """Two windows on the same page: the second click used to take the entry before it as well, and the
+    item went back to years ago. An entry written after the first click is not the one shown either."""
+    from fastapi.testclient import TestClient
+    import main
+    maintenance, db_reader = car
+    c10 = {"id": 1, "car_type": "C10"}
+    maintenance.add_log(1, "tire_inspect", "2025-11-28", 9000, "", None)
+    maintenance.add_visit(c10, ITEMS, "2026-11-28", 15200, "", 100.0)
+    shown = next(r for r in maintenance.compute(c10, 15230, "en")["rows"] if r["service_type"] == "tire_inspect")
+    with db_reader._conn_rw() as conn:
+        conn.execute("UPDATE maintenance_logs SET created_at = '2026-11-28 10:00:00' WHERE id = ?", (shown["log_id"],))
+    click = {"service_type": "tire_inspect", "id": shown["log_id"], "created_at": "2026-11-28 10:00:00"}
+    left = ["tire_inspect", "event_service", "cabin_filter_replace", "brake_pads_inspect"]
+    with TestClient(main.app) as client:
+        for _ in range(2):
+            assert client.post("/api/maintenance/unlog", data=click).status_code == 200
+            assert [r["service_type"] for r in _rows(db_reader)] == left
+        maintenance.add_log(1, "tire_inspect", "2026-11-27", 15190, "", None)
+        assert _rows(db_reader)[-1]["id"] == shown["log_id"]                    # SQLite gave the id out again
+        client.post("/api/maintenance/unlog", data=click)
+    assert [r["service_type"] for r in _rows(db_reader)] == [*left, "tire_inspect"]

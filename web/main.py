@@ -3017,10 +3017,14 @@ async def maintenance_tyre_prior(request: Request):
 async def maintenance_unlog(request: Request):
     form = await request.form()
     vehicle, _ = db_reader.get_vehicle()
-    st = (form.get("service_type") or "").strip()
-    if vehicle and st:
-        maintenance.delete_log(vehicle["id"], st)
-    return templates.TemplateResponse(request, "partials/maintenance_content.html", _maint_ctx(request))
+    try:
+        log_id = int(form.get("id") or "")
+    except ValueError:
+        log_id = None
+    if vehicle and log_id is not None:
+        maintenance.delete_log(vehicle["id"], (form.get("service_type") or "").strip(), log_id,
+                               form.get("created_at") or "")
+    return _maint_answer(request)
 
 
 @app.post("/api/maintenance/baseline", response_class=HTMLResponse)
