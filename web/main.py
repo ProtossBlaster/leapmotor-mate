@@ -894,7 +894,7 @@ async def overview(request: Request):
         ch["end_reads"] = db_reader._local_dt(ch.get("ended_at")) is not None
     t = i18n.get_t(lang)
     return templates.TemplateResponse(request, "overview.html", _ctx(
-        page="overview", vehicle=vehicle, settings=settings,
+        page="overview", vehicle=vehicle, settings=settings, cmd_labels=_cmd_labels(), cmd_vin=db_reader._selected_vin(),
         status=status, recent_trips=trips, address_credit=db_reader.trip_places(trips),
         last_position=_last_position(status, t),
         last_charge=charges[0] if charges else None,
@@ -3280,6 +3280,15 @@ def _wins_ctx() -> dict:
             "shade_timed": sunshade_timing.supported((vehicle or {}).get("car_type", ""))}
 
 
+def _cmd_labels() -> dict:
+    """What each control sends, in the page's words: by the command's name or the address it posts to."""
+    t = i18n.get_t(db_reader.get_language())
+    sends = {name: "seat_comfort" if name.startswith("seat_") else name for name in _COMMANDS} | {
+        "open_windows": "set_windows", "close_windows": "set_windows", "windows": "set_windows", "sunshade": "set_sunshade", "climate-temp": "set_climate_temp",
+        "climate-fan": "ac_settings", "recirc_toggle": "ac_settings", "seat": "seat_comfort"}
+    return {path: db_reader.command_action_text(action, t) for path, action in sends.items()}
+
+
 @app.get("/commands", response_class=HTMLResponse)
 async def commands(request: Request):
     vehicle, _ = db_reader.get_vehicle()
@@ -3287,6 +3296,7 @@ async def commands(request: Request):
     comfort = _comfort_rows(vehicle.get("vin") if vehicle else None, (vehicle or {}).get("car_type", ""))
     return templates.TemplateResponse(request, "commands.html", _ctx(
         page="commands", vehicle=vehicle, vin=vehicle.get("vin") if vehicle else None,
+        cmd_labels=_cmd_labels(), cmd_vin=db_reader._selected_vin(),
         status=status, comfort=comfort, **_wins_ctx(),
         ac_off_shown=capability_profile.command_shown(vehicle.get("vin") if vehicle else None, "climate_off"),
         is_t03=(vehicle.get("car_type") or "").upper() == "T03" if vehicle else False,
@@ -6182,8 +6192,8 @@ async def set_seat(request: Request, func: str, position: str):
                             {f"seat_{func}_{side}": max(0, min(level, 3))})
         _t = i18n.get_t(db_reader.get_language())
         txt = f"{_t('lvl_abbr')} {level}" if level > 0 else _t('lvl_off')
-        return HTMLResponse(f'<span style="color:var(--green)">✓ {txt}</span>')
-    return HTMLResponse(_cmd_error_html(msg))
+        return _cmd_answer(f'<span style="color:var(--green)">✓ {txt}</span>', msg)
+    return _cmd_answer(_cmd_error_html(msg), msg)
 
 
 def _shade_reading():
@@ -6194,6 +6204,7 @@ def _shade_reading():
 
 
 _shade_moving = threading.Lock()
+_shade_moves: dict[int, str] = {}      # rows of command_log written by the last timed moves, each with its move's name
 
 
 @app.post("/api/sunshade", response_class=HTMLResponse)
@@ -6218,22 +6229,31 @@ async def set_sunshade_api(request: Request):
     if not sunshade_timing.supported(ct) or pct in (0, 100):
         ok, msg = command_client.set_sunshade(pct)
         db_reader.boost_selected_car(60)
-        return HTMLResponse(f'<span style="color:var(--green)">✓ {pct}%</span>' if ok else _cmd_error_html(msg))
+        return _cmd_answer(f'<span style="color:var(--green)">✓ {pct}%</span>' if ok else _cmd_error_html(msg), msg)
     if not _shade_moving.acquire(blocking=False):
-        return HTMLResponse('<span data-warn="1" style="color:var(--amber)">⏳</span>')
+        return HTMLResponse(f'<span data-warn="1" style="color:var(--amber)">⏳ {t("shade_command_out")}</span>')
     current = status.get("sunshade_pct") or 0
+    move = f"shade-{time.time_ns()}"
+
+    def send(value):
+        ok, msg = command_client.set_sunshade(value)
+        if getattr(msg, "log_id", None) is not None:
+            _shade_moves[msg.log_id] = move
+            for old in sorted(_shade_moves)[:-20]:          # the list shows five
+                del _shade_moves[old]
+        return ok, msg
 
     def run():
         try:
             db_reader.boost_selected_car(90)
-            sunshade_timing.goto(ct, current, pct, command_client.set_sunshade,
+            sunshade_timing.goto(ct, current, pct, send,
                                  lambda after: sunshade_timing.settled_position(_shade_reading, after))
         except Exception as e:  # noqa: BLE001
             log.warning("sunshade move failed: %s", e)
         finally:
             _shade_moving.release()
     threading.Thread(target=run, daemon=True).start()
-    return HTMLResponse(f'<span style="color:var(--green)">⏳ → {pct}%</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">⏳ → {pct}%</span>', headers={"X-Command-Row": move})
 
 
 @app.post("/api/windows", response_class=HTMLResponse)
@@ -6252,8 +6272,8 @@ async def set_windows_api(request: Request):
         # Remember the commanded position: the B10 can't report its real window % (dead sensor),
         # so the slider reflects what was last SET rather than guessing from open/closed (#62).
         db_reader.set_setting("windows_cmd_pct", str(pct))
-        return HTMLResponse(f'<span style="color:var(--green)">✓ {pct}%</span>')
-    return HTMLResponse(_cmd_error_html(msg))
+        return _cmd_answer(f'<span style="color:var(--green)">✓ {pct}%</span>', msg)
+    return _cmd_answer(_cmd_error_html(msg), msg)
 
 
 @app.post("/api/climate-temp", response_class=HTMLResponse)
@@ -6271,8 +6291,8 @@ async def set_climate_temp_api(request: Request):
     if ok:
         import time
         db_reader.boost_selected_car(60)   # re-poll THIS car within seconds, not 30s
-        return HTMLResponse(f'<span style="color:var(--green)">✓ {max(18, min(temp, 32))}°C</span>')
-    return HTMLResponse(_cmd_error_html(msg))
+        return _cmd_answer(f'<span style="color:var(--green)">✓ {max(18, min(temp, 32))}°C</span>', msg)
+    return _cmd_answer(_cmd_error_html(msg), msg)
 
 
 @app.post("/api/climate-fan", response_class=HTMLResponse)
@@ -6292,8 +6312,8 @@ async def set_fan_level_api(request: Request):
     if ok:
         import time
         db_reader.boost_selected_car(60)   # re-poll THIS car within seconds, not 30s
-        return HTMLResponse(f'<span style="color:var(--green)">✓ {level}/{top}</span>')
-    return HTMLResponse(_cmd_error_html(msg))
+        return _cmd_answer(f'<span style="color:var(--green)">✓ {level}/{top}</span>', msg)
+    return _cmd_answer(_cmd_error_html(msg), msg)
 
 
 @app.post("/api/climate-recirc", response_class=HTMLResponse)
@@ -6308,8 +6328,8 @@ async def set_recirc_api(request: Request):
     if ok:
         import time
         db_reader.boost_selected_car(60)   # re-poll THIS car within seconds, not 30s
-        return HTMLResponse(f'<span style="color:var(--green)">✓</span>')
-    return HTMLResponse(_cmd_error_html(msg))
+        return _cmd_answer(f'<span style="color:var(--green)">✓</span>', msg)
+    return _cmd_answer(_cmd_error_html(msg), msg)
 
 
 @app.post("/api/poll-settings", response_class=HTMLResponse)
@@ -6339,7 +6359,7 @@ async def charge_detect_settings(request: Request):
     except (ValueError, TypeError):
         return HTMLResponse('<span style="color:var(--red)">Invalid value</span>', status_code=400)
     db_reader.set_setting("charge_detect_min_a", str(amps))
-    return HTMLResponse(f'<span style="color:var(--green)">✓ {amps:g} A</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">✓ {_nice(amps)} A</span>')
 
 
 # Defaults + safe ranges for the Advanced tunables. The reconstruction floor is
@@ -6411,7 +6431,7 @@ async def capacity_settings(request: Request):
     # Before v3.14.1 only the wizard could answer it, so a car corrected properly from here went on
     # being accused — @cookingeek, on the first install with two real cars.
     db_reader.mark_vehicle_configured()
-    return HTMLResponse(f'<span style="color:var(--green)">✓ {kwh:g} kWh</span>')
+    return HTMLResponse(f'<span style="color:var(--green)">✓ {_nice(kwh)} kWh</span>')
 
 
 _BOOST_DEFAULT_S = 300   # 5 min — covers the "got in the car → started driving" window
@@ -7000,12 +7020,17 @@ async def set_charge_limit(request: Request):
 
 
 # ── Scheduling (native B10: charge cmd 190, climate cmd 171) ───────────────────
+def _schedule_unread() -> JSONResponse:
+    """Not read is not empty: a form filled from nothing would be saved over the car's own schedule."""
+    return JSONResponse({"error": "unreadable"}, status_code=503)
+
+
 @app.get("/api/charge-schedule")
 async def get_charge_schedule_api():
     """Current charge schedule (read-only) — populates the Charges-page form."""
     import asyncio
     sched = await asyncio.get_event_loop().run_in_executor(None, command_client.get_charge_schedule)
-    return sched or {}
+    return _schedule_unread() if sched is None else sched
 
 
 @app.post("/api/charge-schedule", response_class=HTMLResponse)
@@ -7018,9 +7043,9 @@ async def save_charge_schedule_api(request: Request):
     form = await request.form()
     enabled = (form.get("enabled") or "") in ("1", "on", "true", "True")
     try:
-        soc = int(form.get("soc_limit") or 80)
+        soc = int(form.get("soc_limit"))
     except (ValueError, TypeError):
-        soc = 80
+        soc = 0          # no target is refused below, never filled in
     start = (form.get("start_time") or "").strip()
     end = (form.get("end_time") or "").strip()
     sel_days = set(form.getlist("days"))                      # Mon-first positions, e.g. {"0","1"} = Mon+Tue
@@ -7047,10 +7072,12 @@ async def save_charge_schedule_api(request: Request):
 @app.get("/api/climate-schedule")
 async def get_climate_schedule_api():
     """Current climate (pre-conditioning) schedule (read-only) — populates the Scheduling-page form.
-    Returns the first entry (Mate manages a single climate schedule) or {}."""
+    Returns the first entry (Mate manages a single climate schedule), or {} when the car has none."""
     import asyncio
     sched = await asyncio.get_event_loop().run_in_executor(None, command_client.get_climate_schedule)
-    return (sched or [{}])[0] if sched else {}
+    if sched is None:
+        return _schedule_unread()
+    return sched[0] if sched else {}
 
 
 @app.post("/api/climate-schedule", response_class=HTMLResponse)
@@ -7097,18 +7124,9 @@ def _parse_prepare_form(form) -> dict:
     seats = {k: (v if v in ("off", "heat", "vent") else "off") for k, v in seats.items()}
     steering = (form.get("steering") or "") in ("1", "on", "true", "True")
     mirror = (form.get("mirror") or "") in ("1", "on", "true", "True")
-    dest = None
-    dlat, dlon = (form.get("dest_lat") or "").strip(), (form.get("dest_lon") or "").strip()
-    if dlat and dlon:
-        try:
-            float(dlat); float(dlon)
-            dest = {"lat": dlat, "lon": dlon, "address": (form.get("dest_address") or "").strip(),
-                    "name": (form.get("dest_name") or "").strip(), "key": ""}
-        except (ValueError, TypeError):
-            dest = None
     return command_client.build_prepare_bundle(
         ac_preset=ac_preset, ac_temperature=ac_temp, seats=seats,
-        steering=steering, mirror=mirror, dest=dest)
+        steering=steering, mirror=mirror)
 
 
 @app.get("/api/prepare-car/schedules", response_class=HTMLResponse)
@@ -7124,7 +7142,8 @@ async def prepare_car_schedules_api(request: Request):
 @app.post("/api/prepare-car/schedule", response_class=HTMLResponse)
 async def save_prepare_car_schedule_api(request: Request):
     """Add or edit (by set_id) one prepare-car schedule entry (cmd 361). Full-state replacement: we
-    read the current list, replace/append our entry, and write them all back. start_time is anchored
+    read the current list, replace/append our entry, and write them all back. An edited entry starts from
+    the one on the car: `keep` names the parts the driver left alone. start_time is anchored
     to the next future occurrence (the -2 expired-appointment lesson). Fired only on save."""
     import re, asyncio, time as _t
     form = await request.form()
@@ -7134,16 +7153,23 @@ async def save_prepare_car_schedule_api(request: Request):
         return HTMLResponse(f'<span style="color:var(--red)">✗ {t("sched_bad_time")}</span>', status_code=400)
     days = sorted(int(d) for d in form.getlist("days") if str(d).isdigit() and 0 <= int(d) <= 6)
     set_id = (form.get("set_id") or "").strip() or None
-    bundle = _parse_prepare_form(form)
-    if not bundle:
+    bundle, kept = _parse_prepare_form(form), (form.get("keep") or "").split()
+    if not bundle and not kept:
         return HTMLResponse(f'<span style="color:var(--red)">✗ {t("prep_pick_one")}</span>', status_code=400)
 
     def _save():
         cur = command_client.get_prepare_car_schedule()
         if cur is None:      # not read is not empty: this write replaces the whole list on the car
             return False, t("prep_unreadable")
-        entry = command_client.build_prepare_entry(
-            bundle=bundle, start_hhmm=start, day_positions=days, set_id=set_id)
+        if set_id:
+            was = next((e for e in cur if e.get("set_id") == set_id), None)
+            if was is None:
+                return False, t("prep_gone")
+            entry = command_client.edit_prepare_entry(was, bundle, kept, start_hhmm=start, day_positions=days)
+            if not entry["datacontent"]:
+                return False, t("prep_pick_one")
+        else:
+            entry = command_client.build_prepare_entry(bundle=bundle, start_hhmm=start, day_positions=days)
         others = []
         for e in cur:
             if e.get("set_id") == entry["set_id"]:
@@ -7184,7 +7210,7 @@ async def delete_prepare_car_schedule_api(request: Request):
     ok, msg = await asyncio.get_event_loop().run_in_executor(None, _del)
     if ok:
         return HTMLResponse(f'<span style="color:var(--green)">✓ {t("sched_saved")}</span>',
-                            headers={"HX-Trigger": "prepareCarSaved"})
+                            headers={"HX-Trigger": json.dumps({"prepareCarSaved": {"gone": set_id}})})
     return HTMLResponse(_cmd_error_html(msg))
 
 
@@ -7304,21 +7330,59 @@ _SLOW_COMMANDS = {"open_sunshade", "close_sunshade", "open_trunk", "close_trunk"
 _command_epoch = 0
 
 
+# A failed command that may have reached the car all the same: asking again would repeat it.
+_MAY_HAVE_RUN = {"timeout_car", "no_answer", "bad_answer"}
+# How an outcome looks: green when the car did it, amber when it is the car or the network, else red.
+_OUTCOME_LOOK = {"confirmed": ("✓", "green"), "car_state_confirmed": ("✓", "green"),
+                 "accepted_unconfirmed": ("◐", "amber"), "car_state_not_seen": ("⚠", "amber"),
+                 "cloud_unreachable": ("📡", "amber"), **dict.fromkeys(_MAY_HAVE_RUN, ("⚠", "amber"))}
+
+
+def _outcome_look(outcome: str) -> tuple[str, str]:
+    return _OUTCOME_LOOK.get(outcome, ("✗", "red"))
+
+
 def _cmd_error_html(msg: str) -> str:
-    """HTML for a FAILED command. A 'timeout_car' (cloud accepted the command but the car
-    didn't confirm in time = weak coverage / standby) and a cloud-unreachable error are shown
-    as AMBER notices — it's the car or the network, not a Mate bug — while genuine errors stay
-    red. data-warn keeps the message visible (no grid refetch)."""
-    t = i18n.get_t(db_reader.get_language())
-    outcome = command_client._classify_outcome(False, msg)
-    if outcome == "timeout_car":
-        return f'<span data-warn="1" style="color:var(--amber)">⏱️ {t("cmd_timeout_car")}</span>'
-    if outcome == "cloud_unreachable":
-        return f'<span data-warn="1" style="color:var(--amber)">📡 {t("cmd_cloud_unreach")}</span>'
-    # The message is the cloud's answer or an exception's text, and htmx puts this into the page:
-    # escaped, it is shown as written and never run.
+    """HTML for a FAILED command: what came of it, in the words Events uses for it. Amber when it is the
+    car or the network, red for a refusal; where the command may have gone through all the same, a second
+    line says so. data-warn on each tells the page that nothing is in progress, data-logged that the list of
+    the last commands says the same."""
     from html import escape as _esc
-    return f'<span style="color:var(--red)">✗ {_esc(str(msg))}</span>'
+    t = i18n.get_t(db_reader.get_language())
+    outcome, code = command_client.outcome_of(False, msg), getattr(msg, "code", None)
+    if outcome in ("not_sent", "rejected") and not code:
+        # Mate's own reason, or an exception's text, and htmx puts this into the page: escaped, it is
+        # shown as written and never run.
+        return f'<span data-warn="1" style="color:var(--red)">✗ {_esc(str(msg))}</span>'
+    said = _esc(db_reader.command_outcome_text(outcome, None, t, code))
+    said = said[:1].upper() + said[1:]
+    icon, colour = _outcome_look(outcome)
+    maybe = (f'<br><small style="color:var(--muted)">{t("cmd_may_have_run")}</small>'
+             if outcome in _MAY_HAVE_RUN else "")
+    return f'<span data-warn="1" data-logged="1" style="color:var(--{colour})">{icon} {said}{maybe}</span>'
+
+
+def _done_html() -> str:
+    said = i18n.get_t(db_reader.get_language())("events_outcome_confirmed")
+    return f'<span data-ok="1" style="color:var(--green)">✓ {said[:1].upper()}{said[1:]}</span>'
+
+
+def _cmd_answer(html: str, msg: str) -> HTMLResponse:
+    """A command's answer for the line under the controls, with its row in command_log: the line shows that
+    row from then on."""
+    row = getattr(msg, "log_id", None)
+    return HTMLResponse(html, headers={"X-Command-Row": str(row)} if row is not None else None)
+
+
+@app.get("/api/cmd-log", response_class=HTMLResponse)
+async def cmd_log(request: Request):
+    """The last commands and what came of them, for the line under the controls (partials/cmd_bar.html)."""
+    t = i18n.get_t(db_reader.get_language())
+    vin = db_reader._selected_vin()
+    moving = _shade_moving.locked()        # asked before the rows, so the move's last one is in the list that stops asking
+    rows = await run_in_threadpool(db_reader.recent_commands, t, vin, set(_settling))
+    return templates.TemplateResponse(request, "partials/cmd_rows.html", {
+        "t": t, "rows": rows, "vin": vin, "moving": moving, "shade_moves": _shade_moves, "look": _outcome_look, "may_have_run": _MAY_HAVE_RUN})
 
 
 def _command_confirmed(expected: dict, signals: dict) -> bool:
@@ -7332,6 +7396,14 @@ def _command_confirmed(expected: dict, signals: dict) -> bool:
         if (bool(got) != bool(want)) if isinstance(got, bool) else got != want:
             return False
     return True
+
+
+# Rows of command_log whose command the cloud only took, while the car's state is being read to settle them.
+_settling: set[int] = set()
+
+
+def _can_settle(expected: dict, log_id) -> bool:
+    return log_id is not None and any(f in _FIELD_SIGNALS for f in expected)
 
 
 def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s: int = 30,
@@ -7355,7 +7427,7 @@ def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s
     Mate can read back settles it; with nothing to check, an "all match" proves nothing.
     """
     start = time.time()
-    checkable = log_id is not None and any(f in _FIELD_SIGNALS for f in expected)
+    checkable = _can_settle(expected, log_id)
     carried = False                      # did any reading carry the checked signals?
     time.sleep(delay)
     while True:
@@ -7380,6 +7452,14 @@ def _post_command_refresh(expected: dict, epoch: int, delay: int = 3, deadline_s
             return
         db_reader.extend_optimistic_status()  # keep the overlay alive across the wait
         time.sleep(4)
+
+
+def _follow_command(row, *args, **kwargs):
+    """_post_command_refresh, with the command's row waiting for the car (_settling) until it ends."""
+    try:
+        _post_command_refresh(*args, **kwargs)
+    finally:
+        _settling.discard(row)
 
 
 # Commands the car refuses while in motion (the official app shows the same notice) —
@@ -7415,12 +7495,14 @@ def _wants_json(request: Request) -> bool:
     return "application/json" in request.headers.get("accept", "")
 
 
-def _cmd_response(request: Request, *, html: str, payload: dict, status: int = 200):
+def _cmd_response(request: Request, *, html: str, payload: dict, status: int = 200, msg: str = ""):
     """Content-negotiated command result: JSON when the client asked for it, else the HTML
     fragment the browser uses — same status code either way."""
     if _wants_json(request):
         return JSONResponse(payload, status_code=status)
-    return HTMLResponse(html, status_code=status)
+    answer = _cmd_answer(html, msg)
+    answer.status_code = status
+    return answer
 
 
 @app.post("/api/command/{name}", response_class=HTMLResponse)
@@ -7527,7 +7609,7 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
             _veh, _ = db_reader.get_vehicle()
             _optimistic_comfort(_veh.get("vin") if _veh else None, _COMFORT_CMD_OPTIMISTIC[name])
         return _cmd_response(request, payload={"ok": True, "status": "done"},
-                             html='<span data-ok="1" style="color:var(--green)">✓ Done</span>')
+                             html=_done_html())
 
     import asyncio
     ok, msg = await asyncio.get_event_loop().run_in_executor(None, fn)
@@ -7543,22 +7625,24 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
         refresh_delay = 2
         # A command the cloud only accepted is settled by the car's state: its row and a minute's
         # wait, as the climate state of a T03 came back 6–25 s after the command (D#511).
-        accepted_only = "cloud accepted" in msg.lower()
-        background_tasks.add_task(_post_command_refresh, expected, epoch, refresh_delay,
+        accepted_only = command_client.outcome_of(ok, msg) == "accepted_unconfirmed"
+        row = getattr(msg, "log_id", None) if accepted_only else None
+        if _can_settle(expected, row):
+            _settling.add(row)
+        background_tasks.add_task(_follow_command, row, expected, epoch, refresh_delay,
                                   vin=(_veh or {}).get("vin"),
-                                  **({"log_id": command_client.last_command_log_id(), "deadline_s": 60}
-                                     if accepted_only else {}))
+                                  **({"log_id": row, "deadline_s": 60} if accepted_only else {}))
         if accepted_only:
             from html import escape
             message = i18n.get_t(db_reader.get_language())("command_accepted_unconfirmed")
-            return _cmd_response(request,
+            return _cmd_response(request, msg=msg,
                 payload={"ok": True, "status": "accepted_unconfirmed", "message": message},
                 html='<span data-warn="1" data-accepted="1" style="color:var(--amber)">' + escape(message) + '</span>')
         if slow:
-            return _cmd_response(request, payload={"ok": True, "status": "pending"},
+            return _cmd_response(request, msg=msg, payload={"ok": True, "status": "pending"},
                 html='<span data-slow="1" style="color:var(--blue);display:inline-flex;align-items:center;gap:4px"><svg style="animation:spin 1s linear infinite;width:14px;height:14px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg></span><style>@keyframes spin{to{transform:rotate(360deg)}}</style>')
-        return _cmd_response(request, payload={"ok": True, "status": "done"},
-                             html='<span data-ok="1" style="color:var(--green)">✓ Done</span>')
+        return _cmd_response(request, msg=msg, payload={"ok": True, "status": "done"},
+                             html=_done_html())
     # The cloud is the authority on what a model has. A refusal with code 40 means this car
     # has not got this command, so stop offering it — the button would fail every time.
     refusal = command_client.last_cloud_refusal()
@@ -7568,7 +7652,7 @@ async def run_command(name: str, request: Request, background_tasks: BackgroundT
         ui_command_access.remember_refusal(
             refused_vin, ui_command_access.account_username(db_reader.get_setting),
             name, code, get_setting=db_reader.get_setting, set_setting=db_reader.set_setting)
-    return _cmd_response(request, payload={"ok": False, "error": msg},
+    return _cmd_response(request, msg=msg, payload={"ok": False, "error": msg},
                          html=_cmd_error_html(msg))
 
 

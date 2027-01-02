@@ -44,7 +44,7 @@ def _session(monkeypatch, plan):
     return sent
 
 
-@pytest.mark.parametrize("plan", [None, {}, {"chargeEnable": 1, "starttime": "23:30"}])
+@pytest.mark.parametrize("plan", [{}, {"chargeEnable": 1, "starttime": "23:30"}])
 def test_the_simple_scheduler_sends_what_the_earlier_library_sent(monkeypatch, plan):
     sent = _session(monkeypatch, plan)
     ok, _ = cc.save_charge_schedule(enabled=True, soc_limit=100, start_time="23:30", end_time="08:00",
@@ -52,6 +52,12 @@ def test_the_simple_scheduler_sends_what_the_earlier_library_sent(monkeypatch, p
     assert ok
     assert sent == [dict(enabled=True, soc_limit=100, start_time="23:30", end_time="08:00",
                          cycles="1,1,1,1,1,1,1", circulation=0, recharge=0)]
+
+
+def test_a_plan_that_was_not_read_is_not_completed(monkeypatch):
+    sent = _session(monkeypatch, None)
+    ok, said = cc.save_charge_schedule(enabled=True, soc_limit=100, start_time="23:30", end_time="08:00", simple=True)
+    assert not ok and "could not be read" in said and sent == []
 
 
 def test_what_the_simple_car_does_report_goes_back_as_it_came(monkeypatch):

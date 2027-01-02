@@ -143,6 +143,11 @@ def test_a_frozen_frame_is_not_called_twenty_two_seconds_old():
     assert "22s ago" not in out, "the row's age must not be presented as the car's"
 
 
+def test_why_it_is_old_can_be_read_on_a_phone():
+    out = _render_card(last_seen_s=22, data_age_s=57_600, data_age="16h ago")
+    assert 'tabindex="0" data-tip="data_age_hint"' in out
+
+
 def test_a_healthy_car_reads_the_same_as_before():
     """The ordinary case: frame and row seconds apart, nothing changes on screen."""
     out = _render_card(last_seen_s=12, data_age_s=14, data_age=None)

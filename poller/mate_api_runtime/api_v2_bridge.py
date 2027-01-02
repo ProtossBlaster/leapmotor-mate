@@ -28,11 +28,12 @@ from leapmotor_cloud.authentication import LoginClient, LoginUnavailable, REFRES
 from leapmotor_cloud.session import CloudSession
 from leapmotor_cloud.operating_availability import OperatingState, operating_decision
 from leapmotor_cloud.models import Availability
-from leapmotor_cloud.transport import UrllibTransport, Request, validate_url
-from leapmotor_cloud.cloud import ALLOWED_HOSTS, GLOBAL_ORIGIN, CENTER_ORIGIN, _unique_object, _invalid_constant
+from leapmotor_cloud.transport import TransportError, UrllibTransport, Request, validate_url
+from leapmotor_cloud.cloud import (ALLOWED_HOSTS, GLOBAL_ORIGIN, CENTER_ORIGIN, ProtocolError, _code,
+                                   _invalid_constant, _unique_object)
 from leapmotor_cloud.signing import sign_authenticated
 from leapmotor_cloud.session import session_device_id
-from leapmotor_cloud.b10_commands import interpret
+from leapmotor_cloud.b10_commands import CommandReceipt, interpret
 from command_contracts import COMMAND_RULES, APPOINTMENT_PATH, prepare, charge
 from session_material import certificate_usable as _certificate_usable_uncached
 
@@ -190,7 +191,45 @@ def _rejection(status, codes):
     """
     error = LeapmotorApiError('New API rejected request: HTTP %s, code %s' % (status, str(codes)[:100]))
     error.api_codes = tuple(codes)
+    error.http_status = status
     return error
+
+
+def _nothing_there(error):
+    """The cloud's word that this car keeps nothing at the address: 100 "No data found", 40 "No such permission"."""
+    return bool(getattr(error, 'api_codes', ())) and {str(c) for c in error.api_codes} <= {'40', '100'}
+
+
+class SessionRejected(LeapmotorApiError):
+    """The cloud no longer takes the session the request was signed with."""
+
+
+class CommandFailed(LeapmotorApiError):
+    """A command that did not get the cloud's yes: `outcome` as command_log names it, and the cloud's code."""
+
+    def __init__(self, outcome, code=None):
+        self.outcome, self.code = outcome, code
+        super().__init__('Command result: ' + outcome + (f' (code {code})' if code else '') + '; not retried')
+
+
+# What stopped the request before any of it left; any other transport failure may have come after.
+_NEVER_LEFT = frozenset({'dns_failure', 'connection_refused', 'network_unreachable', 'certificate_rejected', 'tls_failure'})
+
+
+def _command_failure(error):
+    """What an error met while sending a command says about the command. Only a plain answer (HTTP 200)
+    whose codes agree on one that is not 0 is a refusal: after a server error it may still have gone out."""
+    if isinstance(error, TransportError):
+        return CommandFailed('cloud_unreachable' if error.reason in _NEVER_LEFT else 'no_answer')
+    if isinstance(error, SessionRejected):
+        return CommandFailed('session_expired')
+    try:
+        codes = {_code(code) for code in getattr(error, 'api_codes', ())}
+    except ProtocolError:                # null, false, "abc": not a code
+        codes = set()
+    if getattr(error, 'http_status', None) == 200 and len(codes) == 1 and codes != {0}:
+        return CommandFailed('rejected', str(codes.pop()))
+    return CommandFailed('bad_answer')
 
 
 # A sign-in refused for its password, in the words the poller and the history worker wait an hour
@@ -269,7 +308,7 @@ class NewAPIClient(MateClientCompatibility):
         if response.status==401 and not login:
             self._invalidate_session(headers['token'])
             self._audit(path,method,response.status,'authentication_rejected')
-            raise LeapmotorApiError('Session rejected; command/read not retried')
+            raise SessionRejected('Session rejected; command/read not retried')
         if binary and response.status == 200 and response.body[:4] == b'PK\x03\x04':
             import io, zipfile
             if len(response.body) > 32 * 1024 * 1024:
@@ -292,7 +331,7 @@ class NewAPIClient(MateClientCompatibility):
         self._audit(path,method,response.status,'not_a_zip' if binary and accepted else codes)
         if not login and any(str(code) == '302002004' for code in codes):
             self._invalidate_session(headers['token'])
-            raise LeapmotorApiError('Session unavailable; invalidated without replay')
+            raise SessionRejected('Session unavailable; invalidated without replay')
         if not accepted:
             raise _rejection(response.status, codes)
         if binary:
@@ -354,7 +393,9 @@ class NewAPIClient(MateClientCompatibility):
             if error.api_code==302010108:detail+=' ('+REFUSED_PASSWORD+')'
             with connect_db() as db:
                 set_setting(db,'api_v2_login_failure',detail)
-            raise LeapmotorApiError('New API sign-in unavailable; '+detail+'; no automatic retry') from None
+            failure=LeapmotorApiError('New API sign-in unavailable; '+detail+'; no automatic retry')
+            if error.stage=='transport':failure.outcome='cloud_unreachable'
+            raise failure from None
         self._audit(LOGIN_PATH,'POST',200,'0')
         return session
 
@@ -662,14 +703,20 @@ class NewAPIClient(MateClientCompatibility):
         (02/10/2026), and a car whose configuration carries its plan keeps reading it there. What each
         answered is logged once per car, for the bundle.
         → tests/test_a_t03_reads_its_charge_plan_back.py"""
+        answer={}
         try:
             data=self.read(GET_APPOINTMENT_PATH,{'vin':vin,'cmdId':'190'},form=True)['data']
             if isinstance(data,str) and data:
                 data=json.loads(data,object_pairs_hook=_unique_object,parse_constant=_invalid_constant)
-            answer=data if isinstance(data,dict) else {}
+        except LeapmotorApiError as error:
+            if not _nothing_there(error):
+                raise        # no answer is not "no plan": the page would offer its defaults in place of the car's own
+            said=f'a refusal ({error})'
+        else:
+            if data and not isinstance(data,dict):
+                raise LeapmotorApiError('Charge plan answer is not one')
+            answer=data or {}
             said=', '.join(f'{k}={answer[k]}' for k in _PLAN_KEYS if k in answer) or 'nothing'
-        except Exception as error:  # noqa: BLE001 — the configuration's answer stands, as before
-            answer,said={},f'a refusal ({type(error).__name__}: {error})'
         plan={k:(_integer(answer.get(k)) if k in ('chargeEnable','chargesoc','circulation','recharge')
                  else answer.get(k)) for k in _PLAN_KEYS}
         found=plan['chargeEnable'] is not None and bool(plan['starttime'])
@@ -808,11 +855,13 @@ class NewAPIClient(MateClientCompatibility):
                     APPOINTMENT_PATH if appointment else CONTROL_PATH,
                     dict(carvin=vin,cmdid=cmd_id,state=json.dumps(state,separators=(',',':')),oppwd=encrypted),form=True)
             except Exception as error:
-                codes=getattr(error,'api_codes',None)
+                failure=_command_failure(error)
                 log.warning('Command %s (%s) sent: %s → %s; not retried',action_label,cmd_id,sent,
-                            f'refused by the cloud (code {codes[0]})' if codes else
-                            f'no readable answer ({type(error).__name__})')
-                raise LeapmotorApiError('Remote control result unknown; command was not retried') from None
+                            f'refused by the cloud (code {failure.code})' if failure.outcome=='rejected' else
+                            f'{failure.outcome} ({getattr(error,"reason",None) or getattr(error,"api_codes",None) or type(error).__name__})')
+                if failure.outcome=='rejected':
+                    self.last_new_command_receipt=CommandReceipt('rejected',api_code=failure.code)
+                raise failure from None
             receipt=interpret(response)
             log.info('Command %s (%s) sent: %s → %s',action_label,cmd_id,sent,_answer(receipt))
             self.last_new_command_receipt=receipt

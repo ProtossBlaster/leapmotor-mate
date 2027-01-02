@@ -10,29 +10,42 @@ import threading
 from api_backend import LeapmotorApiClient
 from api_v2_bridge import is_refused_password
 from leapmotor_cloud import mate_compat
+from leapmotor_cloud.transport import TransportError
 
 log = logging.getLogger(__name__)
 
 
-def _classify_outcome(ok: bool, msg: str) -> str:
-    """Bucket a command result for the responsiveness log:
-      confirmed         — the car acknowledged in time
-      timeout_car       — cloud accepted ('Request successful') but the car didn't confirm in the
-                          time the cloud gave it (5 s awake, 30 s asleep)
-      cloud_unreachable — couldn't even reach the Leapmotor cloud (network)
-      rejected          — auth/PIN/other refusal (not a reachability issue)
-    """
-    if ok:
-        if "cloud accepted" in (msg or "").lower():
-            return "accepted_unconfirmed"
-        return "confirmed"
-    low = (msg or "").lower()
-    if "remote control result" in low or ("timed out" in low and "remote" in low):
-        return "timeout_car"
-    if any(k in low for k in ("timed out", "connection", "max retries", "unreachable",
-                              "remotedisconnected", "broken pipe", "ssl", "temporarily")):
-        return "cloud_unreachable"
-    return "rejected"
+class Answer(str):
+    """What came of a command, in words, with the `outcome` it is logged under:
+      confirmed            the car carried it out
+      accepted_unconfirmed the cloud took it, the car has not said
+      timeout_car          the cloud took it, the car did not say it in the time the cloud gave it
+      no_answer            sent, and nothing came back: it may have been carried out
+      bad_answer           sent, and what came back cannot be read as a yes or a no: it may have been too
+      rejected             refused by the cloud, with its `code`
+      session_expired      refused with the session it was sent under
+      cloud_unreachable    never left: no connection to the cloud
+      not_sent             stopped by Mate's own checks
+    `log_id` is its row in command_log, None when it has none."""
+
+    log_id = None
+
+    def __new__(cls, text: str, outcome: str, code=None):
+        answer = super().__new__(cls, text)
+        answer.outcome, answer.code = outcome, code
+        return answer
+
+
+def outcome_of(ok: bool, msg: str) -> str:
+    """The outcome of a command's (ok, msg); a check of Mate's own answers in plain words and sends nothing."""
+    return getattr(msg, "outcome", None) or ("confirmed" if ok else "not_sent")
+
+
+def _failure(exc: Exception) -> Answer:
+    """A command that ended in an error: what the client says came of it, else it never left."""
+    outcome = getattr(exc, "outcome", None) or (
+        "cloud_unreachable" if isinstance(exc, TransportError) else "not_sent")
+    return Answer(str(exc), outcome, getattr(exc, "code", None))
 
 # App certificate location. The wizard writes the user-provided cert to /data/certs
 # (persistent); fall back to the image-bundled CERT_DIR for local dev. Resolved at call
@@ -380,7 +393,7 @@ class LeapmotorSession:
         self._vehicle = None
         log.info("Session reset — will re-login on next call")
 
-    def execute(self, action_fn) -> tuple[bool, str]:
+    def execute(self, action_fn) -> tuple[bool, Answer]:
         """Run a command, then log its outcome + round-trip latency — the car-responsiveness
         signal. A command is the only time Mate reaches the car in real time (polls read the
         cloud cache), so this is our one window into how well the car answers."""
@@ -390,18 +403,17 @@ class LeapmotorSession:
             action = sys._getframe(1).f_code.co_name
         except Exception:
             action = "command"
-        ok, msg = self._execute_inner(action_fn)
-        self.last_log_id = None
+        import db_reader as _dr
+        meant_for = [_dr._selected_vin()]    # until the sign-in says which car the command is for
+        ok, msg = self._execute_inner(action_fn, on_target=meant_for.append)
         try:
-            import db_reader as _dr
-            self.last_log_id = _dr.log_command(action, _classify_outcome(ok, msg),
-                                               int((time.monotonic() - t0) * 1000),
-                                               vin=getattr(self._target(), "vin", "") or "")
+            msg.log_id = _dr.log_command(action, msg.outcome, int((time.monotonic() - t0) * 1000),
+                                         vin=meant_for[-1], code=msg.code)
         except Exception:
             pass
         return ok, msg
 
-    def _execute_inner(self, action_fn) -> tuple[bool, str]:
+    def _execute_inner(self, action_fn, on_target=lambda vin: None) -> tuple[bool, Answer]:
         with self._lock:
             # Before any early return: the last command's refusal would be recorded against this one.
             self.last_refusal = None
@@ -409,24 +421,30 @@ class LeapmotorSession:
                 self._connect()
                 target = self._target()
                 if target is None:
-                    return False, "No vehicle selected"
+                    return False, Answer("No vehicle selected", "not_sent")
+                on_target(target.vin)         # the picker may have moved on by the time it answers
                 if not self._use_pin_of(target.vin):
-                    return False, (f"No operation PIN for {getattr(target, 'car_type', '') or 'the car'} "
-                                   f"·{target.vin[-6:]}: set it in Settings → Vehicle")
+                    return False, Answer(
+                        f"No operation PIN for {getattr(target, 'car_type', '') or 'the car'} "
+                        f"·{target.vin[-6:]}: set it in Settings → Vehicle", "not_sent")
                 self._api.last_new_command_receipt = None
-                action_fn(self._api, target.vin)
-                receipt = self._api.last_new_command_receipt
+                try:
+                    action_fn(self._api, target.vin)
+                finally:                      # a refusal leaves as an error
+                    receipt = self._api.last_new_command_receipt
+                    if getattr(receipt, "outcome", None) == "rejected":
+                        # Keep the cloud's own code: 40 (no such permission) is the cloud saying
+                        # this car has not got this command, which the caller records per VIN.
+                        self.last_refusal = (target.vin, getattr(receipt, "api_code", None))
                 if receipt is None:
-                    return False, "New API command returned no receipt; not retried"
+                    return False, Answer("New API command returned no receipt; not retried", "not_sent")
                 if receipt.outcome == "confirmed":
-                    return True, "The car carried it out"
+                    return True, Answer("The car carried it out", "confirmed")
                 if receipt.outcome in ("accepted", "accepted_untracked"):
-                    return True, "Cloud accepted; physical execution not confirmed"
-                if receipt.outcome == "rejected":
-                    # Keep the cloud's own code: 40 (no such permission) is the cloud saying
-                    # this car has not got this command, which the caller records per VIN.
-                    self.last_refusal = (target.vin, getattr(receipt, "api_code", None))
-                return False, "Remote control result " + receipt.outcome + "; not retried"
+                    return True, Answer("Cloud accepted; physical execution not confirmed", "accepted_unconfirmed")
+                outcome = {"unconfirmed": "timeout_car", "rejected": "rejected"}.get(receipt.outcome, "bad_answer")
+                return False, Answer("Remote control result " + receipt.outcome + "; not retried", outcome,
+                                     getattr(receipt, "api_code", None) if outcome == "rejected" else None)
             except Exception as exc:
                 # Do not log exception text: upstream errors may contain secrets. A refusal Mate's
                 # own contract made is its fixed wording — "Command not sent: ability_absent for
@@ -434,7 +452,7 @@ class LeapmotorSession:
                 said = str(exc)
                 reason = said if said.startswith("Command not sent: ") else type(exc).__name__
                 log.warning("API v2 command failed or was blocked (%s); no automatic retry", reason)
-                return False, said
+                return False, _failure(exc)
 
     _STATUS_PATH_FALLBACK = "c10"
 
@@ -1005,10 +1023,6 @@ def detect_vehicle(user: str, pwd: str, pin: str) -> dict:
 def get_fresh_signals(vin: str | None = None) -> dict | None:
     return _session.get_fresh_signals(vin)
 
-def last_command_log_id() -> int | None:
-    """The command_log row of the last command sent, so the reading after it can settle it (D#511)."""
-    return getattr(_session, "last_log_id", None)
-
 def get_charge_plan() -> dict | None:
     return _session.get_charge_plan()
 
@@ -1019,7 +1033,7 @@ def set_charge_limit(percent: int, simple: bool = False):
     # The client's command refuses a plan it could not read whole, and the simple scheduler never
     # reports one (#380): complete it as the schedule save does. Whether the schedule is on and when
     # it starts are the car's to say; without them nothing is sent.
-    cur = _simple_plan(_session.get_charge_schedule())
+    cur = _simple_plan(_session.get_charge_schedule())     # one not read has neither
     if cur.get("chargeEnable") is None or not cur.get("starttime"):
         return False, "Command not sent: complete current charging configuration is required"
     return _session.execute(lambda api, vin: api.set_charge_schedule(
@@ -1139,10 +1153,9 @@ PREPARE_SEAT_CODES = {"off": "0", "heat": "3", "vent": "13"}
 
 
 def build_prepare_bundle(*, ac_preset=None, ac_temperature=None,
-                         seats=None, steering=False, mirror=False, dest=None) -> dict:
+                         seats=None, steering=False, mirror=False) -> dict:
     """Build the prepare-car `datacontent` bundle. Omits any dimension that is off (matching the app).
-    `seats` = {"driver"|"copilot"|"left_rear"|"right_rear": "off"|"heat"|"vent"}. `dest` = None or
-    {"lat","lon","address","name","key"}."""
+    `seats` = {"driver"|"copilot"|"left_rear"|"right_rear": "off"|"heat"|"vent"}."""
     bundle: dict = {}
     if ac_preset:
         spec = CLIMATE_PRESETS.get(ac_preset)
@@ -1165,13 +1178,6 @@ def build_prepare_bundle(*, ac_preset=None, ac_temperature=None,
         bundle["steeringWheelHeatCtrl"] = {"enable": True, "level": "2"}
     if mirror:
         bundle["rearMirrorHeating"] = {"enable": True, "value": "2"}
-    if dest and dest.get("lat") is not None and dest.get("lon") is not None:
-        bundle["syn_path"] = {
-            "address": str(dest.get("address", "")), "addressname": str(dest.get("name", "")),
-            "addresskey": str(dest.get("key", "")), "config": "0110",
-            "latitude": str(dest["lat"]), "longitude": str(dest["lon"]),
-            "linenum": "0", "enable": True,
-        }
     return bundle
 
 
@@ -1188,6 +1194,28 @@ def build_prepare_entry(*, bundle: dict, start_hhmm: str, day_positions, set_id=
         "start_time": _next_climate_start(days, start_hhmm),
         "update_time": str(int(_t.time() * 1000)),
     }
+
+
+def edit_prepare_entry(was: dict, bundle: dict, kept, *, start_hhmm: str, day_positions) -> dict:
+    """The schedule entry `was`, as read from the car, with the time, the days and the parts the driver
+    changed. The parts in `kept` go back as the car has them (a level, a fan speed or a destination this page
+    does not show), and so does the rest of the entry. Each front seat is a part of its own, "driver" and
+    "copilot", and so is the A/C's temperature, "ac_temperature". Saving switches the entry on, as in the official app."""
+    on = items_switched_on(was)["datacontent"]
+    parts = {name: part for name, part in on.items() if name in kept or name == "syn_path"}
+    parts.update((name, part) for name, part in bundle.items() if name not in kept and name != "seat_setting")
+    if "ac_temperature" not in kept and "air_condition" in parts and "air_condition" in bundle:
+        parts["air_condition"] = dict(parts["air_condition"], temperature=bundle["air_condition"]["temperature"])
+    asked = bundle.get("seat_setting") or {}
+    # Without isHeat, a mark the Android app writes and the contract does not know (#556). The rear seats stay as
+    # they are: one that is on is for the contract to refuse.
+    seats = {k: v for k, v in (on.get("seat_setting") or {}).items() if k != "isHeat"}
+    seats.update((seat, asked.get(seat, "0")) for seat in ("driver", "copilot") if seat not in kept)
+    if any(v != "0" for k, v in seats.items() if k != "enable"):
+        parts["seat_setting"] = {**dict.fromkeys(("driver", "copilot", "left_rear", "right_rear"), "0"), **seats,
+                                 "enable": True}
+    return dict(was, **build_prepare_entry(bundle=parts, start_hhmm=start_hhmm, day_positions=day_positions,
+                                           set_id=was["set_id"]))
 
 
 def get_prepare_car_schedule() -> list | None:
@@ -1278,11 +1306,14 @@ def prepare_car_off() -> tuple:
         try:
             ok, msg = fn()
             if not ok:
-                failed.append(f"{name}: {msg}")
+                failed.append((name, msg))
         except Exception as e:
-            failed.append(f"{name}: {e}")
-    return (False, "; ".join(failed)) if failed else (True,
-        "Cloud accepted; physical execution not confirmed")
+            failed.append((name, e))
+    if failed:
+        said = "; ".join(f"{name}: {msg}" for name, msg in failed)
+        ends = {(getattr(msg, "outcome", None), getattr(msg, "code", None)) for _, msg in failed}
+        return False, Answer(said, *ends.pop()) if len(ends) == 1 else said
+    return True, "Cloud accepted; physical execution not confirmed"
 
 
 # `cycles` is the charge schedule's per-weekday mask: a 7-field comma string where field i is
@@ -1329,7 +1360,9 @@ def save_charge_schedule(*, enabled: bool, soc_limit: int, start_time: str, end_
     the car's existing mask verbatim (or all-days if the car has no schedule yet). The live B10 GET
     returns "1,1,1,1,1,1,1"; upstream lib docs are inconsistent (some use day-NUMBER lists), so the
     mask format/order is anchored to the on-car confirmation (Mate sent pos0 → app showed Monday)."""
-    cur = _session.get_charge_schedule() or {}
+    cur = _session.get_charge_schedule()
+    if cur is None:
+        return False, "Command not sent: the car's charging schedule could not be read"
     if simple:
         cur = _simple_plan(cur)
     elif any(cur.get(k) is None for k in

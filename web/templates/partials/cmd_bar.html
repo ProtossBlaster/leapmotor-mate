@@ -1,0 +1,122 @@
+{# The answer to a command, kept until the next one: what is being sent, then how it ended, with the last
+   commands behind it. It stands outside the part each page redraws (#cmd-grid, #hero-body), so no refresh
+   takes it away. `cmd_bar_list`: the Commands page's line, docked under its scrolling part, which opens into the
+   last five; without it, the Overview's, which shows the last one. #}
+<style>
+  .cmd-row { display:flex; flex-wrap:wrap; gap:0 .6rem; align-items:baseline; font-size:12px; line-height:1.5; }
+  .cmd-row[hidden] { display:none; }
+  .cmd-row time { color:var(--muted); font-variant-numeric:tabular-nums; }
+  .cmd-row b { color:var(--text); font-weight:600; }
+  .cmd-said { flex:1 1 14rem; min-width:0; }
+  .cmd-said small { display:block; color:var(--muted); }
+  .cmd-said br { display:none; }
+  #cmd-bar:not(.open) #cmd-rows > :not(.top), #cmd-bar:not(.open) #cmd-now:not([hidden]) ~ #cmd-rows > * { display:none; }
+  #cmd-bar:not(.any) { display:none; }
+  #cmd-foot { display:flex; gap:1rem; margin-top:.25rem; font-size:11px; }
+  {% if cmd_bar_list %}
+  #cmd-bar { padding-top:.75rem; padding-bottom:1rem; }
+  #cmd-bar > .card { padding:.6rem 1rem; }
+  #cmd-rows { max-height:40vh; overflow-y:auto; }
+  @media (max-height:500px) { #cmd-rows { max-height:18vh; } }      /* a phone on its side */
+  #cmd-bar.open .cmd-row + .cmd-row, #cmd-bar.open #cmd-now ~ #cmd-rows > * { margin-top:.35rem; }
+  #cmd-foot a { display:none; }
+  #cmd-bar.open #cmd-foot a { display:inline; }
+  #cmd-foot a, #cmd-more { padding:.8rem 0; margin:-.55rem 0 -.6rem; }      /* a finger's height, in the room the card has */
+  #cmd-more { flex:1; text-align:left; }
+  {% else %}
+  #cmd-bar { margin-top:.5rem; }
+  #cmd-bar .cmd-row, #cmd-foot { justify-content:center; text-align:center; font-size:11px; }
+  #cmd-bar .cmd-said { flex:0 1 auto; }
+  {% endif %}
+</style>
+<div id="cmd-bar"{% if cmd_bar_list %} class="w-full max-w-6xl mx-auto px-4 sm:px-6"{% endif %}><div{% if cmd_bar_list %} class="card"{% endif %}>
+  <div id="cmd-now" class="cmd-row" hidden><time></time><b></b><span id="cmd-answer" class="cmd-said"></span></div>
+  <div id="cmd-rows" data-vin="{{ cmd_vin }}" hx-get="api/cmd-log" hx-target="this" hx-swap="outerHTML" hx-trigger="load"></div>
+  <div id="cmd-foot" class="text-slate-400">
+    {% if cmd_bar_list %}<button type="button" id="cmd-more" aria-expanded="false" aria-controls="cmd-rows" class="hover:text-white">{{ t('cmd_recent') }} <span>▴</span></button>{% endif %}
+    <a href="events?f=1&amp;group=commands" class="hover:text-white">{{ t('cmd_all_in_events') }} →</a>
+  </div>
+  <span id="cmd-say" class="sr-only" role="status"></span>
+</div></div>
+<script>
+// The line belongs to the command begun last: an answer to an earlier one still goes to the list behind it.
+var cmdBar = (function () {
+  var LABELS = {{ cmd_labels|tojson }}, SENDING = {{ t('cmd_sending_short')|tojson }}, NO_ANSWER = {{ t('cmd_no_answer')|tojson }};
+  // A request the browser neither answers nor fails — a connection hung somewhere between the browser and Mate —
+  // would read "Sending" for good, so the page gives up on it. That is the page's own limit, not the server's: a
+  // real answer takes well under a minute (a 30 s call to the cloud and the confirmation window the cloud names,
+  // about 30 s), but Mate may still be at work when the page lets go. So the command is not sent again.
+  var TIMEOUT_MS = 180000;
+  // sent: the command begun last — its request, its name, its car, and once it is answered its row in the log.
+  var sent = null, said = '';
+  function $(id) { return document.getElementById(id); }
+  function mine(e) { return e.detail.target && e.detail.target.id === 'cmd-answer'; }
+  function rows() { return Array.prototype.slice.call(document.querySelectorAll('#cmd-rows .cmd-row')); }
+  // The row that says what the line says: the one the answer named, or the newest of a move it named. A reason
+  // the log does not keep stays up, in place of its row.
+  function draw() {
+    var all = rows(), vin = $('cmd-rows').dataset.vin;
+    var own = sent && sent.row && all.filter(function (r) { return r.dataset.id === sent.row || r.dataset.move === sent.row; })[0];
+    if (sent && !sent.xhr && !own && vin !== sent.vin) { sent = null; $('cmd-now').hidden = true; }   // the other car's page now
+    if (own) { if (sent.keep) own.hidden = true; else $('cmd-now').hidden = true; }
+    all.forEach(function (r) { r.classList.toggle('top', r === (own || all[0])); });
+    var top = $('cmd-now').hidden ? own || all[0] : $('cmd-now');
+    $('cmd-bar').classList.toggle('any', !!top);
+    var text = top ? top.textContent.replace(/\s+/g, ' ').trim() : '';
+    if (text !== said && said !== '') $('cmd-say').textContent = text;      // not on load, and once each
+    said = text || ' ';
+  }
+  function label(path) {
+    path = path.replace(/^.*?api\//, '').replace(/^command\//, '').replace(/\/$/, '');
+    return LABELS[path] || LABELS[path.split('/')[0]] || '';
+  }
+  function readRows() { htmx.trigger(document.body, 'cmdLog'); }
+  document.addEventListener('htmx:beforeSend', function (e) {
+    if (!mine(e)) return;
+    var xhr = e.detail.xhr;
+    sent = {xhr: xhr, name: label(e.detail.pathInfo.requestPath), vin: $('cmd-rows').dataset.vin, row: null, keep: false};
+    // The end is heard from the request itself: htmx tells the button that sent it, which a refresh may have replaced.
+    xhr.addEventListener('loadend', function () { answered(xhr); });
+    setTimeout(function () { if (xhr.readyState > 0 && xhr.readyState < 4) xhr.abort(); }, TIMEOUT_MS);
+    var d = new Date(), two = function (n) { return ('0' + n).slice(-2); };
+    $('cmd-now').querySelector('time').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(two).join(':');
+    $('cmd-now').querySelector('b').textContent = sent.name;
+    $('cmd-answer').textContent = SENDING;
+    $('cmd-now').hidden = false;
+    draw();
+  });
+  document.addEventListener('htmx:beforeSwap', function (e) { if (mine(e)) e.detail.shouldSwap = false; });   // answered() shows it
+  function answered(xhr) {
+    readRows();
+    if (!sent || xhr !== sent.xhr) return;
+    var warn = read(xhr).querySelector('[data-warn]');
+    sent.xhr = null; sent.row = xhr.getResponseHeader('X-Command-Row');
+    sent.keep = !!warn && !warn.matches('[data-logged], [data-accepted]');
+    if ((xhr.status >= 200 && xhr.status < 300) || warn) $('cmd-answer').innerHTML = xhr.responseText;
+    else {                             // Mate itself did not answer
+      $('cmd-answer').innerHTML = '<span style="color:var(--amber)"></span>';
+      $('cmd-answer').firstChild.textContent = '⚠ ' + NO_ANSWER;
+      sent.keep = true;
+    }
+    draw();
+  }
+  document.addEventListener('htmx:afterSettle', function (e) {
+    if (e.detail.target.id === 'cmd-grid' || e.detail.target.id === 'hero-body') readRows(); else draw();
+  });
+  function read(xhr) { return new DOMParser().parseFromString(xhr.responseText || '', 'text/html').body; }
+  if ($('cmd-more')) $('cmd-more').addEventListener('click', function () {
+    var open = $('cmd-bar').classList.toggle('open');
+    this.setAttribute('aria-expanded', open); this.querySelector('span').textContent = open ? '▾' : '▴';
+  });
+  // Growing, the dock takes the room from the page: read to its end, the page stays there, with the tile just pressed.
+  if ($('cmd-more')) {
+    var page = document.querySelector('main'), high = 0;
+    new ResizeObserver(function () {
+      var more = $('cmd-bar').offsetHeight - high; high += more;
+      if (more > 0 && page.scrollTop && page.scrollHeight - page.scrollTop - page.clientHeight <= more + 1) page.scrollTop += more;
+    }).observe($('cmd-bar'));
+  }
+  // What Mate answered, whether or not it was the line's to show.
+  return {answer: function (e) { return read(e.detail.xhr); }};
+})();
+</script>

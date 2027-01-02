@@ -16,6 +16,7 @@ from the other's button appearing; it waits for the percent the command asked fo
 It needs fastapi, uvicorn, playwright and a Chromium, none of them in CI's minimal env, so it
 skips there and guards the laptop it runs on.
 """
+import contextlib
 import json
 import os
 import pathlib
@@ -27,7 +28,7 @@ import time
 import types
 import urllib.error
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -44,7 +45,7 @@ VIN_B = "LVIN0000000000002"          # the account's other car
 MIRROR = 'form[hx-post="api/command/mirror_heat_on"] button'
 SLIDER = 'input[hx-post="api/command/steering_heat_on"]'
 ACCEPTED = '<span data-warn="1" data-accepted="1">Cloud accepted; vehicle unconfirmed</span>'
-DONE = '<span data-ok="1" style="color:#22c55e">✓ Done</span>'      # what run_command answers on success
+DONE = '<span data-ok="1" style="color:#22c55e">✓ Completed</span>'      # what run_command answers on success
 REFUSED = '<span data-warn="1" style="color:#fbbf24">⏳ Not sent — retry in 4s</span>'
 
 
@@ -228,6 +229,22 @@ def _status(page, anchor):
     return page.eval_on_selector(anchor, "el => el.closest('.w-full.mt-auto').textContent.replace(/\\s+/g, ' ')")
 
 
+def _said(page):
+    """The line under the controls: the command begun last and what came of it."""
+    return page.evaluate("""() => [...document.querySelectorAll('#cmd-now, #cmd-rows .cmd-row')]
+        .filter(el => el.offsetParent).map(el => el.innerText.replace(/\\s+/g, ' ').trim()).join(' | ')""")
+
+
+def _log(db, action, outcome, vin=VIN, ago=0, code=None):
+    """What Mate writes down for a command: the page's own requests never get that far here."""
+    import db_reader
+    with contextlib.closing(sqlite3.connect(db)) as conn, conn:
+        conn.row_factory = sqlite3.Row
+        db_reader._ensure_command_log(conn)
+        conn.execute("INSERT INTO command_log (ts, action, outcome, vin, code) VALUES (?, ?, ?, ?, ?)",
+                     ((datetime.now(timezone.utc) - timedelta(seconds=ago)).isoformat(), action, outcome, vin, code))
+
+
 def _level(page):
     """What the slider shows: its value and the readout under it."""
     return page.eval_on_selector(SLIDER, "el => el.value"), page.text_content("#sm-steering_heat")
@@ -316,23 +333,44 @@ def test_a_busy_tile_keeps_saying_so_through_a_refetch(commands):
     (SLIDER, lambda page: (page.focus(SLIDER), page.keyboard.press("ArrowRight"))),
     (MIRROR, lambda page: page.click(MIRROR)),
 ], ids=["steering slider", "mirror toggle"])
-def test_a_comfort_tile_says_one_thing_while_its_command_completes(commands, anchor, press):
-    """A comfort tile answers into its own #tg- span, not #result-, so its "✓ Done" was not dropped:
-    it stood beside "Command in progress", vanished with the 1.5 s refetch, and the tile said three
-    things before it settled."""
+def test_a_comfort_tile_is_in_progress_until_its_command_is_answered(commands, anchor, press):
+    """What came of the command is said in the line under the tiles. "Command in progress" beside "Completed"
+    would contradict it: after the answer the tile keeps its ⏳ alone, until the next command can be sent."""
     page, sent = commands(1, fake_clock=True)
+    page.hold = True
     press(page)
     page.wait_for_timeout(300)
     assert sent, "the command never left"
-    status = _status(page, anchor)
-    assert "Command in progress" in status and "✓ Done" not in status, status
-
-    _tick(page, 1_600)                   # the first refetch
-    status = _status(page, anchor)
-    assert "Command in progress" in status and "✓ Done" not in status, status
-
+    _tick(page, 400)
+    assert "Command in progress" in _status(page, anchor)
+    page.hold = False
+    page.held[0].fulfill(status=200, content_type="text/html", body=DONE)
+    page.wait_for_timeout(300)
+    for ms in (400, 1_600):              # the page's own tick, then the first refetch
+        _tick(page, ms)
+        status = _status(page, anchor)
+        assert "⏳" in status and "Command in progress" not in status and "✓ Completed" not in status, status
+        assert "✓ Completed" in _said(page) and page.evaluate("isBusy()")
     _tick(page, 10_000)                  # the floor is over
-    assert "Command in progress" not in _status(page, anchor)
+    assert not page.evaluate("isBusy()")
+
+
+def test_the_overview_is_in_progress_until_the_command_is_answered(commands, mate):
+    page, _ = commands(0, fake_clock=True)
+    page.goto(mate.url + "/")
+    ready = lambda: page.eval_on_selector("#cmd-ready", "el => el.textContent")
+    page.hold = True
+    page.click('[hx-post="api/command/lock"]')
+    page.keyboard.press("Enter")             # the in-app "are you sure?"
+    page.wait_for_timeout(300)
+    assert ready() == "Command in progress… (not yet completed)"
+    page.hold = False
+    page.held[0].fulfill(status=200, content_type="text/html", body=DONE)
+    page.wait_for_timeout(300)
+    page.clock.run_for(400)
+    assert ready() == "\u00a0" and page.evaluate("isBusy()")
+    page.clock.run_for(10_000)
+    assert ready() == "Ready for a new command"
 
 
 def test_a_refetch_does_not_land_while_a_command_is_out(commands):
@@ -394,52 +432,215 @@ def test_a_command_whose_answer_never_comes_lets_the_page_go(commands):
     _tick(page, 181_000)                 # past the watchdog, past the page's own limit
     page.wait_for_timeout(300)
     assert sent == ["mirror_heat_on"]    # not resent
-    assert (page.evaluate("sending"), page.evaluate("window.gridsIn")) == (False, 0)
-    status = _status(page, MIRROR)
-    assert "No answer from Mate" in status and "Command in progress" not in status, status
-    assert page.errors == []
-    _tick(page, 7_000)                   # the notice clears, and the grid is re-read
-    assert "No answer from Mate" not in _status(page, MIRROR)
+    assert page.evaluate("sending") is False and "Command in progress" not in _status(page, MIRROR)
+    _tick(page, 7_000)                   # the grid is re-read, and what is said stays
     assert page.evaluate("window.gridsIn") >= 1
+    assert "No answer from Mate" in _said(page)
+    assert page.errors == []
 
 
-def test_a_retry_the_page_gives_up_on_raises_no_error(commands):
-    """The layout's "Try again" replays a failed request through htmx.ajax, whose promise rejects when the
-    page gives up on the replay: an unhandled rejection, reported as a page error, for an outcome the tile
-    already shows."""
+def test_the_overview_gives_up_on_an_answer_that_never_comes_too(commands, mate):
     page, sent = commands(0, fake_clock=True)
+    page.goto(mate.url + "/")
+    page.hold = True
+    page.click('[hx-post="api/command/lock"]')
+    page.keyboard.press("Enter")             # the in-app "are you sure?"
+    page.wait_for_timeout(300)
+    assert "Sending…" in _said(page)
+    page.clock.run_for(181_000)
+    page.wait_for_timeout(300)
+    assert sent == ["lock"] and "No answer from Mate" in _said(page)
+
+
+def test_a_command_mate_failed_on_is_not_offered_again(commands):
+    """It may have reached the car: the page says so and reads the car's state, with no "Try again"."""
+    page, sent = commands(0)
     page.hold = True
     page.click(MIRROR)
     page.wait_for_timeout(300)
-    page.hold = False
     page.held[0].fulfill(status=500, content_type="text/html", body="boom")
-    page.wait_for_timeout(300)
-    page.hold = True
-    page.click(".lm-load-error button")
-    page.wait_for_timeout(300)
-    assert sent == ["mirror_heat_on", "mirror_heat_on"]
-    _tick(page, 181_000)                 # the page gives up on the replay
-    page.wait_for_timeout(300)
-    assert "No answer from Mate" in _status(page, MIRROR)
+    page.wait_for_timeout(800)
+    assert "No answer from Mate" in _said(page) and page.locator(".lm-load-error").count() == 0
+    assert sent == ["mirror_heat_on"] and page.evaluate("window.gridsIn") >= 1
     assert page.errors == []
-    _tick(page, 7_000)
-    assert page.evaluate("window.gridsIn") >= 1
 
 
-def test_a_comfort_tile_shows_a_refusal_as_a_refusal(commands):
-    """A refusal (data-warn) was looked for in #result-<command>, which a comfort tile does not have: the
-    tile said "Command in progress" for a command the cloud refused, and the refetch that followed wiped
-    the notice after 1.5 s."""
+def test_a_refusal_stays_until_the_next_command(commands):
+    """It used to go after 6 seconds, or with the next refresh of the tiles."""
     page, sent = commands(0, fake_clock=True, answer=REFUSED)
     page.click(MIRROR)
     page.wait_for_timeout(300)
-    assert sent == ["mirror_heat_on"]
-    status = _status(page, MIRROR)
-    assert "Not sent" in status and "Command in progress" not in status, status
-    _tick(page, 2_000)                   # no refetch follows a refusal: the notice is still there
-    assert "Not sent" in _status(page, MIRROR)
-    _tick(page, 5_000)                   # and it clears on its own
-    assert "Not sent" not in _status(page, MIRROR)
+    assert sent == ["mirror_heat_on"] and "Command in progress" not in _status(page, MIRROR)
+    assert "Turn mirror heating on" in _said(page) and "Not sent" in _said(page)
+    for _ in range(3):
+        _tick(page, 30_000)
+    assert page.evaluate("window.gridsIn") >= 2 and "Not sent" in _said(page)
+    page.hold = True
+    page.click(MIRROR)
+    page.wait_for_timeout(300)
+    assert "Sending…" in _said(page) and "Not sent" not in _said(page)
+
+
+def test_the_line_follows_what_the_log_says_of_the_command(commands, mate):
+    """Accepted at first, then what the car's own state showed, in the same place."""
+    _log(mate.db, "lock", "confirmed", ago=60)
+    page, _ = commands(0, fake_clock=True, answer=ACCEPTED)
+    page.wait_for_timeout(300)
+    assert "Lock" in _said(page) and "Completed" in _said(page)
+    named = _row(mate.db, "mirror_heat_on", "accepted_unconfirmed")
+    page.route("**/api/command/**", lambda r: r.fulfill(content_type="text/html", body=ACCEPTED, headers=named))
+    page.click(MIRROR)
+    page.wait_for_timeout(500)
+    assert "Accepted, not confirmed" in _said(page) and "|" not in _said(page)
+    with contextlib.closing(sqlite3.connect(mate.db)) as conn, conn:
+        conn.execute("UPDATE command_log SET outcome = 'car_state_confirmed', latency_ms = 8200 WHERE outcome = 'accepted_unconfirmed'")
+    _tick(page, 6_000)
+    page.wait_for_timeout(500)
+    assert "Completed, confirmed after 8 s" in _said(page)
+    assert page.evaluate("isBusy()") and "⏳" in _status(page, MIRROR)
+    assert "Command in progress" not in _status(page, MIRROR), "the tile does not contradict the line"
+    page.click("#cmd-more")
+    assert "| " in _said(page) and "Lock" in _said(page)
+    _tick(page, 30_000)
+    page.wait_for_timeout(300)
+    assert "| " in _said(page), "a refresh does not close the list"
+
+
+def test_an_answer_that_comes_after_a_later_command_began_does_not_take_the_line(commands, climate_on):
+    page, _ = commands(0)
+    held = []
+    for path in ("climate-temp", "climate-fan"):
+        page.route(f"**/api/{path}", held.append)
+    _move(page, "#clim-temp-slider", "24")
+    page.wait_for_timeout(200)
+    _move(page, "#clim-fan-slider", "5")
+    page.wait_for_timeout(200)
+    held[1].fulfill(content_type="text/html", body=REFUSED)
+    page.wait_for_timeout(200)
+    held[0].fulfill(content_type="text/html", body="<span>✓ 24°C</span>")
+    page.wait_for_timeout(300)
+    assert "Change A/C settings" in _said(page) and "Not sent" in _said(page)
+
+
+def _row(db, *what, **more):
+    """A row written to the log, and the header an answer names it by."""
+    _log(db, *what, **more)
+    with contextlib.closing(sqlite3.connect(db)) as conn:
+        return {"X-Command-Row": str(conn.execute("SELECT MAX(id) FROM command_log").fetchone()[0])}
+
+
+def test_an_earlier_command_that_ends_last_does_not_take_the_line(commands, mate, climate_on):
+    """Both are in the log by then, the earlier one newer than the later."""
+    page, _ = commands(0)
+    held = []
+    for path in ("climate-temp", "climate-fan"):
+        page.route(f"**/api/{path}", held.append)
+    _move(page, "#clim-temp-slider", "24")
+    page.wait_for_timeout(200)
+    _move(page, "#clim-fan-slider", "5")
+    page.wait_for_timeout(200)
+    held[1].fulfill(content_type="text/html", body='<span data-warn="1" data-logged="1">✗</span>',
+                    headers=_row(mate.db, "set_climate_fan", "rejected", code=71))
+    page.wait_for_timeout(300)
+    held[0].fulfill(content_type="text/html", body="<span>✓ 24°C</span>", headers=_row(mate.db, "set_climate_temp", "confirmed"))
+    page.wait_for_timeout(400)
+    assert "code 71" in _said(page) and "|" not in _said(page)
+    page.click("#cmd-more")
+    assert "code 71" in _said(page) and "Completed" in _said(page), "and both are in the list"
+
+
+def test_a_reason_the_log_does_not_keep_hides_no_command_of_the_log(commands, mate):
+    page, _ = commands(0, answer=REFUSED)
+    page.click(MIRROR)
+    page.wait_for_timeout(300)
+    _log(mate.db, "mirror_heat_on", "confirmed")                  # sent from another window
+    page.evaluate("refreshCmdGrid()")
+    page.wait_for_timeout(400)
+    page.click("#cmd-more")
+    assert "Not sent" in _said(page) and "Completed" in _said(page)
+
+
+@pytest.mark.parametrize("width, height", [(1280, 800), (390, 780), (667, 375)])
+def test_the_line_hides_no_tile(commands, mate, width, height):
+    """The tiles end above it, and a page read to its end stays there when the line comes and when it opens."""
+    with contextlib.closing(sqlite3.connect(mate.db)) as conn, conn:
+        conn.execute("DELETE FROM command_log")
+    page, _ = commands(0)
+    page.set_viewport_size({"width": width, "height": height})
+    page.evaluate("document.querySelector('main').scrollTo(0, 1e6)")
+    at = lambda what, side: page.eval_on_selector(what, f"el => Math.round(el.getBoundingClientRect().{side})")
+    assert at("main", "bottom") == height and not page.locator("#cmd-bar").is_visible()
+    for n in range(5):
+        _log(mate.db, "close_trunk", "no_answer")
+    page.evaluate("refreshCmdGrid()")
+    page.wait_for_timeout(400)
+    for opened in (False, True):
+        if opened:
+            page.click("#cmd-more")
+            page.wait_for_timeout(100)
+        assert at("#cmd-bar", "height") > 40 and at("#cmd-bar", "bottom") == height
+        assert at("#cmd-more", "height") >= 40, "high enough for a finger"
+        assert at("#cmd-grid", "bottom") <= at("main", "bottom") == at("#cmd-bar", "top")
+        assert at("main", "height") > 90, "and there is room left to read them"
+
+
+def test_an_answer_without_its_row_does_not_turn_into_another_commands(commands, mate):
+    """The log could not be written: a row of the same name is not this command's."""
+    page, _ = commands(0, answer='<span data-warn="1" data-logged="1">✗ Rejected (code 71)</span>')
+    page.click(MIRROR)
+    page.wait_for_timeout(300)
+    _log(mate.db, "mirror_heat_on", "confirmed")
+    page.evaluate("refreshCmdGrid()")
+    page.wait_for_timeout(400)
+    assert "code 71" in _said(page) and "|" not in _said(page)
+
+
+@pytest.mark.parametrize("where, press", [("/commands", MIRROR), ("/", '[hx-post="api/command/lock"]')])
+@pytest.mark.parametrize("list_first", [True, False])
+def test_an_answer_does_not_stay_under_the_other_car(commands, mate, choose_car, where, press, list_first):
+    """Nor when the command was sent before the list had come."""
+    page, _ = commands(0, answer=REFUSED)
+    held = []
+    if not list_first:
+        page.route("**/api/cmd-log", held.append)
+    page.goto(mate.url + where)
+    page.click(press)
+    if where == "/":
+        page.keyboard.press("Enter")             # the in-app "are you sure?"
+    page.wait_for_timeout(300)
+    page.unroute("**/api/cmd-log")
+    for route in held:
+        route.continue_()
+    page.wait_for_timeout(300)
+    assert "Not sent" in _said(page)
+    choose_car(VIN_B)
+    page.evaluate("window.refreshCmdGrid ? refreshCmdGrid() : refreshHero()")
+    page.wait_for_timeout(400)
+    assert "Not sent" not in _said(page)
+
+
+@pytest.mark.parametrize("status, answer", [(200, REFUSED), (500, "boom")], ids=["refused", "server error"])
+def test_a_slider_being_dragged_is_not_taken_from_under_the_finger(commands, climate_on, status, answer):
+    page, _ = commands(0)
+    held = []
+    page.route("**/api/climate-temp", held.append)
+    _move(page, "#clim-temp-slider", "24")
+    page.wait_for_timeout(200)
+    page.evaluate("refreshCmdGrid()")                             # asked for while the command is out
+    page.locator("#clim-temp-slider").scroll_into_view_if_needed()
+    box = page.locator("#clim-temp-slider").bounding_box()
+    y = box["y"] + box["height"] / 2
+    low, high = (float(page.get_attribute("#clim-temp-slider", a)) for a in ("min", "max"))
+    at = lambda v: box["x"] + 8 + (box["width"] - 16) * (v - low) / (high - low)
+    page.mouse.move(at(24), y)
+    page.mouse.down()
+    page.mouse.move(at(28), y, steps=4)
+    held[0].fulfill(status=status, content_type="text/html", body=answer)
+    page.wait_for_timeout(500)
+    page.mouse.move(at(30), y, steps=4)
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    assert [r.request.post_data for r in held] == ["temp=24", "temp=30"]
 
 
 def test_the_page_does_not_reload_itself_while_a_slow_command_is_completing(commands):
@@ -460,7 +661,7 @@ def test_the_page_does_not_reload_itself_while_a_slow_command_is_completing(comm
         _tick(page, ms)                  # at a time, and none is out when the layout's 30 s come round
     page.wait_for_timeout(300)
     assert page.evaluate("window.samePage") is True, "the page reloaded"
-    assert "Command in progress" in _status(page, MIRROR)
+    assert page.evaluate("isBusy()") and "⏳" in _status(page, MIRROR)
 
 
 def test_from_off_the_thumb_goes_straight_to_two(commands):
@@ -647,29 +848,6 @@ def test_a_command_the_cloud_did_not_take_puts_the_thumb_back(commands, status, 
     assert _level(page) == ("2", "Lv 2")
 
 
-def test_a_retry_after_an_error_sends_the_command_the_gesture_asked_for(commands):
-    """The "Try again" the layout offers replays the request from the slider, whose thumb is back on
-    the car's level by then: the endpoint must follow the thumb only when a move of the thumb sends
-    it."""
-    page, sent = commands(0)
-    page.hold = True
-    page.focus(SLIDER)
-    page.keyboard.press("ArrowRight")
-    page.wait_for_timeout(300)
-    page.hold = False
-    page.held[0].fulfill(status=500, content_type="text/html", body="boom")
-    page.wait_for_timeout(500)
-    assert _level(page) == ("0", "Off")
-    page.hold = True
-    page.click(".lm-load-error button")
-    page.wait_for_timeout(300)
-    assert sent == ["steering_heat_on", "steering_heat_on"]
-    assert _level(page) == ("2", "Lv 2")
-    assert "Command in progress" in _status(page, SLIDER)
-    page.hold = False
-    page.held[1].fulfill(status=200, content_type="text/html", body=DONE)
-
-
 def test_a_new_command_takes_over_from_the_level_held_for_the_last_one(commands, mate):
     """Off was taken and held while the car had not answered; then 2 is asked for. The hold names 2
     from the moment the command leaves, and the refetches after its answer draw 2, not the Off held
@@ -780,3 +958,238 @@ def test_a_sunshade_command_from_part_way_is_busy_until_the_end_it_asked_for(com
     _tick(page, 6_000)                           # the 15 s refetch brings the end
     assert not page.evaluate("isBusy()")
     assert page.errors == []
+
+
+@pytest.fixture
+def climate_on(mate):
+    """The poller's side: the climate cooling at 22 degrees and fan 3, so its sliders can be moved."""
+    def report(*values, vehicle=1):
+        conn = sqlite3.connect(mate.db)
+        conn.execute("UPDATE positions SET climate_on = ?, climate_mode = ?, climate_target_temp = ?, fan_level = ?"
+                     " WHERE vehicle_id = ?", (*values, vehicle))
+        conn.commit()
+        conn.close()
+    report(1, 1, 22, 3)
+    yield report
+    for vehicle in (1, 2):
+        report(None, None, None, None, vehicle=vehicle)
+
+
+def _slider(page, path):
+    """The slider that sends `path`."""
+    of_script = {"api/windows": '[data-post="api/windows"] input', "api/sunshade": 'input[onchange^="shadeSet"]'}
+    return of_script.get(path) or f'input[hx-post="{path}"]'
+
+
+def _move(page, slider, value):
+    """The thumb let go at `value`: the readout follows and the setting is sent."""
+    page.eval_on_selector(slider, "(el, v) => { el.value = v; el.dispatchEvent(new Event('input'));"
+                                  " el.dispatchEvent(new Event('change', {bubbles: true})); }", value)
+    page.wait_for_timeout(300)
+    if "windows" in slider and value != "0":
+        page.keyboard.press("Enter")             # the in-app "are you sure?"
+        page.wait_for_timeout(300)
+
+
+def _temperature(page):
+    return page.input_value("#clim-temp-slider"), page.text_content("#clim-temp-val")
+
+
+def test_a_temperature_just_set_stays_until_the_car_reports_it(commands, climate_on):
+    page, _ = commands(0, fake_clock=True)
+    page.route("**/api/climate-temp", lambda r: r.fulfill(content_type="text/html", body="<span>✓ 24°C</span>"))
+    _move(page, "#clim-temp-slider", "24")
+    for ms in (2_000, 4_000, 4_000):             # refetch after refetch, the car still reporting 22
+        _tick(page, ms)
+        assert _temperature(page) == ("24", "24")
+    climate_on(1, 1, 24, 3)
+    _tick(page, 6_000)
+    climate_on(1, 1, 20, 3)                      # from here on the car is what the slider shows
+    _tick(page, 8_000)
+    assert _temperature(page) == ("20", "20")
+
+
+def test_a_temperature_kept_for_one_car_is_not_put_on_the_other(commands, climate_on, choose_car):
+    page, _ = commands(0, fake_clock=True)
+    page.route("**/api/climate-temp", lambda r: r.fulfill(content_type="text/html", body="<span>✓ 24°C</span>"))
+    climate_on(1, 1, 19, 2, vehicle=2)
+    _move(page, "#clim-temp-slider", "24")
+    choose_car(VIN_B)                            # in another tab
+    _tick(page, 2_000)
+    assert _temperature(page) == ("19", "19")
+
+
+@pytest.mark.parametrize("path, slider, label, before", [
+    ("api/climate-temp", "#clim-temp-slider", "#clim-temp-val", "22"),
+    ("api/climate-fan", "#clim-fan-slider", "#clim-fan-val", "3"),
+])
+def test_a_setting_the_car_never_reports_is_given_up_in_a_slider_still_focused(
+        commands, climate_on, path, slider, label, before):
+    """The page does not refresh by itself while a slider has the focus."""
+    page, _ = commands(0, fake_clock=True)
+    page.route("**/" + path, lambda r: r.fulfill(content_type="text/html", body="<span>✓</span>"))
+    page.focus(slider)
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(300)
+    for ms in (2_000, 4_000, 4_000, 6_000, 8_000, 8_000):
+        _tick(page, ms)
+    assert page.input_value(slider) != before    # still kept after 32 seconds
+    _tick(page, 9_000)
+    assert (page.input_value(slider), page.text_content(label)) == (before, before)
+
+
+@pytest.fixture
+def failed(mate, monkeypatch):
+    """Mate's own answer for a command or a setting that failed."""
+    import db_reader
+    import main
+    monkeypatch.setattr(db_reader, "DB_PATH", str(mate.db))
+    return main._cmd_error_html("PIN refused")
+
+
+@pytest.mark.parametrize("where, command", [("/", "lock"), ("/commands", "quick_cool")])
+def test_a_command_that_failed_says_why_and_is_not_in_progress(commands, mate, failed, where, command):
+    """On both pages that send one: the reason stays up to be read, and the page does not wait for the car."""
+    page, sent = commands(0, answer=failed)
+    page.goto(mate.url + where)
+    page.click(f'[hx-post="api/command/{command}"]')
+    if command == "lock":
+        page.keyboard.press("Enter")             # the in-app "are you sure?"
+    page.wait_for_timeout(3_000)
+    assert sent == [command]
+    assert _said(page).endswith("✗ PIN refused") and not page.evaluate("isBusy()")
+    assert page.errors == []
+
+
+@pytest.mark.parametrize("path, readout, stood_at, asked", [
+    ("api/climate-temp", "#clim-temp-val", "22", "26"), ("api/climate-fan", "#clim-fan-val", "3", "5"),
+    ("api/windows", "#wins-pct", "0", "1"), ("api/sunshade", "#shade-pct", "35", "100"),
+    ("api/seat/heat/driver", "#sm-heat-driver", "0", "2")])
+def test_a_slider_whose_setting_failed_goes_back_and_says_why(commands, climate_on, shade, path, readout, stood_at, asked):
+    """The failure is answered with a 200, as a success is; only the answer itself says which it was."""
+    shade(35)
+    page, _ = commands(0, fake_clock=True)
+    page.route(f"**/{path}", lambda r: r.fulfill(content_type="text/html", body=REFUSED))
+    slider = _slider(page, path)
+    state = lambda: (page.input_value(slider), page.text_content(readout))
+    before = state()
+    assert before[0] == stood_at
+    _move(page, slider, asked)
+    _tick(page, 3_000)
+    assert state() == before and "Not sent" in _said(page)
+    assert page.errors == []
+
+
+def test_a_temperature_that_failed_goes_back_to_the_last_one_set(commands, climate_on):
+    """And the refetches the one before it asked for do not take the reason away."""
+    page, _ = commands(0, fake_clock=True)
+    answers = ["<span>✓ 24°C</span>", REFUSED, REFUSED]
+    page.route("**/api/climate-temp", lambda r: r.fulfill(content_type="text/html", body=answers.pop(0)))
+    _move(page, "#clim-temp-slider", "24")       # the car still reports 22
+    for _ in range(2):
+        _tick(page, 800)
+        _move(page, "#clim-temp-slider", "28")
+        assert _temperature(page) == ("24", "24")
+        _tick(page, 4_000)
+        assert "Not sent" in _said(page)
+    assert page.errors == []
+
+
+@pytest.mark.parametrize("set_before", [False, True])
+def test_a_late_failure_leaves_a_slider_moved_on_since_alone(commands, climate_on, set_before):
+    page, _ = commands(0, fake_clock=True)
+    held = []
+    page.route("**/api/climate-temp", held.append)
+    if set_before:
+        _move(page, "#clim-temp-slider", "24")
+        held.pop().fulfill(content_type="text/html", body="<span>✓ 24°C</span>")
+        page.wait_for_timeout(300)
+    _move(page, "#clim-temp-slider", "28")
+    page.eval_on_selector("#clim-temp-slider", "el => { el.value = 30; el.dispatchEvent(new Event('input')); }")
+    held.pop().fulfill(content_type="text/html", body=REFUSED)
+    page.wait_for_timeout(300)
+    assert _temperature(page) == ("30", "30")
+
+
+def test_a_refetch_already_out_does_not_take_the_reason_of_a_setting_that_failed(commands, climate_on):
+    page, _ = commands(0, fake_clock=True)
+    grids = []
+    page.route("**/api/cmd-grid", grids.append, times=1)
+    page.evaluate("refreshCmdGrid()")
+    page.wait_for_timeout(300)
+    assert len(grids) == 1
+    page.route("**/api/climate-temp", lambda r: r.fulfill(content_type="text/html", body=REFUSED))
+    _move(page, "#clim-temp-slider", "28")
+    with contextlib.suppress(sync_api.Error):    # given up on by the page, which is the point
+        grids[0].continue_()
+    page.wait_for_timeout(500)
+    _tick(page, 1_000)                           # the refetch given up on is made up for
+    assert page.evaluate("window.gridsIn") >= 1
+    assert "Not sent" in _said(page) and _temperature(page) == ("22", "22")
+    assert page.errors == []
+
+
+@pytest.mark.parametrize("path, accepted, taken, refused", [
+    ("api/windows", "✓ 20%", "1", "0"), ("api/seat/heat/driver", "✓ Lv 1", "1", "2"), ("api/sunshade", "⏳ → 50%", "50", "60")])
+def test_a_slider_goes_back_to_the_last_one_set_before_the_grid_shows_it(commands, climate_on, shade, path, accepted, taken, refused):
+    shade(35)
+    page, _ = commands(0, fake_clock=True)
+    answers = [f"<span>{accepted}</span>", REFUSED]
+    page.route(f"**/{path}", lambda r: r.fulfill(content_type="text/html", body=answers.pop(0)))
+    slider = _slider(page, path)
+    _move(page, slider, taken)
+    _move(page, slider, refused)
+    page.wait_for_timeout(300)                   # the clock is fake: no refresh has come
+    assert answers == [] and page.input_value(slider) == taken and "Not sent" in _said(page)
+
+
+@pytest.mark.parametrize("path, asked", [("api/climate-temp", "28"), ("api/windows", "1"), ("api/sunshade", "100")])
+def test_a_slider_whose_answer_never_comes_says_so(commands, climate_on, shade, path, asked):
+    shade(35)
+    page, _ = commands(0, fake_clock=True)
+    page.route(f"**/{path}", lambda r: None)
+    slider = _slider(page, path)
+    _move(page, slider, asked)
+    _tick(page, 181_000)
+    page.wait_for_timeout(300)
+    _tick(page, 1_000)                           # the grid is drawn again
+    assert "No answer from Mate" in _said(page) and page.evaluate("window.gridsIn") >= 1
+    assert page.errors == []
+
+
+def test_another_sliders_answer_does_not_end_the_wheels_wait_for_the_car(commands, climate_on):
+    page, sent = commands(0, fake_clock=True)
+    held = []
+    page.route("**/api/climate-temp", held.append)
+    _move(page, "#clim-temp-slider", "24")
+    _ask_for_two(page, sent)
+    held[0].fulfill(content_type="text/html", body="<span>✓ 24°C</span>")
+    page.wait_for_timeout(300)
+    _tick(page, 2_400)                           # the car still reports the wheel off
+    assert _level(page) == ("2", "Lv 2")
+
+
+def test_a_late_failure_does_not_bring_back_a_temperature_already_given_up(commands, climate_on):
+    page, _ = commands(0, fake_clock=True)
+    held = []
+    page.route("**/api/climate-temp", held.append)
+    _move(page, "#clim-temp-slider", "24")
+    held.pop().fulfill(content_type="text/html", body="<span>✓ 24°C</span>")
+    page.wait_for_timeout(300)
+    _move(page, "#clim-temp-slider", "28")       # before the first refetch
+    _tick(page, 41_000)
+    held.pop().fulfill(content_type="text/html", body=REFUSED)
+    page.wait_for_timeout(300)
+    assert _temperature(page) == ("22", "22")
+
+
+def test_a_temperature_is_given_up_while_another_setting_keeps_the_page_from_refreshing(commands, climate_on):
+    page, _ = commands(0, fake_clock=True)
+    held = []
+    page.route("**/api/climate-temp", lambda r: r.fulfill(content_type="text/html", body="<span>✓ 24°C</span>"))
+    page.route("**/api/climate-fan", held.append)
+    _move(page, "#clim-temp-slider", "24")
+    _tick(page, 3_000)
+    _move(page, "#clim-fan-slider", "4")
+    _tick(page, 41_000)
+    assert len(held) == 1 and _temperature(page) == ("22", "22")

@@ -12,6 +12,9 @@ a failure for the form, so a form that reloads the page on success does not relo
 
 The second test is the typed-in charge's own form (#188), which answers its refusals the same way.
 
+A command that failed is answered with a 200 that carries the reason, so the page reads the answer itself: the
+charge limit it shows stays as it was, and after a success it is the one that was sent.
+
 It needs fastapi, uvicorn, playwright and a Chromium, none of them in CI's minimal env, so it
 skips there and guards the laptop it runs on.
 """
@@ -181,4 +184,33 @@ def test_a_typed_charge_refused_says_why(page, mate):
     assert page.locator(".lm-load-error").count() == 0
     assert page.loads == loads
     assert _times(mate, TYPED) == before
+    assert page.errors == []
+
+
+def _limit_shown(page):
+    return page.locator("#cl-badge").text_content().strip(), page.evaluate("window._clLimit")
+
+
+def test_a_charge_limit_that_was_not_set_is_not_shown_as_set(page, mate):
+    page.route("**/api/charge-plan", lambda r: r.fulfill(json={"charge_limit_percent": 80}))
+    page.goto(f"{mate.url}/charges", wait_until="networkidle")
+    field, send = page.locator("#cl-input"), page.locator("form[hx-post='api/charge-limit'] button")
+    assert _limit_shown(page) == ("80%", 80)
+
+    field.fill("90")
+    with page.expect_response("**/api/charge-limit") as answer:
+        send.click()                                            # no account here, so the command fails
+    assert answer.value.status == 200 and "✓" not in answer.value.text()
+    page.wait_for_function("document.getElementById('cl-result').textContent.trim() !== ''")
+    assert _limit_shown(page) == ("80%", 80)
+
+    held = []
+    page.route("**/api/charge-limit", held.append)
+    with page.expect_request("**/api/charge-limit"):
+        send.click()
+    field.fill("70")                                            # typed while the command is out, never sent
+    held[0].fulfill(content_type="text/html", body="<span>✓ Limit set to 90%</span>")
+    page.wait_for_function("document.getElementById('cl-result').textContent.includes('90%')")
+    page.wait_for_function("window._clLimit === 90", timeout=3000)
+    assert _limit_shown(page) == ("90%", 90)
     assert page.errors == []

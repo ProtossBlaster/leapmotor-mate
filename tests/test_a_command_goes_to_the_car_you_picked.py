@@ -130,6 +130,32 @@ def test_the_command_log_credits_the_car_it_went_to(session):
     rows = db_reader._get().execute(
         "SELECT vin FROM command_log ORDER BY id DESC LIMIT 1").fetchall()
     assert rows and (rows[0]["vin"] or "").lower() == VIN_PICKED.lower()
+    # And so it is when the picker moves on before the car has answered.
+    s.execute(lambda api, vin: db_reader.set_active_vehicle(VIN_FIRST))
+    row = db_reader._get().execute("SELECT vin FROM command_log ORDER BY id DESC LIMIT 1").fetchone()
+    assert row["vin"].lower() == VIN_PICKED.lower()
+
+
+def test_a_command_that_never_left_is_logged_for_the_car_it_was_meant_for(session, monkeypatch):
+    """The other car is picked during the sign-in. When that fails, the command was for the car of the page; when it
+    does not, for the one the refusal names."""
+    s, db_reader = session
+    monkeypatch.delenv("LEAPMOTOR_PIN", raising=False)
+    db_reader.set_operate_pin("", VIN_FIRST)
+    cars, s._vehicles, s._vehicle = s._vehicles, [], None
+
+    def sign_in(works):
+        db_reader.set_active_vehicle(VIN_FIRST)
+        if not works:
+            raise RuntimeError("no sign-in")
+        s._vehicles = cars
+    for works, vin in ((False, VIN_PICKED), (True, VIN_FIRST)):
+        db_reader.set_active_vehicle(VIN_PICKED)
+        monkeypatch.setattr(s, "_connect", lambda works=works: sign_in(works))
+        ok, said = s.execute(lambda api, vin: pytest.fail("nothing is to be sent"))
+        assert not ok and ("T03" in said) is works, said
+        row = db_reader._get().execute("SELECT vin FROM command_log ORDER BY id DESC LIMIT 1").fetchone()
+        assert row["vin"] == vin
 
 
 def test_the_car_picture_follows_the_picker_too(session, monkeypatch):

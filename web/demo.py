@@ -61,6 +61,8 @@ def install(command_client, ha_client=None) -> None:
     command_client.get_fresh_signals = lambda *a, **k: None     # refresh/debug re-render from DB
     command_client.get_plugin_consumption = lambda *a, **k: None   # the car's own consumption card
     command_client.get_prepare_car_schedule = lambda *a, **k: []   # None is a list that could not be read
+    command_client.get_climate_schedule = lambda *a, **k: []
+    command_client.get_charge_schedule = lambda *a, **k: {}
     for fn in ("seat_comfort", "set_climate_temp", "send_destination"):
         if hasattr(command_client, fn):
             try:

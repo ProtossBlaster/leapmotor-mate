@@ -107,11 +107,11 @@ def test_without_a_row_there_is_nothing_to_settle(monkeypatch):
 
 def test_the_events_page_says_what_the_car_showed(log):
     t = __import__("i18n").get_t("en")
-    assert t("events_outcome_car_state_confirmed").format(s=12) == "seen in the car's state after 12 s"
+    assert t("events_outcome_car_state_confirmed").format(s=12) == "completed, confirmed after 12 s"
     assert t("events_outcome_car_state_not_seen") == "not seen in the car's state within 60 s"
-    assert log.command_outcome_text("car_state_confirmed", 12_400, t) == "seen in the car's state after 12 s"
+    assert log.command_outcome_text("car_state_confirmed", 12_400, t) == "completed, confirmed after 12 s"
     assert log.command_outcome_text("car_state_not_seen", 61_000, t) == "not seen in the car's state within 60 s"
-    assert log.command_outcome_text("confirmed", 900, t) == "confirmed"
+    assert log.command_outcome_text("confirmed", 900, t) == "completed"
     assert log.command_outcome_text("something_new", None, t) == "something_new"
 
 
@@ -128,13 +128,14 @@ def web(tmp_path, monkeypatch):
     calls = []
     monkeypatch.setattr(main, "_post_command_refresh", lambda *a, **k: calls.append(k))
     monkeypatch.setattr(main, "_last_command_at", 0.0)
-    monkeypatch.setattr(main.command_client, "last_command_log_id", lambda: 77)
     return TestClient(main.app), calls
 
 
 def test_the_route_hands_an_accepted_climate_command_to_the_reading(web, monkeypatch):
     client, calls = web
-    monkeypatch.setitem(main._COMMANDS, "ac_on", lambda: (True, "cloud accepted"))
+    taken = main.command_client.Answer("Cloud accepted", "accepted_unconfirmed")
+    taken.log_id = 77
+    monkeypatch.setitem(main._COMMANDS, "ac_on", lambda: (True, taken))
     assert client.post("/api/command/ac_on").status_code == 200
     [k] = calls
     assert (k["log_id"], k["deadline_s"]) == (77, 60)

@@ -71,6 +71,8 @@
   <script src="static/vendor/apexcharts.min.js"></script>
   {# The grid of every chart: faint on a card and on a chart's darker bands alike. #}
   <script>window.mateChartGrid = mateColor('muted', 0.15);</script>
+  {# A chart's number as `nice` prints it on the page: at most 2 decimals, the language's own mark. #}
+  <script>function mateNumber(v) { return v == null ? '' : String(+(+v).toFixed(2)){% if lang != 'en' %}.replace('.', ','){% endif %}; }</script>
   <script src="{{ script('band-chart.js') }}"></script>
   <style>
     .soc-bar { transition: width 0.6s ease; }
@@ -490,6 +492,7 @@
   </aside>
 
   <!-- Main -->
+  <div class="flex-1 min-w-0 min-h-0 flex flex-col">
   <main class="flex-1 overflow-y-auto">
     {# No password on a standalone install. Not shown as an add-on (ingress authenticates), not
        shown once dismissed. Worth a banner rather than a line in the docs because the stake is
@@ -568,6 +571,22 @@
       {% block content %}{% endblock %}
     </div>
   </main>
+  <div class="relative">
+  <!-- Floating back-to-top button — visible after scrolling 300 px in the main pane -->
+  <button id="lm-top-btn"
+          onclick="document.querySelector('main').scrollTo({top:0,behavior:'smooth'})"
+          title="{{ t('back_to_top') }}"
+          style="display:none;position:absolute;bottom:1.25rem;right:1.25rem;z-index:900;
+                 width:40px;height:40px;border-radius:50%;
+                 border:1px solid var(--line-strong);background:var(--surface);color:var(--muted);
+                 font-size:1.15rem;line-height:1;cursor:pointer;
+                 align-items:center;justify-content:center;
+                 box-shadow:0 2px 10px rgba(0,0,0,.45);
+                 transition:opacity .2s,background .15s">↑</button>
+  </div>
+  {# What a page keeps in view below its scrolling part, which ends above it. #}
+  {% block dock %}{% endblock %}
+  </div>
 
   <script>
     const menuBtn = document.getElementById('mobile-menu-btn');
@@ -771,17 +790,6 @@
     })();
   </script>
 
-  <!-- Floating back-to-top button — visible after scrolling 300 px in the main pane -->
-  <button id="lm-top-btn"
-          onclick="document.querySelector('main').scrollTo({top:0,behavior:'smooth'})"
-          title="{{ t('back_to_top') }}"
-          style="display:none;position:fixed;bottom:1.25rem;right:1.25rem;z-index:900;
-                 width:40px;height:40px;border-radius:50%;
-                 border:1px solid var(--line-strong);background:var(--surface);color:var(--muted);
-                 font-size:1.15rem;line-height:1;cursor:pointer;
-                 align-items:center;justify-content:center;
-                 box-shadow:0 2px 10px rgba(0,0,0,.45);
-                 transition:opacity .2s,background .15s">↑</button>
   <script>
   (function () {
     var btn = document.getElementById('lm-top-btn');
@@ -1210,6 +1218,7 @@
       if (refusal(d.xhr)) return;                 // already shown, in its own place
       var tgt = d.target || d.elt;
       if (!tgt || !tgt.parentElement || tgt === document.body) return;
+      if (tgt.id === 'cmd-answer') return;        // a command: its own line says so, and sending it again is the driver's call
       var host = tgt.parentElement;
       var old = host.querySelector(':scope > .lm-load-error');
       if (old) old.remove();

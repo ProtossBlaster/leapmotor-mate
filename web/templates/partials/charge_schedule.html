@@ -41,13 +41,13 @@
     <div class="flex flex-col gap-1">
       <span class="text-xs text-slate-400">{{ t('sched_target') }}</span>
       <div class="flex items-center gap-1">
-        <input id="cs-soc" type="number" name="soc_limit" min="50" max="100" step="5" value="80"
+        <input id="cs-soc" type="number" name="soc_limit" min="50" max="100" step="1" value="80" required
                class="w-20 px-2 py-1.5 rounded-lg text-sm text-white border border-slate-600 bg-slate-800 focus:outline-none focus:border-brand">
         <span class="text-slate-400 text-sm">%</span>
       </div>
     </div>
-    <button type="submit"
-            class="px-4 py-2 rounded-lg text-sm font-medium text-white border border-slate-600 hover:bg-slate-600 active:scale-95 transition-all cursor-pointer self-end">
+    <button type="submit" id="cs-save" disabled
+            class="px-4 py-2 rounded-lg text-sm font-medium text-white border border-slate-600 hover:bg-slate-600 active:scale-95 transition-all cursor-pointer self-end disabled:opacity-40 disabled:pointer-events-none">
       {{ t('sched_save') }}
     </button>
     <span id="cs-result" class="text-sm font-medium self-center min-w-[60px]"></span>
@@ -81,12 +81,27 @@
 </div>
 <script>
 (function () {
+  // Until the car's schedule has been read, what the form shows is its own defaults: saving them would
+  // replace the schedule on the car, or switch it off.
+  var save = document.getElementById('cs-save'), line = document.getElementById('cs-summary');
+  function unread() {
+    save.disabled = true;
+    line.className = 'text-sm mb-3 px-3 py-2 rounded-lg border border-amber-400/25 bg-amber-400/10 text-amber-200/90';
+    line.textContent = {{ t('sched_unreadable')|tojson }} + ' ';
+    var again = document.createElement('button');
+    again.type = 'button'; again.className = 'underline hover:text-white';
+    again.textContent = {{ t('load_retry')|tojson }};
+    again.addEventListener('click', function () { line.textContent = '…'; refresh(); });
+    line.appendChild(again);
+  }
+
   // Populate the form from the car's current plan. Days reflect the car's stored mask whenever
   // present (a disabled-but-configured schedule really keeps its days), but the row is DIMMED when
   // off so it doesn't read as active — and no stored days silently vanish (which would coerce to
   // all-days on the next save).
   function refresh() {
-    fetch('api/charge-schedule').then(function (r) { return r.json(); }).then(function (d) {
+    save.disabled = true;
+    fetch('api/charge-schedule').then(function (r) { if (!r.ok) throw r.status; return r.json(); }).then(function (d) {
       var on = !!(d && (d.chargeEnable == 1 || d.chargeEnable === true));
       var badge = document.getElementById('cs-badge');
       document.getElementById('cs-enabled').checked = on;
@@ -112,7 +127,8 @@
       var dw = document.getElementById('cs-days-wrap');
       if (dw) dw.style.opacity = on ? '1' : '0.55';
       summary(d, on, sel, n);
-    }).catch(function () {});
+      save.disabled = false;
+    }).catch(unread);
   }
 
   // The read-out. Says what the car will DO, in a sentence, from the same payload the form is

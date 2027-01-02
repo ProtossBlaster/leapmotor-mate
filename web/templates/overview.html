@@ -65,7 +65,7 @@
          hx-get="api/overview-hero" hx-trigger="every 30s" hx-swap="innerHTML">
       {% include "partials/overview_hero.html" %}
     </div>
-    <div id="hero-cmd-result" class="text-center text-[11px] mt-2 min-h-[14px]"></div>
+    {% include "partials/cmd_bar.html" %}
     <div id="cmd-ready" class="text-center text-[10px] mt-0.5 text-emerald-400">{{ t('cmd_ready') }}</div>
   </div>
 
@@ -317,7 +317,7 @@
 
 // Command-readiness lives in these globals (NOT in the swappable card), so a refresh never loses it. The
 // indicator (#cmd-ready) is BINARY — no seconds countdown (Silvio: "evitiamo delay inutili"): RED "command
-// in progress (not yet completed)" while busy, GREEN "ready for a new command" once truly done.
+// in progress (not yet completed)" until the command is answered, GREEN "ready for a new command" once truly done.
 var sending = false, sendingSince = 0;
 var READY_MSG = {{ t('cmd_ready')|tojson }}, SENDING_MSG = {{ t('cmd_sending')|tojson }};
 
@@ -327,7 +327,8 @@ var READY_MSG = {{ t('cmd_ready')|tojson }}, SENDING_MSG = {{ t('cmd_sending')|t
 //     riprova tra Ns" rejection — exactly the contradiction this fixes); AND
 //   • for a movement command, the car has REALLY confirmed the new state (its button toggled to the
 //     opposite). lock/unlock don't toggle → no confirm signal → the 10 s floor alone covers them.
-// While busy: the red message + the ⏳ on the pressed slot stay up, AND every command press is blocked
+// While busy: the ⏳ on the pressed slot stays up (the red message only until the answer, which the line
+// above it then tells), AND every command press is blocked
 // (preventDefault) so the user can never trip the cooldown — the wait is fully hidden. `slot` groups
 // open/close of one control under a stable key so the ⏳ survives the button toggling to its opposite.
 var CONFIRM = {open_trunk: 'close_trunk', close_trunk: 'open_trunk',
@@ -364,16 +365,11 @@ function tick() {                                   // single owner of the pill 
   if (!busy) busySlot = null;
   var el = document.getElementById('cmd-ready');
   if (el) {
-    el.textContent = busy ? SENDING_MSG : READY_MSG;
+    el.textContent = sending ? SENDING_MSG : busy ? '\u00a0' : READY_MSG;
     el.className = 'text-center text-[10px] mt-0.5 ' + (busy ? 'text-rose-400' : 'text-emerald-400');
   }
 }
 setInterval(tick, 300);
-
-function keepNotice() {   // leave an error / driving-blocked notice up to be read, then clear it
-  setTimeout(function () { var n = document.getElementById('hero-cmd-result');
-                           if (n && n.querySelector('[data-warn]')) n.innerHTML = ''; }, 5000);
-}
 
 // Press a command → light the ⏳ on its slot + go red. While ALREADY busy (or a request is in flight),
 // BLOCK the press (preventDefault): the next command isn't available yet, so we never even send it — the
@@ -396,20 +392,15 @@ document.addEventListener('htmx:afterRequest', function(e) {
   if (path.indexOf('api/command/') === -1) return;
   sending = false;                                   // the HTTP request finished (cloud accepted / refused)
   var name = (path.split('api/command/')[1] || '').replace(/\/$/, '');
-  var res = document.getElementById('hero-cmd-result');
-  var accepted = res && res.querySelector('[data-accepted]');
-  if (e.detail.successful && res && (accepted || !res.querySelector('[data-warn]'))) {
-    if (!accepted) res.innerHTML = '';                // retain the unconfirmed acceptance notice
+  var res = cmdBar.answer(e);
+  if (e.detail.successful && !res.querySelector('[data-warn]:not([data-accepted])')) {
     // Start the hidden 10 s floor + (movement only) the real-confirm wait. The ⏳ + red stay until both end.
     busySlot = slotOf(name); busyUntil = Date.now() + BUSY_MS; busyStart = Date.now();
     pendingExpect = CONFIRM[name] || null;
     // Re-poll the car (the backend boosts it) and refetch the body as the real state lands.
     [1500, 4000, 8000, 14000, 22000, 31000].forEach(function (ms) { setTimeout(refreshHero, ms); });
-  } else if (res && res.querySelector('[data-warn]')) {
-    // Driving-blocked / car-timeout (a cooldown rejection can't reach here — those are blocked client-side):
-    // not in progress → drop the ⏳ and keep the notice up to be read.
-    showSpin(busySlot, false); busySlot = null;
-    keepNotice();
+  } else {
+    showSpin(busySlot, false); busySlot = null;       // refused, or no answer: not in progress
   }
   tick();
 });

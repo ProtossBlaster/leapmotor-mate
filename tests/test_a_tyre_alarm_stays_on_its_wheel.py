@@ -1,4 +1,4 @@
-"""A low-pressure alarm must light the wheel it belongs to.
+"""A pressure alarm must light the wheel it belongs to.
 
 The Vehicle page paired each wheel's alarm flag with its pressure by assumption — "each pressure's
 paired state signal moves with it" — after the pressures were re-mapped from a check on two B10s

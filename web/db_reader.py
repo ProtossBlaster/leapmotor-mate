@@ -4406,8 +4406,9 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             fan_level, recirculation, climate_mode,
             fuel_level_pct, fuel_range_km, combined_range_km, fuel_liters, frame_ts,
             tire_fl_bar, tire_fr_bar, tire_rl_bar, tire_rr_bar,
-            tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            tire_fl_alarm, tire_fr_alarm, tire_rl_alarm, tire_rr_alarm,
+            window_fr_open, window_rr_open
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (
             vehicle_id,
             datetime.now(timezone.utc).isoformat(),
@@ -4454,8 +4455,9 @@ def save_fresh_signals(signals: dict, vin: Optional[str] = None) -> None:
             # Tyre pressures in bar, as the poller's client._bar reads them: kPa / 100, absent → NULL (D#483).
             *(None if (kpa := _sf(signals, k)) is None else round(kpa / 100.0, 2)
               for k in ("2646", "2653", "2660", "2667")),
-            # …and the car's own low-pressure alarm per wheel, as the poller reads it (absent → NULL).
+            # …and the car's own pressure alarm per wheel, as the poller reads it (absent → NULL).
             *(_si(signals, k) for k in ("2641", "2648", "2655", "2662")),
+            *(None if state is None else int(state) for state in (_wstates[1], _wstates[3])),   # the right windows
         ),
     )
     db.commit()
@@ -5311,13 +5313,15 @@ def _ensure_command_log(db: sqlite3.Connection) -> None:
     db.execute(
         "CREATE TABLE IF NOT EXISTS command_log ("
         "id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, "
-        "action TEXT, outcome TEXT NOT NULL, latency_ms INTEGER, vin TEXT)")
+        "action TEXT, outcome TEXT NOT NULL, latency_ms INTEGER, vin TEXT, code TEXT)")
     # The car was never recorded at all, so with two of them one badge answered for both: the
     # timeouts of the car in the garage pulled down the score of the one parked outside, and the
     # figure stayed plausible.
     cols = {r[1] for r in db.execute("PRAGMA table_info(command_log)").fetchall()}
     if "vin" not in cols:
         db.execute("ALTER TABLE command_log ADD COLUMN vin TEXT")
+    if "code" not in cols:
+        db.execute("ALTER TABLE command_log ADD COLUMN code TEXT")
     _recover_anonymous_commands(db)
 
 
@@ -5361,9 +5365,9 @@ def _recover_anonymous_commands(db: sqlite3.Connection) -> None:
 
 
 def log_command(action: str, outcome: str, latency_ms: Optional[int] = None,
-                vin: str = "") -> Optional[int]:
-    """Record one remote-command outcome (confirmed|timeout_car|cloud_unreachable|rejected) FOR ONE
-    CAR. Best-effort: never raises into the command path. Keeps ~90 days. Returns the row's id, so
+                vin: str = "", code=None) -> Optional[int]:
+    """Record one remote-command outcome (command_client.Answer names them), with the code the cloud refused
+    it with, FOR ONE CAR. Best-effort: never raises into the command path. Keeps ~90 days. Returns the row's id, so
     a command the cloud only accepted can be settled later by the car's own state (D#511), or None.
 
     An empty vin writes an anonymous row rather than refusing: the command must never fail because
@@ -5372,9 +5376,9 @@ def log_command(action: str, outcome: str, latency_ms: Optional[int] = None,
         db = _conn_rw()
         _ensure_command_log(db)
         row = db.execute(
-            "INSERT INTO command_log (ts, action, outcome, latency_ms, vin) VALUES (?,?,?,?,?)",
+            "INSERT INTO command_log (ts, action, outcome, latency_ms, vin, code) VALUES (?,?,?,?,?,?)",
             (datetime.now(timezone.utc).isoformat(), action, outcome, latency_ms,
-             (vin or "").strip() or None)).lastrowid
+             (vin or "").strip() or None, None if code is None else str(code))).lastrowid
         db.execute("DELETE FROM command_log WHERE ts < ?",
                    ((datetime.now(timezone.utc) - timedelta(days=90)).isoformat(),))
         db.commit()
@@ -5400,15 +5404,48 @@ def settle_command(row_id: Optional[int], outcome: str, latency_ms: Optional[int
         pass
 
 
-def command_outcome_text(outcome: Optional[str], latency_ms: Optional[int], t) -> str:
-    """A command's outcome as the Events page says it; a settled row says after how many seconds the
+def command_outcome_text(outcome: Optional[str], latency_ms: Optional[int], t, code: Optional[str] = None) -> str:
+    """A command's outcome in the page's words; a settled row says after how many seconds the
     car's state showed the change. An outcome the locale does not name is shown as it is."""
+    if outcome == "rejected" and code:
+        return t("events_outcome_rejected_code").format(code=code)
     text = t(f"events_outcome_{outcome}")
     if text.startswith("events_outcome_"):
         return outcome or ""
     if outcome == "car_state_confirmed":
         return text.format(s=int((latency_ms or 0) / 1000))
     return text
+
+
+def command_action_text(action: Optional[str], t) -> str:
+    """What a command does, in the page's words; '' for one they do not name. The logged action is the name
+    of the function that sent it, never shown as it is."""
+    key = f"events_cmd_{EVENT_COMMAND_ALIASES.get(action, action)}"
+    return "" if t(key) == key else t(key)
+
+
+def recent_commands(t, vin: str, settling=(), limit: int = 5, hours: int = 12) -> list[dict]:
+    """The last commands sent to the car `vin`, the newest first, as the line under the controls says them.
+    `settling`: the rows the car's state is being read for. No older than `hours`, so that a time without a
+    date can only be today's or last night's."""
+    now = datetime.now(timezone.utc)
+    try:
+        db = _conn_rw()
+        _ensure_command_log(db)
+        rows = db.execute(
+            "SELECT id, ts, action, outcome, latency_ms, code FROM command_log WHERE vin IS NOT NULL"
+            " AND lower(vin) = lower(?) AND ts >= ? ORDER BY id DESC LIMIT ?",
+            (vin, (now - timedelta(hours=hours)).isoformat(), limit)).fetchall()
+    except sqlite3.Error:
+        return []
+    out = []
+    for r in rows:
+        waiting = r["outcome"] == "accepted_unconfirmed" and r["id"] in settling
+        out.append({"id": r["id"], "time": _local_dt(r["ts"]).strftime("%H:%M:%S"), "outcome": r["outcome"],
+                    "action": command_action_text(r["action"], t), "waiting": waiting,
+                    "text": t("events_outcome_accepted_waiting") if waiting
+                    else command_outcome_text(r["outcome"], r["latency_ms"], t, r["code"])})
+    return out
 
 
 def command_responsiveness(last_n: int = 24, min_samples: int = 3) -> dict:
@@ -9205,17 +9242,20 @@ def flag_short_cloud_total(eb: dict, tot: dict, dist_km: float) -> dict:
 
 _TYRE_CORNERS = ("fl", "fr", "rl", "rr")
 
-# A tyre's word, by the bands the Vehicle page has always coloured it with: the car's own
-# low-pressure alarm or under 2.0 bar is too low, under 2.3 low, up to 3.0 normal, up to 3.3 high,
-# above too high. Too low and too high are red, low and high amber. One rule for both pages.
-_TYRE_RED = ("too_low", "too_high")
+# A tyre's word, by the bands the Vehicle page has always coloured it with: under 2.0 bar is too low,
+# under 2.3 low, up to 3.0 normal, up to 3.3 high, above too high. The car's own alarm makes it red, and
+# does not say which way the pressure is off: the bands do, and where they call it normal the word is
+# only a warning. Too low, too high and a warning are red, low and high amber. One rule for both pages.
+_TYRE_RED = ("too_low", "too_high", "warning")
 
 
 def tyre_status(bar, alarm=None):
-    """'too_low' | 'low' | 'normal' | 'high' | 'too_high', or None with no pressure to judge."""
+    """'too_low' | 'low' | 'normal' | 'high' | 'too_high' | 'warning', or None with no pressure to judge."""
     if bar is None:
         return None
-    if alarm == 1 or bar < 2.0:
+    if alarm == 1:
+        return "too_low" if bar < 2.3 else "warning" if bar <= 3.0 else "too_high"
+    if bar < 2.0:
         return "too_low"
     if bar < 2.3:
         return "low"
@@ -13104,7 +13144,7 @@ def assign_charging_place(charge_id, place_id):
 EVENT_GROUPS = {
     "security": ("unlocked",),
     "doors": ("door_driver", "door_passenger", "door_rear_left", "door_rear_right", "trunk"),
-    "windows": ("window_fl", "window_rl", "sunshade_level"),
+    "windows": ("window_fl", "window_fr", "window_rl", "window_rr", "sunshade_level"),
     "charging": ("cable", "v2l", "charge"),
     "climate": ("climate", "defrost", "rapid_heat", "rapid_cool"),
     "driving": ("ready", "trip"),
@@ -13121,7 +13161,7 @@ EVENT_GROUP_COLORS = {"security": "#f59e0b", "doors": "#a78bfa", "windows": "#38
                       "commands": "#94a3b8"}
 EVENT_ICONS = {
     "unlocked": "🔓", "door_driver": "🚪", "door_passenger": "🚪", "door_rear_left": "🚪",
-    "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_rl": "🪟",
+    "door_rear_right": "🚪", "trunk": "📦", "window_fl": "🪟", "window_fr": "🪟", "window_rl": "🪟", "window_rr": "🪟",
     "sunshade_level": "☀️", "cable": "🔌", "v2l": "💡", "charge": "⚡", "climate": "🌡️", "defrost": "🧊", "rapid_heat": "🔥",
     "rapid_cool": "❄️", "ready": "🟢", "trip": "🗺", "command": "📲",
 }
@@ -13356,14 +13396,15 @@ def _command_moments(db, start, end) -> list[dict]:
     if not db.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'command_log'").fetchone():
         return []
     since, until = _bounds(start, end)
+    cols = {c[1] for c in db.execute("PRAGMA table_info(command_log)")}
     rows = db.execute(
-        "SELECT id, ts, action, outcome, " + ("latency_ms" if any(
-            c[1] == "latency_ms" for c in db.execute("PRAGMA table_info(command_log)")) else "NULL AS latency_ms")
+        "SELECT id, ts, action, outcome, " + ", ".join(
+            c if c in cols else f"NULL AS {c}" for c in ("latency_ms", "code"))
         + " FROM command_log WHERE vin IS NOT NULL AND lower(vin) = lower(?)"
         " AND (? IS NULL OR ts >= ?) AND ts < ? ORDER BY id",
         (_selected_vin(), since, since, until)).fetchall()
     return [_event_row("command", r["id"], "command", None, _utc(r["ts"]), action=r["action"],
-                    outcome=r["outcome"], latency_ms=r["latency_ms"]) for r in rows if _utc(r["ts"])]
+                    outcome=r["outcome"], latency_ms=r["latency_ms"], code=r["code"]) for r in rows if _utc(r["ts"])]
 
 
 def _add_context(moments: list[dict], db, vehicle_id) -> None:
@@ -13491,10 +13532,9 @@ def _present_event(m: dict, zone, live: dict, t, places, lang) -> None:
         m["label"] = t(f"events_{m['source']}_{'started' if m['on'] else 'ended'}")
     else:
         m["label"] = t("events_kind_command")
-        outcome = command_outcome_text(m["outcome"], m.get("latency_ms"), t)
-        # The logged action is the name of the function that sent it, never shown as it is.
-        action = t(f"events_cmd_{EVENT_COMMAND_ALIASES.get(m['action'], m['action'])}")
-        m["extra"] = outcome if action.startswith("events_cmd_") else f"{action} · {outcome}"
+        outcome = command_outcome_text(m["outcome"], m.get("latency_ms"), t, m.get("code"))
+        action = command_action_text(m["action"], t)
+        m["extra"] = f"{action} · {outcome}" if action else outcome
     s = m.get("session") or {}
     m["words"] = s.get("search_text", s.get("note"))      # searched, not printed: see trip_places
     m["has_fix"] = has_gps_fix(m["lat"], m["lon"])

@@ -52,7 +52,7 @@ def test_a_word_matches_the_label_the_command_and_the_place(tmp_path, monkeypatc
     client = web(car, monkeypatch, lang="pl")
     _seed(car)
     assert _kinds(client.get("/api/events/search?q=odblok").text) == ["unlocked"]
-    assert _kinds(client.get("/api/events/search?q=brak odpowiedzi").text) == ["command"]
+    assert _kinds(client.get("/api/events/search?q=brak potwierdzenia").text) == ["command"]
     assert _kinds(client.get("/api/events/search?q=włącz klimat").text) == ["command"]
     assert _kinds(client.get("/api/events/search?q=lidl").text) == ["charge", "charge"]
     assert _kinds(client.get("/api/events/search?q=zamknięta").text) == ["trunk"], "the end's own label"

@@ -23,10 +23,9 @@
 {% set slot = 'trunk' if cmd in ('open_trunk', 'close_trunk') else 'windows' if cmd in ('open_windows', 'close_windows') else cmd %}
 <div class="flex flex-col items-center gap-1.5" data-slot="{{ slot }}">
   <div class="relative">
-    <button hx-post="api/command/{{ cmd }}" hx-target="#hero-cmd-result" hx-swap="innerHTML"
+    <button hx-post="api/command/{{ cmd }}" hx-target="#cmd-answer" hx-swap="innerHTML"
             hx-indicator="#hero-spin-{{ cmd }}"
             {% if confirm and not drv %}hx-confirm="{{ confirm }}"{% endif %}
-            onclick="document.getElementById('hero-cmd-result').innerHTML=''"
             class="w-12 h-12 rounded-full active:scale-95 transition-all flex items-center justify-center
                    {% if active %}{{ active_class }}{% else %}bg-slate-800 border border-slate-700 hover:border-brand/50 hover:bg-slate-700 {{ color }}{% endif %}">
       {{ icon|safe }}
@@ -185,10 +184,10 @@
       {{ cmdbtn('open_windows',  ico.mdi('car-side'), t('windows'), t('open_wins_confirm')) }}
     {% endif %}
   </div>
-  {# The command-feedback line (#hero-cmd-result) + readiness indicator (#cmd-ready) are NOT here: they
+  {# The command-feedback line (cmd_bar.html) + readiness indicator (#cmd-ready) are NOT here: they
      live in overview.html OUTSIDE this swapped partial, so a 30s/post-command refresh never re-renders
      them (no false-green flicker) and never detaches the in-flight ⏳. The command buttons above still
-     target #hero-cmd-result by id — htmx resolves it across the partial boundary. #}
+     target its #cmd-answer by id — htmx resolves it across the partial boundary. #}
   {% endif %}
 
 </div>

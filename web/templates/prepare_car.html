@@ -68,12 +68,6 @@
       </span>
     </label>
   </div>
-
-  {# Destination intentionally NOT exposed in the UI (users don't know GPS coordinates). Kept as hidden
-     fields so a destination set in the official app is PRESERVED when an existing schedule is edited. #}
-  <input type="hidden" name="dest_name" value="">
-  <input type="hidden" name="dest_lat" value="">
-  <input type="hidden" name="dest_lon" value="">
 {% endmacro %}
 
 {% block content %}
@@ -131,6 +125,8 @@
     <form id="prep-sched-form" hx-post="api/prepare-car/schedule" hx-target="#prep-sch-result" hx-swap="innerHTML"
           hx-indicator="#prep-sch-spin" class="space-y-4 border-t border-slate-700 pt-4">
       <input type="hidden" name="set_id" value="">
+      {# When an entry is edited, the parts of it nobody has touched: the server takes those from the car. #}
+      <input type="hidden" name="keep" value="">
       <div id="prep-sch-mode" class="text-xs font-semibold text-slate-300">{{ t('prep_new_sched') }}</div>
       {{ bundle_fields() }}
       <div class="flex flex-wrap items-end gap-4">
@@ -381,23 +377,20 @@ function prepEdit(btn) {
   var form = document.getElementById('prep-sched-form');
   form.querySelector('input[name="set_id"]').value = e.set_id || '';
   _prepSetRadio(form, 'ac_mode', _prepAcMode(dc.air_condition));
-  if (dc.air_condition && dc.air_condition.temperature) {
-    var s = form.querySelector('input[name="ac_temperature"]'); if (s) s.value = dc.air_condition.temperature;
-  }
   _prepSetRadio(form, 'seat_driver', _prepSeat((dc.seat_setting || {}).driver));
   _prepSetRadio(form, 'seat_copilot', _prepSeat((dc.seat_setting || {}).copilot));
   form.querySelector('input[name="steering"]').checked = !!dc.steeringWheelHeatCtrl;
   form.querySelector('input[name="mirror"]').checked = !!dc.rearMirrorHeating;
-  var sp = dc.syn_path || null;
-  form.querySelector('input[name="dest_name"]').value = sp ? (sp.addressname || '') : '';
-  form.querySelector('input[name="dest_lat"]').value = sp ? (sp.latitude || '') : '';
-  form.querySelector('input[name="dest_lon"]').value = sp ? (sp.longitude || '') : '';
-  if (sp) { var d = form.querySelector('details'); if (d) d.open = true; }
   form.querySelector('input[name="start_time"]').value = (e.start_time || '').substr(11, 5) || '07:00';
   var daysArr = e.days || [];
   form.querySelectorAll('input[name="days"]').forEach(function (c) { c.checked = daysArr.indexOf(parseInt(c.value, 10)) >= 0; });
   var cr = form.querySelector('input[name="ac_mode"]:checked');
   if (cr) cr.dispatchEvent(new Event('change', { bubbles: true }));   // re-apply temp lock
+  if (dc.air_condition && dc.air_condition.temperature) {             // the car's own, also where a mode picked here has a fixed one
+    var s = form.querySelector('input[name="ac_temperature"]');
+    s.value = dc.air_condition.temperature; s.dispatchEvent(new Event('input'));
+  }
+  form.querySelector('input[name="keep"]').value = 'air_condition ac_temperature driver copilot steeringWheelHeatCtrl rearMirrorHeating';
   document.getElementById('prep-sch-mode').textContent = PREP_T.editL;
   document.getElementById('prep-sch-btn').textContent = PREP_T.saveB;
   document.getElementById('prep-sch-cancel').classList.remove('hidden');
@@ -405,16 +398,25 @@ function prepEdit(btn) {
 }
 function prepCancelEdit() {
   var form = document.getElementById('prep-sched-form');
-  form.reset();
-  form.querySelector('input[name="set_id"]').value = '';
+  form.reset();                                  // which leaves hidden fields as they are
+  form.querySelector('input[name="set_id"]').value = form.querySelector('input[name="keep"]').value = '';
   var cr = form.querySelector('input[name="ac_mode"]:checked');
   if (cr) cr.dispatchEvent(new Event('change', { bubbles: true }));
   document.getElementById('prep-sch-mode').textContent = PREP_T.newL;
   document.getElementById('prep-sch-btn').textContent = PREP_T.addB;
   document.getElementById('prep-sch-cancel').classList.add('hidden');
 }
-// After a confirmed save/delete, return the form to "add new" mode.
-document.body.addEventListener('prepareCarSaved', function () { setTimeout(prepCancelEdit, 50); });
+var PREP_PART = {ac_mode: 'air_condition', ac_temperature: 'ac_temperature', seat_driver: 'driver',
+                 seat_copilot: 'copilot', steering: 'steeringWheelHeatCtrl', mirror: 'rearMirrorHeating'};
+document.getElementById('prep-sched-form').addEventListener('change', function (e) {
+  var keep = this.querySelector('input[name="keep"]'), part = PREP_PART[e.target.name];
+  keep.value = keep.value.split(' ').filter(function (p) { return p !== part; }).join(' ');
+});
+// After a confirmed save, return the form to "add new" mode; after a delete only when it was editing what is gone.
+document.body.addEventListener('prepareCarSaved', function (e) {
+  var gone = e.detail.gone, editing = document.querySelector('#prep-sched-form input[name="set_id"]').value;
+  if (gone === undefined || gone === editing) setTimeout(prepCancelEdit, 50);
+});
 
 // ── Ready-triggered automation ──────────────────────────────────────────────
 // Seats: two independent slides PER SEAT (driver and copilot no longer move together — Silvio's

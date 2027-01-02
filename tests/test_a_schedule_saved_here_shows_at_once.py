@@ -80,3 +80,11 @@ def test_the_poller_s_next_read_still_wins(page):
     _save(client, False, "23:30")
     D.Database(db_reader.DB_PATH).set_charge_schedule(A, enabled=True, start="22:00", end="06:00")
     assert db_reader.get_charge_schedule_window() == {"enabled": True, "start": "22:00", "end": "06:00"}
+
+
+def test_a_save_without_a_target_is_refused(page):
+    """An emptied field used to send 80 %."""
+    client, _ = page
+    r = client.post("/api/charge-schedule", data={"soc_limit": "", "start_time": "23:30", "end_time": "08:00", "enabled": "on"})
+    assert r.status_code == 400
+    assert db_reader.get_charge_schedule_window() == {"enabled": True, "start": "23:35", "end": "08:00"}
