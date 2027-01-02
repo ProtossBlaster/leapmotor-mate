@@ -172,6 +172,19 @@ def test_the_page_offers_the_visit_form_with_every_item_of_the_programme(car):
 
 
 # ── One item on its own follows the same rules ────────────────────────────────
+def test_one_item_logged_without_kilometres_counts_from_the_ones_of_that_day(car):
+    """Without them the kilometres went on counting from delivery, and the item just done stayed overdue."""
+    from fastapi.testclient import TestClient
+    import main
+    maintenance, db_reader = car
+    with TestClient(main.app) as client:
+        r = client.post("/api/maintenance/log", data={
+            "service_type": "cabin_filter_replace", "date": "2026-11-28", "km": "", "cost": "12,50"})
+    assert r.status_code == 200 and r.headers["HX-Retarget"] == "#maint-content"
+    [row] = _rows(db_reader)
+    assert (row["done_date"], row["done_odometer_km"], row["cost"]) == ("2026-11-28", 15230, 12.5)
+
+
 @pytest.mark.parametrize("typed, why", [
     ({"cost": "-15"}, "The cost must be a number"), ({"cost": "abc"}, "The cost must be a number"),
     ({"cost": "nan"}, "The cost must be a number"), ({"km": "-1"}, "The kilometres must be a number"),

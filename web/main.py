@@ -2926,7 +2926,7 @@ async def maintenance_page(request: Request):
 
 @app.post("/api/maintenance/log", response_class=HTMLResponse)
 async def maintenance_log(request: Request):
-    """One item of the programme done on its own."""
+    """One item of the programme done on its own. A blank odometer is the one Mate read that day."""
     form = await request.form()
     vehicle, _ = db_reader.get_vehicle()
     err = ""

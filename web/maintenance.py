@@ -310,10 +310,13 @@ def _service_refusal(vehicle: dict, service_types: list, day: str, cost: Optiona
 
 def add_service(vehicle: dict, service_type: str, day: str, km: Optional[float], note: str,
                 cost: Optional[float]) -> Optional[str]:
-    """Write one item of the programme done on its own. Returns None, or why nothing was written."""
+    """Write one item of the programme done on its own. Returns None, or why nothing was written. A blank
+    odometer is the one Mate read that day."""
     refused = _service_refusal(vehicle, [service_type], day, cost)
     if refused:
         return refused
+    if km is None:
+        km = _odometer_on(_daily_odometer(vehicle["id"]), _iso_day(day))
     add_log(vehicle["id"], service_type, _iso_day(day).isoformat(), km, note, cost)
     return None
 
@@ -734,6 +737,5 @@ def compute(vehicle: Optional[dict], current_km: Optional[float], lang: str) -> 
         "baseline_explicit": b_explicit,
         "baseline_km_input": round(units.dist_val(bkm, 0, system)) if bkm is not None else 0,
         "current_km_disp": units.dist(current_km, 0) if current_km is not None else None,
-        "current_km_input": units.dist_val(current_km, 0, system) if current_km is not None else None,
         "dist_unit": units.dist_unit(system),
     }

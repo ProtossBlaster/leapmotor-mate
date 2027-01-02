@@ -172,7 +172,7 @@ CREATE TABLE IF NOT EXISTS maintenance_logs (
     vehicle_id       INTEGER REFERENCES vehicles(id),
     service_type     TEXT NOT NULL,             -- matches a pack item's service_type
     done_date        TEXT NOT NULL,             -- ISO date the service was performed
-    done_odometer_km REAL,                       -- odometer at the service (prefilled with current)
+    done_odometer_km REAL,                       -- odometer at the service, typed or the one read that day
     note             TEXT,
     cost             REAL,                       -- what it cost, in the install's currency (D#493)
     visit_id         INTEGER DEFAULT NULL,       -- the service visit it was done in (D#509)
