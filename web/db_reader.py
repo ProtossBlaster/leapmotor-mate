@@ -2032,36 +2032,33 @@ def save_ready_automation_config(form) -> None:
     set_setting(ready_automation_key(), json.dumps(cfg))
 
 
-def save_cost_config(mode: str, method: str, bands: list) -> None:
-    """Persist the Costs-page config. Bands are sanitised to {start,end,prices}."""
+_HH_MM = re.compile(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]")      # what a time field sends
+
+
+def save_cost_config(mode: str, method: str, bands: list) -> Optional[str]:
+    """Persist the Costs-page config. Returns None, or why nothing was saved: a band the page shows
+    must never be stored as another one, nor left out."""
     mode   = mode   if mode   in ("flat", "tou", "dynamic") else "flat"
     method = method if method in ("split", "start") else "split"
     clean = []
-    for b in bands or []:
-        if not isinstance(b, dict):
-            continue
-        start = str(b.get("start", "")).strip()
-        end   = str(b.get("end", "")).strip()
-        if not start or not end:
-            continue
-        prices, src = {}, (b.get("prices") or {})
-        for t in _TOU_TYPES:
-            try:
-                prices[t] = float(src.get(t))
-            except (TypeError, ValueError):
-                prices[t] = None
-        # Days of the week the band applies to (0=Mon … 6=Sun). Empty/invalid =
-        # every day, so a band always applies somewhere.
-        raw_days = b.get("days")
-        days = sorted({int(d) for d in raw_days
-                       if isinstance(d, (int, float)) and 0 <= int(d) <= 6}) \
-            if isinstance(raw_days, list) else []
-        if not days:
-            days = list(range(7))
-        clean.append({"start": start, "end": end, "days": days, "prices": prices})
+    for b in bands:
+        start, end, days, prices = (b.get(k) for k in ("start", "end", "days", "prices"))
+        if not all(isinstance(at, str) and _HH_MM.fullmatch(at) for at in (start, end)):
+            return "band_needs_hours"
+        # Days of the week the band applies to (0=Mon … 6=Sun).
+        if not isinstance(days, list) or not days or any(type(d) is not int or not 0 <= d <= 6 for d in days):
+            return "band_needs_day"
+        if not isinstance(prices, dict):
+            return "price_bad"
+        prices = {t: prices.get(t) for t in _TOU_TYPES}
+        if any(p is not None and (type(p) not in (int, float) or not 0 <= p <= sys.float_info.max)
+               for p in prices.values()):
+            return "price_bad"
+        clean.append({"start": start, "end": end, "days": sorted(set(days)), "prices": prices})
     set_setting("cost_mode", mode)
     set_setting("tou_method", method)
     set_setting("tou_bands", json.dumps(clean))
+    return None
 
 
 def _parse_hhmm(s) -> Optional[int]:

@@ -1485,6 +1485,8 @@
     "costs_save": "Opslaan",
     "costs_saved": "✓ Opgeslagen",
     "price_bad": "Niet opgeslagen: een prijs moet een getal zijn, 0 of meer.",
+    "band_needs_hours": "Niet opgeslagen: elk tijdvak heeft een begin- en een eindtijd nodig.",
+    "band_needs_day": "Niet opgeslagen: kies voor elk tijdvak minstens één dag.",
     "costs_future_note": "Prijswijzigingen gelden alleen voor toekomstige laadbeurten — al berekende kosten worden niet aangepast.",
     "band_blank_hint": "De grijze prijs is de basisprijs en geldt automatisch. Vul alleen een waarde in om die voor dat tijdvak te wijzigen, of 0 als het gratis is.",
     "dow_mon": "Ma",

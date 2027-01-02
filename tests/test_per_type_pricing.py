@@ -11,6 +11,8 @@ import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 import db_reader
 import ha_client
 
@@ -354,3 +356,30 @@ def test_no_mode_menu_marks_two_options_selected(monkeypatch):
 
 
 _COST_MODES_PAGINA = ("flat", "tou", "dynamic", "custom_kwh")
+
+
+BAND = {"start": "23:00", "end": "07:00", "days": [0], "prices": {"HOME": 0.15, "AC": None, "FAST": None, "HPC": None}}
+
+
+@pytest.mark.parametrize("sent", [
+    [BAND, {**BAND, "end": ""}], [BAND, {**BAND, "days": []}], [BAND, {**BAND, "prices": {"HOME": -1}}],
+    [BAND, {**BAND, "start": "11:90"}], [BAND, {**BAND, "days": [False]}], [BAND, {**BAND, "prices": "0.3"}],
+    [BAND, {**BAND, "prices": {"HOME": True}}], [BAND, {**BAND, "prices": {"HOME": 10 ** 350}}],
+    [BAND, "not a band"], {"not": "a list"}, None])
+def test_a_refused_band_leaves_the_saved_ones(tmp_path, monkeypatch, sent):
+    """No band is left out, changed or wiped behind a "Saved"; an empty list removes them all."""
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    import db
+    import main
+    db.Database(str(tmp_path / "t.db"))
+    monkeypatch.setattr(db_reader, "DB_PATH", str(tmp_path / "t.db"))
+    client = TestClient(main.app)
+    assert client.post("/api/costs/tou", data={"bands_json": json.dumps([BAND])}).status_code == 200
+    answer = client.post("/api/costs/tou", data={"tou_method": "start"} | (
+        {} if sent is None else {"bands_json": json.dumps(sent)}))
+    assert answer.status_code == 400
+    saved = db_reader.get_cost_config()
+    assert (saved["bands"], saved["method"]) == ([BAND], "split")
+    client.post("/api/costs/tou", data={"bands_json": "[]"})
+    assert db_reader.get_cost_config()["bands"] == []

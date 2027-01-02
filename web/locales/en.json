@@ -1485,6 +1485,8 @@
     "costs_save": "Save",
     "costs_saved": "✓ Saved",
     "price_bad": "Not saved: a price must be a number, 0 or more.",
+    "band_needs_hours": "Not saved: every band needs a start and an end time.",
+    "band_needs_day": "Not saved: choose at least one day for every band.",
     "costs_future_note": "Cost changes apply to future charges only — costs already calculated are not modified.",
     "band_blank_hint": "The greyed-out price is the base price and applies automatically. Type a value only to change it for that band, or 0 if it's free.",
     "dow_mon": "Mo",

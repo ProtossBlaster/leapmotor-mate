@@ -1485,6 +1485,8 @@
     "costs_save": "Zapisz",
     "costs_saved": "✓ Zapisano",
     "price_bad": "Nie zapisano: cena musi być liczbą, 0 lub więcej.",
+    "band_needs_hours": "Nie zapisano: każdy przedział musi mieć godzinę początku i końca.",
+    "band_needs_day": "Nie zapisano: wybierz co najmniej jeden dzień w każdym przedziale.",
     "costs_future_note": "Zmiany cen dotyczą tylko przyszłych ładowań — koszty już obliczone nie są modyfikowane.",
     "band_blank_hint": "Wyszarzona cena to cena bazowa i jest stosowana automatycznie. Wpisz wartość tylko żeby ją zmienić dla tego przedziału, lub 0 jeśli jest darmowa.",
     "dow_mon": "Pn",

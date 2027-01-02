@@ -371,7 +371,7 @@
   function buildBlock(band) {
     band = band || {};
     const prices = band.prices || {};
-    const days = Array.isArray(band.days) ? band.days : [0, 1, 2, 3, 4, 5, 6];
+    const days = (band.days || []).length ? band.days : [0, 1, 2, 3, 4, 5, 6];      // none stored = every day, as it is priced
 
     const block = document.createElement('div');
     block.className = "band-block bg-slate-950 rounded-xl p-3 border border-slate-800 space-y-3";
@@ -384,8 +384,8 @@
     timeWrap.className = "flex items-center gap-2";
     const arrow = document.createElement('span');
     arrow.className = "text-slate-500"; arrow.textContent = "→";
-    timeWrap.append(mkInput('time', band.start || "", "band-start w-28"), arrow,
-                    mkInput('time', band.end || "", "band-end w-28"));
+    timeWrap.append(mkInput('time', band.start || "", "band-start w-28", { required: true }), arrow,
+                    mkInput('time', band.end || "", "band-end w-28", { required: true }));
 
     const daysWrap = document.createElement('div');
     daysWrap.className = "flex flex-wrap gap-1 band-days";
@@ -467,7 +467,6 @@
     document.querySelectorAll('#bands-list .band-block').forEach((bl) => {
       const start = bl.querySelector('.band-start').value;
       const end = bl.querySelector('.band-end').value;
-      if (!start || !end) return;
       const days = [...bl.querySelectorAll('.day-toggle')]
         .filter((b) => b.dataset.on === "1")
         .map((b) => parseInt(b.dataset.day));

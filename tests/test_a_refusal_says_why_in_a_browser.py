@@ -10,7 +10,8 @@ own message slot (thirty of them) never reached it, and since #240 the generic s
 A 400 that carries HTML is the server's answer for that slot: it goes there, and no strip. It stays
 a failure for the form, so a form that reloads the page on success does not reload on it.
 
-The second test is the typed-in charge's own form (#188), which answers its refusals the same way.
+The typed-in charge's own form (#188) and the forms of Charge Prices answer their refusals the same way:
+what was typed stays on the page, and what was saved stays saved.
 
 A command that failed is answered with a 200 that carries the reason, so the page reads the answer itself: the
 charge limit it shows stays as it was, and after a success it is the one that was sent.
@@ -18,6 +19,7 @@ charge limit it shows stays as it was, and after a success it is the one that wa
 It needs fastapi, uvicorn, playwright and a Chromium, none of them in CI's minimal env, so it
 skips there and guards the laptop it runs on.
 """
+import json
 import os
 import pathlib
 import socket
@@ -213,4 +215,66 @@ def test_a_charge_limit_that_was_not_set_is_not_shown_as_set(page, mate):
     page.wait_for_function("document.getElementById('cl-result').textContent.includes('90%')")
     page.wait_for_function("window._clLimit === 90", timeout=3000)
     assert _limit_shown(page) == ("90%", 90)
+    assert page.errors == []
+
+
+def _settings(mate, **values):
+    """Write these settings, and return every stored one."""
+    conn = sqlite3.connect(mate.db)
+    try:
+        conn.executemany("INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)", values.items())
+        conn.commit()
+        return dict(conn.execute("SELECT key, value FROM settings"))
+    finally:
+        conn.close()
+
+
+NIGHT = {"start": "23:00", "end": "07:00", "days": [0, 1, 2, 3, 4, 5, 6],
+         "prices": {"HOME": 0.15, "AC": None, "FAST": None, "HPC": None}}
+
+
+def test_a_band_that_cannot_be_saved_as_shown_is_not_saved(page, mate):
+    _settings(mate, cost_modes=json.dumps({"HOME": "tou"}), tou_bands=json.dumps([{**NIGHT, "days": []}]))
+    page.goto(f"{mate.url}/costs", wait_until="networkidle")
+    save = page.locator("#tou-form button[type=submit]")
+    page.locator("#tou-section").get_by_text("Add band").click()
+    band = page.locator(".band-block").nth(1)
+    assert {d.get_attribute("data-on") for d in page.locator(".band-block").first.locator(".day-toggle").all()} == {"1"}
+    band.locator(".band-start").fill("12:00")
+    band.locator(".band-price[data-type=HOME]").fill("0.30245")
+    asked = []
+    page.on("request", lambda r: asked.append(r.url) if r.url.endswith("/api/costs/tou") else None)
+    save.click()                                                # no end time: the browser points at the field
+    assert band.locator(".band-end").evaluate("e => e === document.activeElement && !e.validity.valid")
+    assert asked == []
+    band.locator(".band-end").fill("14:00")
+    for day in band.locator(".day-toggle").all():
+        day.click()
+    save.click()
+    page.locator("#tou-feedback").get_by_text("choose at least one day for every band").wait_for(timeout=5000)
+    assert band.locator(".band-start").input_value() == "12:00"
+    assert json.loads(_settings(mate)["tou_bands"]) == [{**NIGHT, "days": []}]      # priced as every day, and shown so
+    band.locator(".day-toggle").nth(5).click()
+    save.click()
+    page.locator("#tou-feedback").get_by_text("✓ Saved").wait_for(timeout=5000)
+    noon = json.loads(_settings(mate)["tou_bands"])[1]
+    assert (noon["start"], noon["end"], noon["days"], noon["prices"]["HOME"]) == ("12:00", "14:00", [5], 0.30245)
+    assert page.errors == []
+
+
+def test_an_emptied_base_price_is_gone_from_the_bands_too(page, mate):
+    _settings(mate, cost_modes=json.dumps({"HOME": "tou"}), tou_bands=json.dumps([NIGHT]), price_home_kwh="0.31")
+    page.goto(f"{mate.url}/costs", wait_until="networkidle")
+    cell = page.locator(".band-price[data-type=HOME]")
+    assert cell.get_attribute("placeholder") == "0.31"
+    page.locator("#price-input-HOME").fill("")
+    held = []
+    page.route("**/api/settings/prices", held.append)
+    with page.expect_request("**/api/settings/prices"):
+        page.locator("#prices-form button[type=submit]").click()
+    page.locator("#price-input-HOME").fill("0.7")               # typed after the save, not part of it
+    held[0].continue_()
+    page.locator("#prices-feedback").get_by_text("Saved").wait_for(timeout=5000)
+    assert cell.get_attribute("placeholder") == ""
+    assert "price_home_kwh" not in _settings(mate)
     assert page.errors == []

@@ -4832,13 +4832,17 @@ async def save_cost_tou(request: Request):
     """Save the calc method + the user's time bands (JSON from the band editor)."""
     form = await request.form()
     try:
-        bands = json.loads(form.get("bands_json", "[]") or "[]")
-    except (ValueError, TypeError):
-        bands = []
+        bands = json.loads(form.get("bands_json") or "")
+    except ValueError:
+        bands = None
+    if not isinstance(bands, list) or not all(isinstance(b, dict) for b in bands):
+        return Response(status_code=400)         # not what the page sends: the saved bands stay
     cfg = db_reader.get_cost_config()
-    db_reader.save_cost_config(cfg["mode"], form.get("tou_method", "split"), bands)
-    # NOTE: recomputing existing charge costs from the bands is the next step.
     t = i18n.get_t(db_reader.get_language())
+    refused = db_reader.save_cost_config(cfg["mode"], form.get("tou_method", "split"), bands)
+    if refused:
+        return _refusal(t(refused))
+    # NOTE: recomputing existing charge costs from the bands is the next step.
     return HTMLResponse(f'<span style="color:var(--green);font-size:13px">{t("costs_saved")}</span>')
 
 

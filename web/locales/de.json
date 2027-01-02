@@ -1485,6 +1485,8 @@
     "costs_save": "Speichern",
     "costs_saved": "✓ Gespeichert",
     "price_bad": "Nicht gespeichert: Ein Preis muss eine Zahl ab 0 sein.",
+    "band_needs_hours": "Nicht gespeichert: Jedes Fenster braucht eine Start- und eine Endzeit.",
+    "band_needs_day": "Nicht gespeichert: Wähle für jedes Fenster mindestens einen Tag.",
     "costs_future_note": "Kostenänderungen gelten nur für zukünftige Ladevorgänge — bereits berechnete Kosten werden nicht geändert.",
     "band_blank_hint": "Der ausgegraute Preis ist der Basispreis und gilt automatisch. Gib nur dann einen Wert ein, um ihn für dieses Fenster zu ändern, oder 0, wenn es kostenlos ist.",
     "dow_mon": "Mo",

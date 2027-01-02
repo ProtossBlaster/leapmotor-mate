@@ -1485,6 +1485,8 @@
     "costs_save": "Salva",
     "costs_saved": "✓ Salvato",
     "price_bad": "Non salvato: un prezzo deve essere un numero, 0 o più.",
+    "band_needs_hours": "Non salvato: ogni fascia deve avere un’ora di inizio e una di fine.",
+    "band_needs_day": "Non salvato: scegli almeno un giorno per ogni fascia.",
     "costs_future_note": "Le modifiche ai costi valgono solo per le ricariche future — i costi già calcolati non vengono modificati.",
     "band_blank_hint": "Il prezzo in grigio è il prezzo base e si applica da solo. Scrivi un valore solo per cambiarlo in quella fascia, oppure 0 se è gratis.",
     "dow_mon": "Lu",

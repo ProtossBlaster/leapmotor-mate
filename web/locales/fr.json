@@ -1485,6 +1485,8 @@
     "costs_save": "Enregistrer",
     "costs_saved": "✓ Enregistré",
     "price_bad": "Non enregistré : un prix doit être un nombre, 0 ou plus.",
+    "band_needs_hours": "Non enregistré : chaque plage doit avoir une heure de début et une heure de fin.",
+    "band_needs_day": "Non enregistré : choisissez au moins un jour pour chaque plage.",
     "costs_future_note": "Les modifications de coûts s'appliquent uniquement aux recharges futures — les coûts déjà calculés ne sont pas modifiés.",
     "band_blank_hint": "Le prix en gris est le prix de base et s'applique automatiquement. Saisissez une valeur uniquement pour le modifier dans cette plage, ou 0 si c'est gratuit.",
     "dow_mon": "Lu",
